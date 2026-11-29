@@ -32,6 +32,8 @@ const COST = 0.2;
 const S1 = [];
 const S1BT = [];
 const S1BT10 = [];
+const S3 = [];
+const S3BT = [];
 let skip = 0;
 let ok = 0, fail = 0;
 
@@ -91,6 +93,49 @@ for (const code of codes) {
     }
   }
 
+
+  // ===== 策略 C：低位放量反包（当日候选 + 滚动回测）=====
+  if (closes.length >= 80) {
+    for (let i = 30; i < closes.length - 5; i++) {
+      let sv = 0;
+      for (let k = i - 5; k <= i - 1; k++) sv += bs[k].v;
+      const a5v = sv / 5;
+      if (!(a5v > 0)) continue;
+      if (!(bs[i - 1].c < bs[i - 1].o)) continue;
+      if (!(bs[i].c > bs[i - 1].h)) continue;
+      if (!(bs[i].v >= a5v * 1.5)) continue;
+      let hi = 0;
+      for (let k = Math.max(0, i - 59); k <= i; k++) hi = Math.max(hi, bs[k].h);
+      if (!(bs[i].c < hi * 0.75)) continue;
+      S3BT.push(((closes[i + 5] - closes[i]) / closes[i]) * 100 - COST);
+    }
+    let svL = 0;
+    for (let k = last - 4; k <= last - 1; k++) svL += bs[k].v;
+    const a5L = svL / 4;
+    let hi60 = 0;
+    for (let k = Math.max(0, last - 59); k <= last; k++) hi60 = Math.max(hi60, bs[k].h);
+    if (
+      a5L > 0 &&
+      bs[last - 1].c < bs[last - 1].o &&
+      cNow > bs[last - 1].h &&
+      bs[last].v >= a5L * 1.5 &&
+      cNow < hi60 * 0.75
+    ) {
+      const low3 = Math.min(bs[last].l, bs[last - 1].l, bs[last - 2].l);
+      const stop = low3 * 0.99;
+      const risk = cNow - stop;
+      if (risk > 0) {
+        S3.push({
+          code, name: nameOf.get(code) || "", d: bs[last].d, close: +cNow.toFixed(2),
+          vr: +(bs[last].v / a5L).toFixed(2),
+          far: +((1 - cNow / hi60) * 100).toFixed(1),
+          stop: +stop.toFixed(2), tgt: +(cNow + risk * 2).toFixed(2), rr: 2,
+          why: "低位反包 · 量 " + (bs[last].v / a5L).toFixed(1) + "\u00d7 · \u8ddd60\u65e5\u9ad8 " + ((1 - cNow / hi60) * 100).toFixed(0) + "%",
+        });
+      }
+    }
+  }
+
   for (const sg of r.signals) {
     totals[sg.type] = (totals[sg.type] || 0) + 1;
     const e = sg.i + 3, x = e + 10;
@@ -147,6 +192,7 @@ const res = {
   ok, fail, skip, ms: Date.now() - t0,
   strat: {
     s1: S1.sort((a, b) => a.r20 - b.r20).slice(0, 150),
+    s3: S3.sort((a, b) => b.vr - a.vr).slice(0, 80),
     s2: recent
       .filter((x) => (x.type === "二买" || x.type === "三买") && x.days <= 3)
       .map((x) => {
@@ -161,10 +207,11 @@ const res = {
       .filter((x) => x.close > x.stop)
       .filter((x, i, arr) => arr.findIndex((y) => y.code === x.code) === i)
       .slice(0, 150),
-    stat: { s1: stats(S1BT), s1_10: stats(S1BT10), erMai: byType["二买"] || null, sanMai: byType["三买"] || null },
+    stat: { s1: stats(S1BT), s1_10: stats(S1BT10), erMai: byType["二买"] || null, sanMai: byType["三买"] || null, s3: stats(S3BT) },
     rule: {
       s1: "20日跌幅≤-12% + 收盘站回MA5(≥-3%) + 缩量(量<5日均量x0.9) + 阳包阴(收>昨高)；止损=近3日最低x0.99，目标=1.8倍风险",
       s2: "缠论二买/三买 且 3日内；止损=买点x0.985，目标=2倍风险",
+      s3: "距60日高≤25% + 昨阴 + 今收>昨高(反包) + 量≥1.5倍5日均量；止损=近3日最低x0.99，目标=2倍风险",
     },
   },
   counts, totals,
