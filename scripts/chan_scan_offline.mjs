@@ -34,6 +34,8 @@ const S1BT = [];
 const S1BT10 = [];
 const S3 = [];
 const S3BT = [];
+const S4 = [];
+const S4BT = [];
 let skip = 0;
 let ok = 0, fail = 0;
 
@@ -136,6 +138,51 @@ for (const code of codes) {
     }
   }
 
+
+  // ===== 策略 D：加速（位置高 + 已放量 + 波动放大 + 收盘强）=====
+  if (closes.length >= 90) {
+    const atrN = (i, n) => {
+      let s = 0;
+      for (let j = i - n + 1; j <= i; j++) s += Math.max(bs[j].h - bs[j].l, Math.abs(bs[j].h - bs[j - 1].c), Math.abs(bs[j].l - bs[j - 1].c));
+      return s / n;
+    };
+    const posAt = (i) => {
+      let lo = 1e18, hi = 0;
+      for (let k = Math.max(0, i - 59); k <= i; k++) { lo = Math.min(lo, bs[k].l); hi = Math.max(hi, bs[k].h); }
+      return hi > lo ? ((bs[i].c - lo) / (hi - lo)) * 100 : 50;
+    };
+    const accAt = (i) => {
+      let sv5 = 0, sv20 = 0;
+      for (let k = i - 4; k <= i; k++) sv5 += bs[k].v;
+      for (let k = i - 19; k <= i; k++) sv20 += bs[k].v;
+      const vr = sv20 > 0 ? (sv5 / 5) / (sv20 / 20) : 1;
+      const clv = (bs[i].c - bs[i].l) / Math.max(1e-9, bs[i].h - bs[i].l);
+      return {
+        pos: posAt(i), g20: (bs[i].c / bs[i - 20].c - 1) * 100,
+        vr, clv, atrR: atrN(i, 5) / atrN(i, 20),
+      };
+    };
+    const pass = (x) => x.pos > 70 && x.g20 > 10 && x.atrR > 1.1 && x.vr > 1.1 && x.clv > 0.7;
+    for (let i = 70; i < closes.length - 1; i++) {
+      let x;
+      try { x = accAt(i); } catch (e) { continue; }
+      if (!pass(x)) continue;
+      S4BT.push((bs[i + 1].o / bs[i].c - 1) * 100); // 隔夜跳空
+    }
+    let xL = null;
+    try { xL = accAt(last); } catch (e) { xL = null; }
+    if (xL && pass(xL)) {
+      const stop = bs[last].l * 0.99;
+      const risk = cNow - stop;
+      if (risk > 0) S4.push({
+        code, name: nameOf.get(code) || "", d: bs[last].d, close: +cNow.toFixed(2),
+        pos: Math.round(xL.pos), g20: +xL.g20.toFixed(1), vr: +xL.vr.toFixed(2), atrR: +xL.atrR.toFixed(2),
+        stop: +stop.toFixed(2), tgt: +(cNow * 1.05).toFixed(2), rr: 1,
+        why: "位置 " + Math.round(xL.pos) + "% · 20日 +" + xL.g20.toFixed(0) + "% · 量比 " + xL.vr.toFixed(2) + " · ATR×" + xL.atrR.toFixed(2) + " · 收盘强 " + xL.clv.toFixed(2),
+      });
+    }
+  }
+
   for (const sg of r.signals) {
     totals[sg.type] = (totals[sg.type] || 0) + 1;
     const e = sg.i + 3, x = e + 10;
@@ -192,6 +239,7 @@ const res = {
   ok, fail, skip, ms: Date.now() - t0,
   strat: {
     s1: S1.sort((a, b) => a.r20 - b.r20).slice(0, 150),
+    s4: S4.sort((a, b) => b.pos - a.pos).slice(0, 80),
     s3: S3.sort((a, b) => b.vr - a.vr).slice(0, 80),
     s2: recent
       .filter((x) => (x.type === "二买" || x.type === "三买") && x.days <= 3)
@@ -207,10 +255,11 @@ const res = {
       .filter((x) => x.close > x.stop)
       .filter((x, i, arr) => arr.findIndex((y) => y.code === x.code) === i)
       .slice(0, 150),
-    stat: { s1: stats(S1BT), s1_10: stats(S1BT10), erMai: byType["二买"] || null, sanMai: byType["三买"] || null, s3: stats(S3BT) },
+    stat: { s1: stats(S1BT), s1_10: stats(S1BT10), erMai: byType["二买"] || null, sanMai: byType["三买"] || null, s3: stats(S3BT), s4: stats(S4BT) },
     rule: {
       s1: "20日跌幅≤-12% + 收盘站回MA5(≥-3%) + 缩量(量<5日均量x0.9) + 阳包阴(收>昨高)；止损=近3日最低x0.99，目标=1.8倍风险",
       s2: "缠论二买/三买 且 3日内；止损=买点x0.985，目标=2倍风险",
+      s4: "位置>70% + 20日涨>10% + ATR5/ATR20>1.1 + 量比>1.1 + 收盘在振幅上沿(clv>0.7)；统计口径=隔夜跳空(收盘买/次日开盘卖)",
       s3: "距60日高≤25% + 昨阴 + 今收>昨高(反包) + 量≥1.5倍5日均量；止损=近3日最低x0.99，目标=2倍风险",
     },
   },
