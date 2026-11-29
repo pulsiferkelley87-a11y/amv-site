@@ -1,1 +1,1 @@
-{"updated_at": "2026-11-29 11:39:50", "sources": {"em": {"ok": true, "latency_ms": 1821}, "tdx": {"ok": true, "latency_ms": 1366}, "tx": {"ok": true, "latency_ms": 992}}, "cross_check": {"checked": 12, "matched": 12, "mismatches": []}}
+{"updated_at": "2026-11-29 20:42:08", "sources": {"em": {"ok": true, "latency_ms": 2024}, "tdx": {"ok": true, "latency_ms": 552}, "tx": {"ok": true, "latency_ms": 972}}, "cross_check": {"checked": 12, "matched": 12, "mismatches": []}}
