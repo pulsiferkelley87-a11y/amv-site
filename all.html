@@ -379,6 +379,7 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
   <!-- 大盘 -->
   <section id="market">
     <div class="grid g4" id="mkKpi"></div>
+    <div class="card"><h3>指数 K 线 <small>点一个看大盘结构</small></h3><div class="bd"><div class="bar" style="border:0;padding:0"><button class="btn" data-idx="sh000001">上证指数</button><button class="btn" data-idx="sz399001">深证成指</button><button class="btn" data-idx="sz399006">创业板指</button><button class="btn" data-idx="sh000688">科创50</button></div></div></div>
     <div class="card"><h3>市场宽度 <small>近 250 日涨跌家数</small></h3><div class="bd" id="mkBreadth" style="height:320px"></div></div>
   <div class="grid g2" id="mkBlocks" style="margin-top:12px"></div>
   </section>
@@ -458,6 +459,17 @@ function stratOpen(code) {
   if (inp) inp.value = code;
   loadKline(code);
 }
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-idx]");
+  if (!b) return;
+  const idx = b.dataset.idx;
+  $$("nav .tab").forEach((x) => x.classList.toggle("on", x.dataset.t === "kline"));
+  $$("main section").forEach((s) => s.classList.toggle("on", s.id === "kline"));
+  const inp = $("#code");
+  if (inp) inp.value = idx;
+  loadKline(idx);
+});
 
 let chart = null, macdChart = null;
 let CUR = { bars: [], res: null, per: "day", flags: { stroke: 1, seg: 1, pivot: 1, sig: 1, ma: 1, chips: 0, flow: 0, levels: 0, sub: "vol" } };
@@ -1034,8 +1046,15 @@ function renderMarket() {
     ${arr[0].date} ~ ${last.date} ｜ 最新：涨 ${last.up} / 跌 ${last.down}
   </div>`;
 }
+const IDX = {
+  "sh000001": { s: "1.000001", n: "上证指数" },
+  "sz399001": { s: "0.399001", n: "深证成指" },
+  "sz399006": { s: "0.399006", n: "创业板指" },
+  "sh000688": { s: "1.000688", n: "科创50" },
+};
 function emSecid(code) {
   // 东财：1=沪 0=深/北
+  if (IDX[code]) return IDX[code].s;
   return (/^(6|9)/.test(code) ? '1.' : '0.') + code;
 }
 const KLT = { day: 101, week: 102, month: 103, m60: 60, m30: 30 };
@@ -1164,9 +1183,9 @@ async function loadKline(code) {
   // 切周期后必须回到最新一根，否则会停在上一周期留下的位置上
   KV.end = use.length - 1;
   KV.count = Math.min(KV.count || 150, use.length);
-  loadFlow(code);
+  if (!IDX[code]) loadFlow(code);
   setCodeName(code);
-  const nm = (NAMES && NAMES[code]) || "";
+  const nm = IDX[code] ? IDX[code].n : ((NAMES && NAMES[code]) || "");
   $("#klineMeta").textContent = `${code} ${nm} ｜ ${use.length} 根 ｜ 笔 ${res.sl.length} ｜ 段 ${res.segs.length} ｜ 中枢 ${res.pivots.length} ｜ 信号 ${res.sig.length}`;
   drawSVG(use, res);
   drawStruct(use, res);
@@ -1797,6 +1816,7 @@ async function loadNames() {
 }
 function setCodeName(code) {
   const el = document.querySelector("#codeName");
+  if (typeof IDX !== "undefined" && IDX[code]) { if (el) el.textContent = IDX[code].n; return; }
   loadNames().then((m) => {
     const nm = (m && m[code]) || "";
     if (el) el.textContent = nm;
