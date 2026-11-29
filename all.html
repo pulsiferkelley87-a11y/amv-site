@@ -292,6 +292,7 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
           <button class="btn on" data-s="s1">A 超跌反转</button>
           <button class="btn" data-s="s2">B 缠论二买/三买</button>
           <button class="btn" data-s="s3">C 低位反包</button>
+          <button class="btn" data-s="s4">D 加速</button>
           <span class="muted" id="stratMeta"></span>
         </div>
         <div class="scroll" id="stratBox"></div>
@@ -411,6 +412,12 @@ function stratStatText(k, st) {
     return "回测 " + s.n + " 次（已扣 0.2% 成本）· 持有5日：胜率 " + s.win + "% · 均值 " + s.avg +
       "% ｜ <span style=\"color:#fca5a5\">⚠ 2026 实测胜率 46.7% · 均值 −1.14%：比大盘基准好，但绝对收益仍为负，只当观察</span>";
   }
+  if (k === "s4") {
+    const s = st.stat.s4;
+    if (!s || !s.n) return "回测样本不足";
+    return "隔夜跳空口径（收盘买→次日开盘卖）· 回测 " + s.n + " 次：胜率 " + s.win + "% · 均值 " + s.avg +
+      "% · 盈亏比 " + s.pf + " ｜ <span style=\"color:#fca5a5\">⚠ 2026 实测均值 −0.07%：全样本的正期望主要来自 2024–2025，当前只当观察</span>";
+  }
   const f = (x) => (x && x.n ? "胜率 " + x.win + "% · 均值 " + x.avg + "% · 盈亏比 " + x.pf : "—");
   return "二买 " + f(st.stat.erMai) + " ｜ 三买 " + f(st.stat.sanMai);
 }
@@ -432,7 +439,7 @@ function renderStrat() {
   }
   const head = '<table><thead><tr><th scope="col" data-sort="text">代码</th><th scope="col" data-sort="text">名称</th><th scope="col" data-sort="text">策略</th><th scope="col" data-sort="text">触发</th><th scope="col" data-sort="num">现价</th><th scope="col" data-sort="num">止损</th><th scope="col" data-sort="num">目标</th><th scope="col" data-sort="num">盈亏比</th><th scope="col" data-sort="text">理由</th></tr></thead><tbody>';
   const body = rows.map((s) => {
-    const kind = STRAT_KIND === "s1" ? "A 超跌反转" : STRAT_KIND === "s3" ? "C 低位反包" : (s.type || "二买/三买");
+    const kind = STRAT_KIND === "s1" ? "A 超跌反转" : STRAT_KIND === "s3" ? "C 低位反包" : STRAT_KIND === "s4" ? "D 加速" : (s.type || "二买/三买");
     const when = s.days != null ? s.days + " 日前" : (s.d || "");
     return '<tr data-code="' + s.code + '"><td class="l">' + s.code + '</td><td class="l">' + (s.name || "") +
       '</td><td class="l">' + kind + '</td><td class="l">' + when + '</td><td data-value="' + s.close + '">' + s.close +
