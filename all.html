@@ -293,8 +293,9 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
           <button class="btn" data-s="s2">B 缠论二买/三买</button>
           <button class="btn" data-s="s3">C 低位反包</button>
           <button class="btn" data-s="s4">D 加速</button>
-          <span class="muted" id="stratMeta"></span>
+          
         </div>
+        <div class="muted stratmeta" id="stratMeta"></div>
         <div class="scroll" id="stratBox"></div>
       </div>
       <div class="card">
@@ -499,7 +500,9 @@ const HELP_HTML = `
   .hp th,.hp td{border-bottom:1px solid rgba(148,163,184,.18);padding:4px 6px;font-size:12px;text-align:left;color:#b6c2d4}
   .hp th{color:#8b98ad;font-weight:500}
 
-@media(max-width:760px){#stratStat{flex:1 0 100%;white-space:normal;line-height:1.55;margin-top:4px}}</style>
+@media(max-width:760px){#stratStat{flex:1 0 100%;white-space:normal;line-height:1.55;margin-top:4px}}
+.stratmeta{display:block;white-space:normal;line-height:1.62;font-size:12.5px;color:#94a3b8;padding:0 2px 9px}
+#stratMeta b{color:#cbd5e1}</style>
 <div class="hp">
   <h4>一、这张图在看什么</h4>
   <p>缠论只做一件事：<b>把价格走势拆成有级别的结构</b>，然后等结构走完（背驰）时找买卖点。图上四层东西，从粗到细：</p>
