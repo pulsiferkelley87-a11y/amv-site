@@ -418,7 +418,7 @@ function renderStrat() {
     if (meta) meta.textContent = "";
     return;
   }
-  if (meta) meta.textContent = stratStatText(STRAT_KIND, st);
+  if (meta) meta.innerHTML = stratStatText(STRAT_KIND, st);
   const rows = st[STRAT_KIND] || [];
   if (!rows.length) {
     box.innerHTML = '<div class="muted" style="padding:14px">今天没有满足条件的票。</div>';
