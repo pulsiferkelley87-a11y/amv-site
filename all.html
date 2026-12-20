@@ -383,6 +383,7 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
     <div class="card"><h3>指数 K 线 <small>点一个看大盘结构</small></h3><div class="bd"><div class="bar" style="border:0;padding:0"><button class="btn" data-idx="sh000001">上证指数</button><button class="btn" data-idx="sz399001">深证成指</button><button class="btn" data-idx="sz399006">创业板指</button><button class="btn" data-idx="sh000688">科创50</button></div></div></div>
     <div class="card"><h3>市场宽度 <small>近 250 日涨跌家数</small></h3><div class="bd" id="mkBreadth" style="height:320px"></div></div>
   <div class="grid g2" id="mkBlocks" style="margin-top:12px"></div>
+  <div class="card" id="macroCard" style="margin-top:12px"><h3>宏观数据 <small id="macroMeta"></small></h3><div class="bd" id="macroBox"><div class="muted">宏观数据加载中…</div></div></div>
   </section>
 </main>
 
@@ -400,6 +401,7 @@ const pct = (v) => (v == null || isNaN(v) ? "—" : (v > 0 ? "+" : "") + (+v).to
 const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
 
 let SCAN = null, LIVE = null, HIST = null, BB = null;
+let TDX = null;
 let STRAT_KIND = "s1";
 function stratStatText(k, st) {
   if (!st || !st.stat) return "";
@@ -502,7 +504,21 @@ const HELP_HTML = `
 
 @media(max-width:760px){#stratStat{flex:1 0 100%;white-space:normal;line-height:1.55;margin-top:4px}}
 .stratmeta{display:block;white-space:normal;line-height:1.62;font-size:12.5px;color:#94a3b8;padding:0 2px 9px}
-#stratMeta b{color:#cbd5e1}</style>
+#stratMeta b{color:#cbd5e1}/* tdx-fund-macro */
+.fundbox{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
+.fundgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 8px}
+.fundgrid>div{display:flex;flex-direction:column;gap:1px}
+.fundgrid span{font-size:11px;color:#94a3b8}
+.fundgrid b{font-size:13.5px;font-variant-numeric:tabular-nums;color:#e8eef7}
+.fundmeta{margin-top:7px;font-size:11px;color:#64748b}
+.macrogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mgcol{border-left:2px solid rgba(99,102,241,.6);padding-left:10px}
+.mgt{font-size:12px;color:#94a3b8;margin-bottom:6px;letter-spacing:.02em}
+.mgr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.9}
+.mgr span{color:#94a3b8}
+.mgr b{color:#e8eef7;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.macrogrid{grid-template-columns:repeat(2,1fr)}}
+</style>
 <div class="hp">
   <h4>一、这张图在看什么</h4>
   <p>缠论只做一件事：<b>把价格走势拆成有级别的结构</b>，然后等结构走完（背驰）时找买卖点。图上四层东西，从粗到细：</p>
@@ -1183,7 +1199,7 @@ async function loadKline(code) {
   const per = CUR.per;
   const use = bars;
   const res = analyze(use);
-  CUR.bars = use; CUR.res = res;
+  CUR.bars = use; CUR.res = res; CUR.code = code;
   // 切周期后必须回到最新一根，否则会停在上一周期留下的位置上
   KV.end = use.length - 1;
   KV.count = Math.min(KV.count || 150, use.length);
@@ -1637,6 +1653,59 @@ function buildSumNote(bars, r) {
   el.innerHTML = L.join("");
 }
 
+/* ==== tdx: 基本面 / 宏观（数据来自 COS 的 tdx_live.json，由 TDX Snapshot workflow 每个交易日刷新） ==== */
+function _numOf(v) {
+  if (v == null) return null;
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ""));
+  return isFinite(n) ? n : null;
+}
+function fmtCap(y) {
+  if (y == null) return "—";
+  return y >= 1e12 ? (y / 1e12).toFixed(2) + " 万亿" : (y / 1e8).toFixed(0) + " 亿";
+}
+function renderFund(code) {
+  const el = $("#fundBox");
+  if (!el) return;
+  if (IDX[code]) { el.innerHTML = '<div class="muted">指数无个股基本面</div>'; return; }
+  if (!TDX || !Array.isArray(TDX.indicators)) { el.innerHTML = '<div class="muted">基本面数据加载中…</div>'; return; }
+  const it = TDX.indicators.find((x) => String(x.code) === String(code));
+  if (!it) { el.innerHTML = '<div class="muted">基本面：观察池未覆盖（当前 ' + TDX.indicators.length + ' 只）</div>'; return; }
+  const pe = _numOf(it.pe), pb = _numOf(it.pb), roe = _numOf(it.roe), dv = _numOf(it.dividend), mc = _numOf(it.mcap);
+  el.innerHTML = '<div class="fundgrid">'
+    + '<div><span>PE</span><b>' + (pe == null ? "—" : pe.toFixed(2)) + '</b></div>'
+    + '<div><span>PB</span><b>' + (pb == null ? "—" : pb.toFixed(2)) + '</b></div>'
+    + '<div><span>ROE</span><b>' + (roe == null ? "—" : roe.toFixed(2) + "%") + '</b></div>'
+    + '<div><span>股息率</span><b>' + (dv == null ? "—" : dv.toFixed(2) + "%") + '</b></div>'
+    + '<div><span>总市值</span><b>' + fmtCap(mc) + '</b></div>'
+    + '</div><div class="fundmeta">数据：通达信 · ' + (TDX.updated_at || "") + '</div>';
+}
+function renderMacro() {
+  const box = $("#macroBox");
+  if (!box) return;
+  const meta = $("#macroMeta");
+  if (!TDX || !Array.isArray(TDX.macro) || !TDX.macro.length) { box.innerHTML = '<div class="muted">宏观数据未加载（tdx_live.json）</div>'; return; }
+  const SPEC = { CPI: { m: "上年同月", n: "CPI 同比" }, PPI: { m: "上月=100", n: "PPI 环比" }, GDP: { m: "当季值", n: "GDP 当季值" }, M2: { m: "期末值", n: "M2 余额" } };
+  const fv = (kind, raw) => { const n = _numOf(raw); if (n == null) return String(raw); if (kind === "pct") { const d = n - 100; return (d > 0 ? "+" : "") + d.toFixed(1) + "%"; } return (n / 1e4).toFixed(2) + " 万亿"; };
+  const fd = (d) => /^\d{8}$/.test(d) ? d.slice(0, 4) + " Q" + Math.ceil(+d.slice(4, 6) / 3) : d.slice(0, 4) + "-" + d.slice(4, 6);
+  const cols = TDX.macro.map((m) => {
+    const sp = SPEC[m.key] || { m: "", n: m.key };
+    const rows = (m.rows || []).filter((r) => String(r.name || "").indexOf(sp.m) >= 0).slice(0, 6);
+    if (!rows.length) return "";
+    const kind = /CPI|PPI/.test(m.key) ? "pct" : "amt";
+    return '<div class="mgcol"><div class="mgt">' + sp.n + '</div>'
+      + rows.map((r) => '<div class="mgr"><span>' + fd(r.date) + '</span><b>' + fv(kind, r.value) + '</b></div>').join("")
+      + '</div>';
+  }).filter(Boolean);
+  box.innerHTML = '<div class="macrogrid">' + cols.join("") + '</div>';
+  if (meta) meta.textContent = "通达信 · 更新 " + (TDX.updated_at || "");
+}
+async function loadTdx() {
+  try { TDX = await (await fetch(COS + "/tdx_live.json?t=" + Date.now())).json(); }
+  catch (e) { try { TDX = await (await fetch("tdx_live.json?t=" + Date.now())).json(); } catch (e2) { TDX = null; } }
+  renderMacro();
+  const ic = $("#code");
+  if (ic && ic.value.trim()) renderFund(ic.value.trim());
+}
 function drawStruct(bars, r) {
   const last = bars[bars.length - 1];
   const seg = r.segs[r.segs.length - 1];
@@ -1650,9 +1719,11 @@ function drawStruct(bars, r) {
       <span class="muted">最近中枢</span><span>${pv ? fmt(pv.zd) + " ~ " + fmt(pv.zg) + (last.c > pv.zg ? "（上方）" : last.c < pv.zd ? "（下方）" : "（内部）") : "—"}</span>
       <span class="muted">最近信号</span><span>${sig ? `${tag(sig.type)} ${sig.d} @${fmt(sig.p)}` : "—"}</span>
     </div>
-    <div id="sumNote" class="sumnote"></div>`;
+    <div id="sumNote" class="sumnote"></div>
+    <div id="fundBox" class="fundbox"></div>`;
 
   buildSumNote(bars, r);
+  renderFund(CUR.code || "");
 
   const rows = r.sl.slice(-14).reverse();
   $("#strokeCount").textContent = `共 ${r.sl.length}`;
@@ -1754,7 +1825,7 @@ $$("#kline .bar button[data-flag]").forEach((b) =>
     drawSVG(CUR.bars, CUR.res);
   })
 );
-$("#refresh").onclick = () => { loadScan(); loadLive(); };
+$("#refresh").onclick = () => { loadScan(); loadLive(); loadTdx(); };
 
 // ---------- 全市场扫描（浏览器端）----------
 async function runScan(opts = {}) {
@@ -2252,6 +2323,7 @@ renderFavs();
 $("#ver").textContent = "BUILD " + new Date().toISOString().slice(0, 10);
 loadScan();
 loadLive();
+loadTdx();
 
 $$("#strat .bar button[data-s]").forEach((b) => b.addEventListener("click", () => {
   $$("#strat .bar button[data-s]").forEach((x) => x.classList.toggle("on", x === b));
