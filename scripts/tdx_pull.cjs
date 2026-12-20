@@ -143,7 +143,7 @@ function peOf(row, keys) {
   for (const [name, code] of STOCKS) {
     try {
       // 用代码查（带名字会把同名港股排前面，比如 中国平安→02318）；返回后只认代码完全一致的那行
-      const r = await c.callTool('tdx_indicator_select', { message: `${code} 市盈率,ROE,股息率` });
+      const r = await c.callTool('tdx_indicator_select', { message: `${code} 市盈率,ROE,股息率,总市值,市净率` });
       const arr = (firstJsonArray(textOf(r)) || []).filter((row) => String(row.code) === String(code));
       if (!arr.length) throw new Error('返回结果里没有 ' + code);
       for (const row of arr) {
@@ -155,6 +155,8 @@ function peOf(row, keys) {
           pe: peOf(row, ['市盈率']),
           roe: peOf(row, ['净资产收益率', 'ROE']),
           dividend: peOf(row, ['股息率']),
+          mcap: peOf(row, ['总市值']),
+          pb: peOf(row, ['市净率']),
           raw: row,
         });
       }
