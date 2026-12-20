@@ -2455,7 +2455,8 @@ window.addEventListener("resize", () => { chart && chart.resize(); macdChart && 
  * + 缠论叠加：笔 / 线段 / 中枢 / 买卖点
  * 缩放：滚轮 20~500 根、拖动平移、双击复位；点蜡烛看当天分时
  * ============================================================ */
-const KV = { count: 150, end: 0, drag: null, moved: false, hover: -1 };
+const KV = { count: 150, end: -1, drag: null, moved: false, hover: -1 };
+window.addEventListener("pointerup", () => { KV.drag = null; });
 const kvClamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function kvInit() {
   if (!CUR.bars || !CUR.bars.length) return;
@@ -2479,8 +2480,8 @@ function kvSVG() {
   if (!bars || !bars.length) return "";
   const res = CUR.res || { sl: [], segs: [], pivots: [], sig: [] };
   const n = bars.length;
-  if (!(KV.end > 0) || KV.end > n - 1) { KV.end = n - 1; KV.count = Math.min(150, n); }
-  KV.end = kvClamp(KV.end, 1, n - 1);
+  if (!(KV.end >= 0) || KV.end > n - 1) { KV.end = n - 1; KV.count = Math.min(150, n); }
+  KV.end = kvClamp(KV.end, 0, n - 1);
   KV.count = kvClamp(KV.count, 20, 500);
   const dispEnd = KV.end, dispStart = Math.max(0, dispEnd - KV.count + 1);
   const pad = 3, i0 = Math.max(0, dispStart - pad), i1 = Math.min(n - 1, dispEnd + pad);
@@ -2498,6 +2499,7 @@ function kvSVG() {
   const fmt2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
   window.__KV = { flags: { ...CUR.flags }, sl: (res.sl || []).length, i0, i1, n,
     firstSl: (res.sl && res.sl[0]) ? { i0: res.sl[0].i0, i1: res.sl[0].i1, p0: res.sl[0].p0 } : null };
+  window.__KVG = { i0, m, bw, PL, PR, PT, PB, ih, W, H, n, dispStart, dispEnd };
 
   // 网格 + 价格刻度
   let grid = "";
@@ -2732,21 +2734,24 @@ function kvBind() {
   svg.addEventListener("touchcancel", () => { pinchBase = 0; KV.drag = null; }, { passive: true });
   const kvCrossAt = (clientX, clientY) => {
     const rect = svg.getBoundingClientRect();
-    const px = ((clientX - rect.left) / rect.width) * 1000;
-    const dispStart = Math.max(0, KV.end - KV.count + 1);
-    const i0 = Math.max(0, dispStart - 3);
-    const bw = (1000 - 66) / Math.min(CUR.bars.length || 1, KV.count + 6);
-    const idx = Math.round((px - 54 - bw / 2) / bw);
-    const gi = i0 + idx;
-    if (gi < 0 || gi >= (CUR.bars.length || 0)) return;
+    const G = window.__KVG;
+    if (!rect.width || !rect.height || !G || !CUR.bars || !CUR.bars.length) return;
+    const px = ((clientX - rect.left) / rect.width) * G.W;
+    // 与 kvSVG 同一套几何（i0 / m / bw / PR）：筹码带打开时右侧留白 136，旧公式 1000-66 会算错蜡烛
+    const idx = kvClamp(Math.floor((px - G.PL) / G.bw), 0, G.m - 1);
+    const gi = G.i0 + idx;
+    if (gi < 0 || gi >= CUR.bars.length) return;
     const b = CUR.bars[gi];
     const g = svg.querySelector("#kvCross");
     const v = svg.querySelector("#kvV"), h = svg.querySelector("#kvH");
     const t = svg.querySelector("#kvText");
     if (!g || !v || !h || !t) return;
     g.style.display = "";
-    v.setAttribute("x1", px.toFixed(1)); v.setAttribute("x2", px.toFixed(1));
-    const yv = clientY - rect.top;
+    // 竖线吸附到蜡烛中心 X(i)=PL+i*bw+bw/2
+    const vx = G.PL + idx * G.bw + G.bw / 2;
+    v.setAttribute("x1", vx.toFixed(1)); v.setAttribute("x2", vx.toFixed(1));
+    // 横线：SVG 被 CSS 缩放过，clientY 先换算到 viewBox 坐标，再夹在绘图区内
+    const yv = kvClamp(((clientY - rect.top) / rect.height) * G.H, G.PT, G.H - G.PB);
     h.setAttribute("y1", yv.toFixed(1)); h.setAttribute("y2", yv.toFixed(1));
     const prev = gi > 0 ? CUR.bars[gi - 1].c : b.o;
     const pct = ((b.c - prev) / prev) * 100;
@@ -2764,13 +2769,13 @@ function kvBind() {
   }, { passive: false });
 
   svg.addEventListener("pointerdown", (e) => { KV.drag = e.clientX; KV.moved = false; });
-  window.addEventListener("pointerup", () => { KV.drag = null; });
   svg.addEventListener("pointermove", (e) => {
     if (KV.drag != null) {
       const dx = e.clientX - KV.drag;
       if (Math.abs(dx) > 6) {
-        const iw = 1000 - 66, bw = iw / KV.count;
-        const shift = Math.round(dx / (bw * (svg.clientWidth / 1000)));
+        const G = window.__KVG;
+        if (!G) return;
+        const shift = Math.round(dx / (G.bw * (svg.clientWidth / G.W)));
         if (shift) {
           KV.end = kvClamp(KV.end - shift, 0, n - 1);
           KV.drag = e.clientX; KV.moved = true;
