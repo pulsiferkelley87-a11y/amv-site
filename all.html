@@ -1189,6 +1189,7 @@ function toMonth(bars) {
 }
 
 async function loadKline(code) {
+  CUR.code = code; renderFund(code);
   $("#klineMeta").textContent = "加载中…";
   let bars;
   const wantWeek = CUR.per === "week", wantMonth = CUR.per === "month";
@@ -1667,6 +1668,7 @@ function fmtCap(y) {
 function renderFund(code) {
   const el = $("#fundBox");
   if (!el) return;
+  if (!code) { el.innerHTML = ""; return; }
   if (IDX[code]) { el.innerHTML = '<div class="muted">指数无个股基本面</div>'; return; }
   if (!TDX || !Array.isArray(TDX.indicators)) { el.innerHTML = '<div class="muted">基本面数据加载中…</div>'; return; }
   const it = TDX.indicators.find((x) => String(x.code) === String(code));
