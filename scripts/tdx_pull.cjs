@@ -142,8 +142,10 @@ function peOf(row, keys) {
 
   for (const [name, code] of STOCKS) {
     try {
-      const r = await c.callTool('tdx_indicator_select', { message: `${name} 市盈率,ROE,股息率` });
-      const arr = firstJsonArray(textOf(r)) || [];
+      // 用代码查（带名字会把同名港股排前面，比如 中国平安→02318）；返回后只认代码完全一致的那行
+      const r = await c.callTool('tdx_indicator_select', { message: `${code} 市盈率,ROE,股息率` });
+      const arr = (firstJsonArray(textOf(r)) || []).filter((row) => String(row.code) === String(code));
+      if (!arr.length) throw new Error('返回结果里没有 ' + code);
       for (const row of arr) {
         out.indicators.push({
           want: name,
