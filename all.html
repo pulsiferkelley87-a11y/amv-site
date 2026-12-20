@@ -417,6 +417,8 @@ const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
 
 let SCAN = null, LIVE = null, HIST = null, BB = null;
 let TDX = null;
+const FUND_API = "https://1500351250-hqlvgbde5x.ap-guangzhou.tencentscf.com/fund";
+const FUND_CACHE = new Map();
 let STRAT_KIND = "s1";
 function stratStatText(k, st) {
   if (!st || !st.stat) return "";
@@ -1665,22 +1667,41 @@ function fmtCap(y) {
   if (y == null) return "—";
   return y >= 1e12 ? (y / 1e12).toFixed(2) + " 万亿" : (y / 1e8).toFixed(0) + " 亿";
 }
-function renderFund(code) {
-  const el = $("#fundBox");
-  if (!el) return;
-  if (!code) { el.innerHTML = ""; return; }
-  if (IDX[code]) { el.innerHTML = '<div class="muted">指数无个股基本面</div>'; return; }
-  if (!TDX || !Array.isArray(TDX.indicators)) { el.innerHTML = '<div class="muted">基本面数据加载中…</div>'; return; }
-  const it = TDX.indicators.find((x) => String(x.code) === String(code));
-  if (!it) { el.innerHTML = '<div class="muted">基本面：观察池未覆盖（当前 ' + TDX.indicators.length + ' 只）</div>'; return; }
+function _fundHtml(it, note) {
   const pe = _numOf(it.pe), pb = _numOf(it.pb), roe = _numOf(it.roe), dv = _numOf(it.dividend), mc = _numOf(it.mcap);
-  el.innerHTML = '<div class="fundgrid">'
+  const stamp = it.updated_at || (TDX && TDX.updated_at) || "";
+  return '<div class="fundgrid">'
     + '<div><span>PE</span><b>' + (pe == null ? "—" : pe.toFixed(2)) + '</b></div>'
     + '<div><span>PB</span><b>' + (pb == null ? "—" : pb.toFixed(2)) + '</b></div>'
     + '<div><span>ROE</span><b>' + (roe == null ? "—" : roe.toFixed(2) + "%") + '</b></div>'
     + '<div><span>股息率</span><b>' + (dv == null ? "—" : dv.toFixed(2) + "%") + '</b></div>'
     + '<div><span>总市值</span><b>' + fmtCap(mc) + '</b></div>'
-    + '</div><div class="fundmeta">数据：通达信 · ' + (TDX.updated_at || "") + '</div>';
+    + '</div><div class="fundmeta">数据：通达信 · ' + stamp + (note ? " · " + note : "") + '</div>';
+}
+function renderFund(code) {
+  const el = $("#fundBox");
+  if (!el) return;
+  if (!code) { el.innerHTML = ""; return; }
+  if (IDX[code]) { el.innerHTML = '<div class="muted">指数无个股基本面</div>'; return; }
+  const pool = (TDX && Array.isArray(TDX.indicators)) ? TDX.indicators : [];
+  const it = pool.find((x) => String(x.code) === String(code));
+  if (it) { el.innerHTML = _fundHtml(it, "观察池快照"); return; }
+  const hit = FUND_CACHE.get(code);
+  if (hit && Date.now() - hit.ts < 30 * 60 * 1000) { el.innerHTML = _fundHtml(hit.data, "实时查询"); return; }
+  el.innerHTML = '<div class="muted">基本面：查询中…</div>';
+  fetch(FUND_API + "?code=" + encodeURIComponent(code)).then((r) => r.json()).then((j) => {
+    if (!j || !j.ok) throw new Error((j && j.msg) || "无数据");
+    const data = { pe: j.pe, roe: j.roe, dividend: j.dividend, mcap: j.mcap, pb: j.pb, updated_at: j.updated_at || "" };
+    FUND_CACHE.set(code, { ts: Date.now(), data });
+    if (TDX && Array.isArray(TDX.indicators) && TDX.indicators.some((x) => String(x.code) === String(code))) return;
+    const ic = $("#code");
+    if (ic && ic.value.trim() === code && $("#fundBox") === el) el.innerHTML = _fundHtml(data, "实时查询");
+  }).catch((e) => {
+    const ic = $("#code");
+    if (ic && ic.value.trim() === code && $("#fundBox") === el) {
+      el.innerHTML = '<div class="muted">基本面：查询失败（' + String((e && e.message) || e).slice(0, 40) + '）</div>';
+    }
+  });
 }
 function renderMacro() {
   const box = $("#macroBox");
