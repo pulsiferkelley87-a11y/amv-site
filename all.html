@@ -176,6 +176,21 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
   .card:hover{border-color:rgba(255,255,255,.15);box-shadow:0 6px 22px rgba(0,0,0,.28)}
   tbody tr:hover{background:rgba(99,102,241,.10)}
 }
+
+/* tdx-fund-macro */
+.fundbox{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
+.fundgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 8px}
+.fundgrid>div{display:flex;flex-direction:column;gap:1px}
+.fundgrid span{font-size:11px;color:#94a3b8}
+.fundgrid b{font-size:13.5px;font-variant-numeric:tabular-nums;color:#e8eef7}
+.fundmeta{margin-top:7px;font-size:11px;color:#64748b}
+.macrogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mgcol{border-left:2px solid rgba(99,102,241,.6);padding-left:10px}
+.mgt{font-size:12px;color:#94a3b8;margin-bottom:6px;letter-spacing:.02em}
+.mgr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.9}
+.mgr span{color:#94a3b8}
+.mgr b{color:#e8eef7;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.macrogrid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -504,21 +519,7 @@ const HELP_HTML = `
 
 @media(max-width:760px){#stratStat{flex:1 0 100%;white-space:normal;line-height:1.55;margin-top:4px}}
 .stratmeta{display:block;white-space:normal;line-height:1.62;font-size:12.5px;color:#94a3b8;padding:0 2px 9px}
-#stratMeta b{color:#cbd5e1}/* tdx-fund-macro */
-.fundbox{margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
-.fundgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 8px}
-.fundgrid>div{display:flex;flex-direction:column;gap:1px}
-.fundgrid span{font-size:11px;color:#94a3b8}
-.fundgrid b{font-size:13.5px;font-variant-numeric:tabular-nums;color:#e8eef7}
-.fundmeta{margin-top:7px;font-size:11px;color:#64748b}
-.macrogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.mgcol{border-left:2px solid rgba(99,102,241,.6);padding-left:10px}
-.mgt{font-size:12px;color:#94a3b8;margin-bottom:6px;letter-spacing:.02em}
-.mgr{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;line-height:1.9}
-.mgr span{color:#94a3b8}
-.mgr b{color:#e8eef7;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.macrogrid{grid-template-columns:repeat(2,1fr)}}
-</style>
+#stratMeta b{color:#cbd5e1}</style>
 <div class="hp">
   <h4>一、这张图在看什么</h4>
   <p>缠论只做一件事：<b>把价格走势拆成有级别的结构</b>，然后等结构走完（背驰）时找买卖点。图上四层东西，从粗到细：</p>
