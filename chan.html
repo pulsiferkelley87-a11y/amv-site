@@ -195,10 +195,10 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
 /* hithink-ui */
 .hxbox{margin-top:10px;padding-top:9px;border-top:1px dashed #253247}
 .hxtitle{font-size:12.5px;color:#94a3b8;margin-bottom:7px}
-.hxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 10px}
+.hxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 8px}
 .hxgrid div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .hxgrid span{font-size:11px;color:#94a3b8}
-.hxgrid b{font-size:13px;font-variant-numeric:tabular-nums;color:#e2e8f0}
+.hxgrid b{font-size:12.5px;font-variant-numeric:tabular-nums;color:#e2e8f0;white-space:nowrap}
 .hxgrid b.up{color:#f87171}
 .hxgrid b.down{color:#4ade80}
 .hxsub{font-size:12px;color:#cbd5e1;margin:10px 0 4px;font-weight:600}
@@ -1660,7 +1660,7 @@ function _hxHtml(code){
   const st = HX.watch.find(function(x){ return String(x.code) === String(code); });
   if (!st || !st.latest) return "";
   const L = st.latest;
-  const money = function(v){ if (v == null) return "—"; const a = Math.abs(v); return a >= 1e12 ? (v/1e12).toFixed(2)+" 万亿" : a >= 1e8 ? (v/1e8).toFixed(2)+" 亿" : (v/1e4).toFixed(0)+" 万"; };
+  const money = function(v){ if (v == null) return "—"; const a = Math.abs(v); return a >= 1e12 ? (v/1e12).toFixed(2)+"万亿" : a >= 1e8 ? (v/1e8).toFixed(2)+"亿" : (v/1e4).toFixed(0)+"万"; };
   const pct = function(v){ if (v == null) return '<b>—</b>'; const cls = v > 0 ? "up" : v < 0 ? "down" : ""; return '<b class="' + cls + '">' + (v>0?"+":"") + v.toFixed(2) + '%</b>'; };
   const cell = function(label, val){ return '<div><span>' + label + '</span>' + val + '</div>'; };
   let h = '<div class="hxbox"><div class="hxtitle">同花顺财务 · ' + _hxEsc(L.period) + '（年初至今）</div><div class="hxgrid">';
