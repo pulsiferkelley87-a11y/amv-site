@@ -2384,8 +2384,9 @@ function kvSVG() {
   const res = CUR.res || { sl: [], segs: [], pivots: [], sig: [] };
   const n = bars.length;
   if (!(KV.end >= 0) || KV.end > n - 1) { KV.end = n - 1; KV.count = Math.min(150, n); }
-  KV.end = kvClamp(KV.end, 0, n - 1);
   KV.count = kvClamp(KV.count, 20, 500);
+  // 视图固定显示 KV.count 根：拖到最早一根时窗口为 [0, count-1]，右边缘停在第 count-1 根
+  KV.end = kvClamp(KV.end, Math.min(KV.count - 1, n - 1), n - 1);
   const dispEnd = KV.end, dispStart = Math.max(0, dispEnd - KV.count + 1);
   const pad = 3, i0 = Math.max(0, dispStart - pad), i1 = Math.min(n - 1, dispEnd + pad);
   const rows = bars.slice(i0, i1 + 1), m = rows.length;
