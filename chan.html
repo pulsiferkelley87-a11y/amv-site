@@ -420,6 +420,8 @@ let SCAN = null, LIVE = null, HIST = null, BB = null;
 let TDX = null;
 let HX = null;
 const FUND_API = "https://1500351250-hqlvgbde5x.ap-guangzhou.tencentscf.com/fund";
+const HITHINK_API = "https://1500351250-176j9mw9sr.ap-guangzhou.tencentscf.com/hithink";
+const HX_CACHE = new Map();
 const FUND_CACHE = new Map();
 let STRAT_KIND = "s1";
 function stratStatText(k, st) {
@@ -1606,21 +1608,22 @@ function renderFund(code) {
   if (IDX[code]) { el.innerHTML = '<div class="muted">指数无个股基本面</div>'; return; }
   const pool = (TDX && Array.isArray(TDX.indicators)) ? TDX.indicators : [];
   const it = pool.find((x) => String(x.code) === String(code));
-  if (it) { el.innerHTML = _fundHtml(it, "观察池快照") + _hxHtml(code); return; }
+  if (it) { el.innerHTML = _fundHtml(it, "观察池快照") + '<div id="hxSlot"></div>'; _hxPaint(code); return; }
   const hit = FUND_CACHE.get(code);
-  if (hit && Date.now() - hit.ts < 30 * 60 * 1000) { el.innerHTML = _fundHtml(hit.data, "实时查询") + _hxHtml(code); return; }
-  el.innerHTML = '<div class="muted">基本面：查询中…</div>';
+  if (hit && Date.now() - hit.ts < 30 * 60 * 1000) { el.innerHTML = _fundHtml(hit.data, "实时查询") + '<div id="hxSlot"></div>'; _hxPaint(code); return; }
+  el.innerHTML = '<div class="muted">基本面：查询中…</div><div id="hxSlot"></div>'; _hxPaint(code);
   fetch(FUND_API + "?code=" + encodeURIComponent(code)).then((r) => r.json()).then((j) => {
     if (!j || !j.ok) throw new Error((j && j.msg) || "无数据");
     const data = { pe: j.pe, roe: j.roe, dividend: j.dividend, mcap: j.mcap, pb: j.pb, updated_at: j.updated_at || "" };
     FUND_CACHE.set(code, { ts: Date.now(), data });
     if (TDX && Array.isArray(TDX.indicators) && TDX.indicators.some((x) => String(x.code) === String(code))) return;
     const ic = $("#code");
-    if (ic && ic.value.trim() === code && $("#fundBox") === el) el.innerHTML = _fundHtml(data, "实时查询") + _hxHtml(code);
+    if (ic && ic.value.trim() === code && $("#fundBox") === el) { el.innerHTML = _fundHtml(data, "实时查询") + '<div id="hxSlot"></div>'; _hxPaint(code); }
   }).catch((e) => {
     const ic = $("#code");
     if (ic && ic.value.trim() === code && $("#fundBox") === el) {
-      el.innerHTML = '<div class="muted">基本面：查询失败（' + String((e && e.message) || e).slice(0, 40) + '）</div>';
+      el.innerHTML = '<div class="muted">基本面：查询失败（' + String((e && e.message) || e).slice(0, 40) + '）</div><div id="hxSlot"></div>';
+      _hxPaint(code);
     }
   });
 }
@@ -1655,10 +1658,19 @@ async function loadTdx() {
 }
 
 function _hxEsc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+function _hxData(code){
+  if (HX && Array.isArray(HX.watch)) {
+    const st = HX.watch.find(function(x){ return String(x.code) === String(code); });
+    if (st && st.latest) return { st: st, note: "观察池快照", updated: HX.updated_at || "" };
+  }
+  const hit = HX_CACHE.get(code);
+  if (hit && Date.now() - hit.ts < 30 * 60 * 1000) return { st: hit.data, note: "实时查询", updated: hit.data.updated_at || "" };
+  return null;
+}
 function _hxHtml(code){
-  if (!HX || !Array.isArray(HX.watch)) return "";
-  const st = HX.watch.find(function(x){ return String(x.code) === String(code); });
-  if (!st || !st.latest) return "";
+  const d = _hxData(code);
+  if (!d) return "";
+  const st = d.st;
   const L = st.latest;
   const money = function(v){ if (v == null) return "—"; const a = Math.abs(v); return a >= 1e12 ? (v/1e12).toFixed(2)+"万亿" : a >= 1e8 ? (v/1e8).toFixed(2)+"亿" : (v/1e4).toFixed(0)+"万"; };
   const pct = function(v){ if (v == null) return '<b>—</b>'; const cls = v > 0 ? "up" : v < 0 ? "down" : ""; return '<b class="' + cls + '">' + (v>0?"+":"") + v.toFixed(2) + '%</b>'; };
@@ -1685,8 +1697,27 @@ function _hxHtml(code){
     h += nw.map(function(x){ return '<a href="' + _hxEsc(x.url) + '" target="_blank" rel="noopener"><span class="hxd">' + _hxEsc(String(x.time || '').slice(5, 10)) + '</span>' + _hxEsc(x.title) + (x.source ? '<span class="hxs"> · ' + _hxEsc(x.source) + '</span>' : '') + '</a>'; }).join("");
     h += '</div>';
   }
-  h += '<div class="hxsrc">数据：同花顺 · 更新 ' + _hxEsc(HX.updated_at || '') + '</div></div>';
+  h += '<div class="hxsrc">数据：同花顺 · 更新 ' + _hxEsc(d.updated || '') + (d.note ? ' · ' + d.note : '') + '</div></div>';
   return h;
+}
+function _hxPaint(code){
+  const slot = $("#hxSlot");
+  if (!slot || IDX[code]) return;
+  if (_hxData(code)) { slot.innerHTML = _hxHtml(code); return; }
+  if (!/^\d{6}$/.test(code)) return;
+  slot.innerHTML = '<div class="hxbox"><div class="hxsrc">同花顺：查询中…</div></div>';
+  fetch(HITHINK_API + "?code=" + encodeURIComponent(code)).then(function(r){ return r.json(); }).then(function(j){
+    if (!j || !j.ok || !j.latest) throw new Error((j && j.msg) || "无数据");
+    HX_CACHE.set(code, { ts: Date.now(), data: j });
+    if (HX_CACHE.size > 60) { const k = HX_CACHE.keys().next().value; HX_CACHE.delete(k); }
+    const ic = $("#code");
+    if (ic && ic.value.trim() === code && $("#hxSlot") === slot) slot.innerHTML = _hxHtml(code);
+  }).catch(function(e){
+    const ic = $("#code");
+    if (ic && ic.value.trim() === code && $("#hxSlot") === slot) {
+      slot.innerHTML = '<div class="hxbox"><div class="hxsrc">同花顺：查询失败（' + _hxEsc(String((e && e.message) || e).slice(0, 40)) + '）</div></div>';
+    }
+  });
 }
 function drawStruct(bars, r) {
   const last = bars[bars.length - 1];
