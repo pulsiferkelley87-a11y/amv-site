@@ -24,10 +24,11 @@ WORKERS = 8
 
 
 def setcode_of(code):
+    # 北交所：现行 920xxx，以及旧的 43/83/87/88 开头，TQLEX 均用 setcode=2
+    if code.startswith("92") or code[:2] in ("43", "83", "87", "88") or code[:1] in ("4", "8"):
+        return 2
     if code[:1] in ("6", "9"):
         return 1
-    if code[:2] in ("43", "83", "87") or code[:1] in ("4", "8"):
-        return 2
     return 0
 
 
