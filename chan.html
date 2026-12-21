@@ -3238,7 +3238,8 @@ function drawChipOverlaySVG() { kvPaint(); }
     if (!el) return;
     if (e.target.closest("#modalBody") && e.key === " ") e.preventDefault();
     if (el.tagName === "BUTTON" || el.tagName === "A" || el.tagName === "INPUT") return;
-    e.preventDefault(); el.click();
+    e.preventDefault();
+    try { el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window })); } catch (err) { if (typeof el.click === "function") el.click(); }
   });
 
   /* ---------- 自动装饰（数据每次重绘后自动补回） ---------- */
