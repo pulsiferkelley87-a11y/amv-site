@@ -421,6 +421,8 @@ let TDX = null;
 let HX = null;
 const FUND_API = "https://1500351250-hqlvgbde5x.ap-guangzhou.tencentscf.com/fund";
 const HITHINK_API = "https://1500351250-176j9mw9sr.ap-guangzhou.tencentscf.com/hithink";
+const KLINE_API = "https://1500351250-34g70do4t9.ap-guangzhou.tencentscf.com/kline";
+const KLINE_CACHE = new Map();
 const HX_CACHE = new Map();
 const FUND_CACHE = new Map();
 let STRAT_KIND = "s1";
@@ -999,8 +1001,9 @@ const IDX = {
   "sh000688": { s: "1.000688", n: "科创50" },
 };
 function emSecid(code) {
-  // 东财：1=沪 0=深/北
+  // 东财：1=沪 0=深/北（北交所 92xxxx/4xxxxx/8xxxxx 为 0.）
   if (IDX[code]) return IDX[code].s;
+  if (/^(92|4|8)/.test(code)) return '0.' + code;
   return (/^(6|9)/.test(code) ? '1.' : '0.') + code;
 }
 const KLT = { day: 101, week: 102, month: 103, m60: 60, m30: 30 };
@@ -1028,9 +1031,26 @@ async function fromMinuteP7(code, stepMin) {
   return out.sort((a, b) => (a.d < b.d ? -1 : 1));
 }
 
+// 通达信 TQLEX 按需日线（云函数 amv-kline）：全市场 700 根，含北交所；页面内缓存 5 分钟
+async function fetchKlineApi(code) {
+  const hit = KLINE_CACHE.get(code);
+  if (hit && Date.now() - hit.ts < 5 * 60 * 1000) return hit.bars;
+  try {
+    const opt = (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? { signal: AbortSignal.timeout(9000) } : undefined;
+    const r = await fetch(KLINE_API + "?code=" + encodeURIComponent(code), opt);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || !j.ok || !Array.isArray(j.bars) || !j.bars.length) return null;
+    let bars = j.bars.map((x) => ({ d: x[0], o: +x[1], c: +x[2], h: +x[3], l: +x[4], v: +x[5] }));
+    if (bars.length > 700) bars = bars.slice(-700);
+    if (KLINE_CACHE.size >= 40) KLINE_CACHE.delete(KLINE_CACHE.keys().next().value);
+    KLINE_CACHE.set(code, { ts: Date.now(), bars });
+    return bars;
+  } catch (e) { return null; }
+}
 async function fetchBars(code, per = 'day') {
   let cosFallback = null;
-  // ① 优先读 COS 上的本地 dump；只有已含"今天"才直接用，否则继续向东财要最新
+  // ① 优先读 COS 快照；仅当它已覆盖最近收盘交易日才直接用，否则先走通达信按需日线（东财兜底）
   if (per === 'day') {
     try {
       const j = await (await fetch(COS + "/chan/" + code + ".json?t=" + Date.now())).json();
@@ -1038,11 +1058,26 @@ async function fetchBars(code, per = 'day') {
         const bs = j.bars.map((r) => ({ d: r[0], o: r[1], c: r[2], h: r[3], l: r[4], v: r[5] }));
         const lastD = String(bs[bs.length - 1].d);
         const now = new Date();
-        const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
-        if (lastD >= today) return bs;   // 已经是最新（扫描当日/当日收盘后）
-        cosFallback = bs;                // 旧快照先留着兜底
+        const dow = now.getDay();
+        const hm = now.getHours() * 100 + now.getMinutes();
+        // 最近一个应已收盘的交易日：周末回看周五；交易日 15:00 前只要求到昨天（周一回看周五）
+        let back = 0;
+        if (dow === 0) back = 2; else if (dow === 6) back = 1; else if (hm < 1500) back = (dow === 1 ? 3 : 1);
+        const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+        const refD = ref.getFullYear() + "-" + String(ref.getMonth() + 1).padStart(2, "0") + "-" + String(ref.getDate()).padStart(2, "0");
+        if (lastD >= refD) return bs;   // 快照已覆盖最近一个收盘交易日
+        cosFallback = bs;               // 旧快照先留着兜底
       }
-    } catch (e) { /* 没有就落到东财 */ }
+    } catch (e) { /* 没有就走按需接口 */ }
+    // ①.5 通达信 TQLEX 按需日线（云函数 amv-kline）：全市场覆盖（快照过旧 / 非信号池 / 北交所）
+    const kl = await fetchKlineApi(code);
+    if (kl && kl.length) {
+      if (cosFallback) {
+        const lastKl = String(kl[kl.length - 1].d), lastCos = String(cosFallback[cosFallback.length - 1].d);
+        if (lastKl < lastCos) return cosFallback;   // 按需接口反而更旧，用本地 dump
+      }
+      return kl;
+    }
   }
   // ② 30/60 分：先东财，失败回退分钟聚合
   if (per === "m60" || per === "m30") {
@@ -1113,16 +1148,33 @@ function toMonth(bars) {
   return out;
 }
 
+// 无数据 / 拉取失败时清空旧图，避免残留上一只票的 K 线与结构
+function clearKlineView(msg) {
+  CUR.bars = []; CUR.res = null;
+  const w = document.querySelector("#klWrap"); if (w) w.innerHTML = "";
+  const sb = document.querySelector("#structBox");
+  if (sb) {
+    sb.innerHTML = "";
+    const d = document.createElement("div");
+    d.className = "muted"; d.style.padding = "10px"; d.textContent = msg;
+    sb.appendChild(d);
+  }
+  const st = document.querySelector("#strokeTable"); if (st) st.innerHTML = "";
+  const sc = document.querySelector("#strokeCount"); if (sc) sc.textContent = "";
+  const lg0 = document.querySelector("#klLegend"); if (lg0) lg0.innerHTML = "";
+  $("#klineMeta").textContent = msg;
+}
+
 async function loadKline(code) {
   CUR.code = code; renderFund(code);
   $("#klineMeta").textContent = "加载中…";
   let bars;
   const wantWeek = CUR.per === "week", wantMonth = CUR.per === "month";
   try { bars = await fetchBars(code, wantWeek || wantMonth ? "day" : CUR.per); }
-  catch { $("#klineMeta").textContent = CUR.per === "m60" || CUR.per === "m30" ? "该股没有分钟数据" : "拉取失败"; return; }
+  catch { clearKlineView(CUR.per === "m60" || CUR.per === "m30" ? "该股没有分钟数据" : "拉取失败"); return; }
   if (wantWeek) bars = toWeek(bars);
   else if (wantMonth) bars = toMonth(bars);
-  if (!bars.length) { $("#klineMeta").textContent = "无数据（北交所暂不支持）"; return; }
+  if (!bars.length) { clearKlineView("无数据（未找到 " + code + " 的日线）"); return; }
   const per = CUR.per;
   const use = bars;
   const res = analyze(use);
