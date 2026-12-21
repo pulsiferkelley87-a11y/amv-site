@@ -2,7 +2,9 @@
 /**
  * amv-kline —— 腾讯云 SCF（Nodejs18.15，Event 函数 + HTTP 触发器）
  *
- *   GET  https://<trigger>/kline?code=600519
+ *   GET  https://<trigger>/kline?code=600519        （个股：沪 6xxxxx / 深 0、3xxxxx / 北交所 92xxxx 等）
+ *   GET  https://<trigger>/kline?code=sh000001      （指数可带 sh/sz 前缀：sh000001 上证指数、sz399001 深证成指、
+ *                                                    sz399006 创业板指、sh000688 科创50）
  *   →    { ok, code, name, bars:[[date, open, close, high, low, volume], ...], last, updated_at, cached, source }
  *
  * 数据：通达信 TQLEX 日线（TdxShare.PBFXT，Period=4，最近 700 根），与 CI 全市场扫描 chan_dump_bars.py 同一数据源/同一字段序。
@@ -26,6 +28,20 @@ function setcodeOf(code) {
   if (/^6/.test(code)) return 1;        // 沪市主板 / 科创板
   if (/^[03]/.test(code)) return 0;      // 深市主板 / 创业板
   return 2;                              // 北交所：43/83/87/88/92 开头（现行 920xxx）
+}
+
+function parseCode(raw) {
+  const s = String(raw == null ? '' : raw).trim().toLowerCase();
+  const m = s.match(/^(sh|sz|bj)?(\d{6})$/);
+  if (!m) return null;
+  const prefix = m[1] || '';
+  const code = m[2];
+  let setcode;
+  if (prefix === 'sh') setcode = 1;
+  else if (prefix === 'sz') setcode = 0;
+  else if (prefix === 'bj') setcode = 2;
+  else setcode = setcodeOf(code);
+  return { code, setcode, key: prefix + code };
 }
 
 function bjTime(when) {
@@ -53,11 +69,11 @@ function normalizeItem(r) {
   return [d, o, c, h, l, v];
 }
 
-async function fetchOnce(code) {
+async function fetchOnce(code, setcode) {
   const body = {
     Head: { Target: '0', CharSet: 'UTF8' },
     Code: code,
-    Setcode: setcodeOf(code),
+    Setcode: setcode,
     Period: 4,
     Startxh: 0,
     WantNum: WANT,
@@ -90,8 +106,8 @@ async function fetchOnce(code) {
   throw new Error('上游请求失败: ' + String((lastErr && lastErr.name) || lastErr));
 }
 
-async function build(code) {
-  const j = await fetchOnce(code);
+async function build(p) {
+  const j = await fetchOnce(p.code, p.setcode);
   const list = Array.isArray(j && j.ListItem) ? j.ListItem : [];
   const bars = [];
   for (const x of list) {
@@ -100,14 +116,14 @@ async function build(code) {
   }
   bars.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   if (!bars.length) {
-    const err = new Error('没有找到 ' + code + ' 的日线数据（代码可能有误）');
+    const err = new Error('没有找到 ' + p.key + ' 的日线数据（代码可能有误）');
     err.status = 404;
     throw err;
   }
   const out = bars.length > WANT ? bars.slice(-WANT) : bars;
   const att = (j && j.AttachInfo) || {};
   return {
-    code,
+    code: p.key,
     name: String(att.Name || ''),
     bars: out,
     last: out[out.length - 1][0],
@@ -138,16 +154,15 @@ exports.main_handler = async (event) => {
   try {
     if (event && String(event.httpMethod || '').toUpperCase() === 'OPTIONS') return { statusCode: 204, headers: CORS, body: '' };
     const raw = param(event, 'code') || '';
-    const m = String(raw).match(/(\d{6})/);
-    const code = m ? m[1] : '';
-    if (!code) return resp(400, { ok: false, msg: '缺少 code 参数（6 位股票代码）' });
+    const p = parseCode(raw);
+    if (!p) return resp(400, { ok: false, msg: '缺少 code 参数（6 位股票代码，指数可带 sh/sz 前缀）' });
 
-    const hit = CACHE.get(code);
+    const hit = CACHE.get(p.key);
     if (hit && Date.now() - hit.ts < ttlMs()) return resp(200, Object.assign({ ok: true, cached: true }, hit.data, { cached: true }));
 
-    const data = await build(code);
+    const data = await build(p);
     if (CACHE.size > 500) CACHE.clear();
-    CACHE.set(code, { ts: Date.now(), data });
+    CACHE.set(p.key, { ts: Date.now(), data });
     return resp(200, Object.assign({ ok: true, cached: false }, data, { cached: false }));
   } catch (e) {
     const status = (e && e.status) || 502;
