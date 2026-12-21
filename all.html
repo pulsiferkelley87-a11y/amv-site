@@ -1247,7 +1247,7 @@ function toMonth(bars) {
 
 // 无数据 / 拉取失败时清空旧图，避免残留上一只票的 K 线与结构
 function clearKlineView(msg) {
-  CUR.bars = []; CUR.res = null;
+  CUR.bars = null; CUR.res = null; window.__KVG = null; window.__KV = null;
   const w = document.querySelector("#klWrap"); if (w) w.innerHTML = "";
   const sb = document.querySelector("#structBox");
   if (sb) {
