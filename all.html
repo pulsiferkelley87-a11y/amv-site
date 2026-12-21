@@ -1909,6 +1909,17 @@ async function resolveCode(q) {
   q = (q || "").trim();
   if (!q) return null;
   if (/^\d{6}$/.test(q)) return q;
+  if (/^(sh|sz)\d{6}$/i.test(q)) return q.toLowerCase();
+  {
+    // 指数：支持输入 sh000001 / 上证指数 / 创业板 等
+    const keys = Object.keys(IDX || {});
+    const exactKey = keys.find((k) => String(IDX[k].n || "") === q);
+    if (exactKey) return exactKey;
+    if (q.length >= 2) {
+      const byName = keys.filter((k) => String(IDX[k].n || "").includes(q));
+      if (byName.length === 1) return byName[0];
+    }
+  }
   const m6 = q.match(/\d{6}/);
   if (m6) return m6[0];
   const m = (await loadNames()) || {};
