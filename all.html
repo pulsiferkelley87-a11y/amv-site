@@ -2814,6 +2814,543 @@ function drawSVG(bars, res) {
 // 覆盖旧的 canvas 筹码层：统一走 SVG
 function drawChipOverlaySVG() { kvPaint(); }
 
+
+/* ==IX_LAYER_START== */
+/* ==== ix: 全站小板块交互层（点击卡片 / 数字 / 行 → 弹出对应明细） ==== */
+(function () {
+  "use strict";
+  var E = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]); }); };
+  var isNum = function (v) { return v != null && v !== "" && isFinite(+v); };
+  var F2 = function (v) { return isNum(v) ? (+v).toFixed(2) : "—"; };
+  var PS = function (v, d) { if (!isNum(v)) return "—"; if (d == null) d = 2; return (+v > 0 ? "+" : "") + (+v).toFixed(d) + "%"; };
+  var CK = function (v) { return +v > 0 ? "up" : +v < 0 ? "down" : ""; };
+  var YI = function (v) { if (!isNum(v)) return "—"; var a = Math.abs(+v); return a >= 1e12 ? (+v / 1e12).toFixed(2) + " 万亿" : a >= 1e8 ? (+v / 1e8).toFixed(2) + " 亿" : a >= 1e4 ? (+v / 1e4).toFixed(2) + " 万" : (+v).toFixed(2); };
+  var C6 = function (c) { var s = String(c == null ? "" : c); return s.length > 6 ? s.slice(-6) : s; };
+  var KV = function (arr) { return '<div class="ixkv">' + arr.map(function (p) { return '<div><span>' + p[0] + '</span><b>' + p[1] + '</b></div>'; }).join("") + '</div>'; };
+  var TB = function (head, rows, empty) { return rows.length ? '<div class="scroll"><table class="ixt"><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join("") + '</tr></thead><tbody>' + rows.join("") + '</tbody></table></div>' : '<div class="ixp">' + (empty || "暂无数据") + '</div>'; };
+  var NOTE = function (s) { return '<div class="ixnote">' + s + '</div>'; };
+  var GO = function (code) { return '<button type="button" class="ixbtn" data-ix-go="' + E(code) + '">查看 ' + E(code) + ' 的缠论 K 线 →</button>'; };
+  var TRGO = function (code) { return '<tr data-ix-go="' + E(code) + '" tabindex="0" style="cursor:pointer">'; };
+
+  var IDXM = { "上证指数": "sh000001", "深证成指": "sz399001", "创业板指": "sz399006", "科创50": "sh000688" };
+  var IDXN = { "sh000001": "上证指数", "sz399001": "深证成指", "sz399006": "创业板指", "sh000688": "科创50" };
+  var MINKEY = { "sh000001": "s_sh000001", "sz399001": "s_sz399001", "sz399006": "s_sz399006", "sh000688": "s_sh000688" };
+  var MINN = { "s_sh000001": "上证", "s_sz399001": "深证", "s_sz399006": "创业板", "s_sh000688": "科创50" };
+
+  var TD = {
+    "一买": "下跌段末端出现背驰（力度衰竭）后的第一类买点——抄底用，胜率一般，需设好止损。",
+    "二买": "一买之后的第一次回调不破前低，确认转强的买点。",
+    "三买": "离开中枢后回踩不破中枢上沿 ZG，趋势延续的买点。",
+    "一卖": "上涨段末端出现背驰后的第一类卖点。",
+    "二卖": "一卖之后反弹不破前高，确认走弱的卖点。",
+    "三卖": "跌破中枢后反抽不过中枢下沿 ZD，弱势延续的卖点。"
+  };
+
+  /* ---------- CSS ---------- */
+  var css = [
+    ".ixc{cursor:pointer}",
+    ".kpi.ixc{transition:border-color .15s,box-shadow .15s}",
+    ".kpi.ixc:hover{border-color:rgba(129,140,248,.55);box-shadow:0 4px 16px rgba(0,0,0,.25)}",
+    ".kpi.ixc .lab::after{content:' ⓘ';font-size:10px;opacity:.55}",
+    "#idxBar>span.ixc{padding:1px 5px;border-radius:6px;transition:background .12s}",
+    "#idxBar>span.ixc:hover{background:rgba(99,102,241,.16);color:#c7d2fe}",
+    "#lvMood span.ixc{padding:1px 3px;border-radius:6px;transition:background .12s}",
+    "#lvMood span.ixc:hover{background:rgba(99,102,241,.16)}",
+    "#lvMinutes>div.ixc{transition:outline-color .12s}",
+    "#lvMinutes>div.ixc:hover{outline:1px solid rgba(129,140,248,.5)}",
+    "#lvBull div[data-ix]{padding:2px 4px;border-radius:6px;transition:background .12s}",
+    "#lvBull div[data-ix]:hover{background:rgba(99,102,241,.10)}",
+    "#structBox span.muted[data-ix]{transition:color .12s}",
+    "#structBox span.muted[data-ix]:hover{color:#c7d2fe;text-decoration:underline dotted}",
+    ".fundgrid>div[data-ix],.hxgrid>div[data-ix]{padding:2px 4px;margin:-2px -4px;border-radius:6px;transition:background .12s}",
+    ".fundgrid>div[data-ix]:hover,.hxgrid>div[data-ix]:hover{background:rgba(99,102,241,.12)}",
+    ".macrogrid .mgcol.ixc{border-radius:0 8px 8px 0;transition:background .15s}",
+    ".macrogrid .mgcol.ixc:hover{background:rgba(99,102,241,.10)}",
+    "#mkBreadth svg.ixc:hover{outline:1px solid rgba(129,140,248,.5);border-radius:6px}",
+    "#btDist>div.ixc{padding:2px 6px;border-radius:6px;transition:background .12s}",
+    "#btDist>div.ixc:hover{background:rgba(99,102,241,.10)}",
+    "#lvZt tbody tr.ixc:hover,#lvFlow tbody tr.ixc:hover,#lvSupport tbody tr.ixc:hover,#btType tbody tr.ixc:hover,#mkBlocks tbody tr.ixc:hover{background:rgba(99,102,241,.12)}",
+    "tbody tr.ixc td:first-child{color:#c7d2fe}",
+    ".ixw{font-size:13px;line-height:1.7;color:#cbd5e1}",
+    ".ixw h4{margin:0 0 6px;font-size:14px;color:#e2e8f0;font-weight:600}",
+    ".ixw .ixbig{font-size:24px;font-weight:700;color:#e8eef7;font-variant-numeric:tabular-nums;margin:2px 0 6px}",
+    ".ixw .ixkv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin:8px 0}",
+    ".ixw .ixkv>div{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:7px 10px;min-width:0}",
+    ".ixw .ixkv span{display:block;font-size:11px;color:#94a3b8}",
+    ".ixw .ixkv b{font-size:14.5px;font-variant-numeric:tabular-nums;word-break:break-word}",
+    ".ixw .ixt{font-size:12.5px}",
+    ".ixw .ixt tr[data-ix-go]:hover{background:rgba(99,102,241,.14)}",
+    ".ixw .ixp{margin:6px 0;color:#94a3b8;font-size:12.5px}",
+    ".ixw .ixnote{margin-top:10px;padding:8px 10px;border-left:2px solid #6366f1;background:rgba(99,102,241,.08);border-radius:0 8px 8px 0;color:#a5b4fc;font-size:12.5px}",
+    ".ixw .ixbtn{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:8px;border:1px solid rgba(129,140,248,.5);background:rgba(99,102,241,.15);color:#c7d2fe;cursor:pointer;font:inherit;font-size:12.5px}",
+    ".ixw .ixbtn:hover{background:rgba(99,102,241,.28)}",
+    ".ixw .ixsum{white-space:pre-wrap;font-size:12.5px;color:#cbd5e1;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;margin:8px 0;line-height:1.7}",
+    ".ixw .ixstars{color:#fbbf24}",
+    "@media(max-width:560px){.ixw .ixkv{grid-template-columns:1fr}}",
+    "[data-ix]:focus-visible{outline:2px solid #818cf8;outline-offset:2px}"
+  ].join("\n");
+  var st = document.createElement("style");
+  st.id = "ix-style";
+  st.textContent = css;
+  document.head.appendChild(st);
+
+  /* ---------- 装饰 ---------- */
+  function setA(el, k, v) { if (el && el.getAttribute(k) !== String(v)) el.setAttribute(k, String(v)); }
+  function mark(el, kind, title) {
+    if (!el) return;
+    el.classList.add("ixc");
+    setA(el, "data-ix", kind);
+    if (title) setA(el, "title", title);
+    var tn = el.tagName;
+    if (tn !== "TR" && tn !== "TD" && tn !== "TH" && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(tn)) {
+      setA(el, "tabindex", "0");
+      if (tn !== "svg") setA(el, "role", "button");
+    }
+  }
+
+  function decorate() {
+    var q = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+    // 顶栏指数
+    q("#idxBar > span").forEach(function (el) {
+      var nm = (el.childNodes[0] && el.childNodes[0].textContent || "").trim();
+      var code = IDXM[nm]; if (!code) return;
+      el.classList.add("ixc"); setA(el, "data-ix", "idx"); setA(el, "data-code", code);
+      setA(el, "title", "点击看" + nm + "的行情摘要"); setA(el, "tabindex", "0"); if (el.tagName !== "svg") setA(el, "role", "button");
+    });
+
+    // 首页 KPI
+    var htypes = ["一买", "二买", "三买", "一卖"];
+    q("#homeKpi .kpi").forEach(function (el, i) { mark(el, "homet", "点击查看" + htypes[i] + "名单"); setA(el, "data-type", htypes[i]); });
+    var sm = document.querySelector("#scanMeta");
+    if (sm && SCAN) { sm.classList.add("ixc"); setA(sm, "data-ix", "scaninfo"); setA(sm, "title", "点击看本次扫描概况"); }
+
+    // 实盘：指数卡
+    var li = (typeof LIVE !== "undefined" && LIVE && LIVE.indices || []).slice(0, 4);
+    q("#lvKpi .kpi").forEach(function (el, i) { if (!li[i]) return; mark(el, "idx", "点击看" + li[i].name + "的分时摘要"); setA(el, "data-code", IDXM[li[i].name] || ""); });
+    // 分时卡
+    var mk = Object.keys(MINN).filter(function (k) { return LIVE && LIVE.minutes && LIVE.minutes[k]; });
+    q("#lvMinutes > div").forEach(function (el, i) { if (!mk[i]) return; mark(el, "minute", "点击看" + MINN[mk[i]] + "分时详情"); setA(el, "data-k", mk[i]); });
+    // 情绪数字
+    var mkeys = ["up", "down", "flat", "limit_up", "limit_down", "amount_sum"];
+    q("#lvMood > div > span").forEach(function (el, i) { mark(el, "mood", "点击查看明细"); setA(el, "data-k", mkeys[i]); });
+    // 六维
+    var bm = { "价格趋势": "trend", "市场广度": "breadth", "成交量能": "volume", "宏观盈利": "macro", "市场估值": "valuation", "情绪杠杆": "sentiment" };
+    q("#lvBull div").forEach(function (el) {
+      if (el.children.length !== 3) return;
+      var nm = (el.children[0].textContent || "").trim(); var k = bm[nm]; if (!k) return;
+      mark(el, "bull", "点击看「" + nm + "」这一维的明细"); setA(el, "data-k", k);
+    });
+    var bt0 = document.querySelector("#lvBull > div:first-child");
+    if (bt0 && BB && BB.scores) { bt0.classList.add("ixc"); setA(bt0, "data-ix", "bulltotal"); setA(bt0, "tabindex", "0"); setA(bt0, "role", "button"); setA(bt0, "title", "点击看六维总览"); }
+    // 涨停池 / 主力流入 / 临近支撑
+    q("#lvZt tbody tr").forEach(function (el, i) { mark(el, "zt", "点击看这只票的资金/涨停明细"); setA(el, "data-i", i); });
+    q("#lvFlow tbody tr").forEach(function (el, i) { mark(el, "flow", "点击看主力资金明细"); setA(el, "data-i", i); });
+    q("#lvSupport tbody tr").forEach(function (el, i) { mark(el, "support", "点击看支撑位明细"); setA(el, "data-i", i); });
+
+    // 回测
+    q("#btKpi .kpi").forEach(function (el, i) { mark(el, "btk", "点击看这个指标怎么算的"); setA(el, "data-i", i); });
+    q("#btDist > div").forEach(function (el, i) { mark(el, "btd", "点击看这个收益区间"); setA(el, "data-i", i); });
+    q("#btType tbody tr").forEach(function (el, i) { mark(el, "btt", "点击看这个信号类型的回测明细"); setA(el, "data-i", i); });
+
+    // 大盘 KPI
+    var mkk = ["up", "down", "limit", "amount"];
+    q("#mkKpi .kpi").forEach(function (el, i) { mark(el, "mk", "点击查看「" + (el.querySelector(".lab") || {}).textContent + "」明细"); setA(el, "data-k", mkk[i]); });
+    // 板块
+    q("#mkBlocks tbody tr").forEach(function (el) {
+      var td = el.querySelector("td"); if (!td) return;
+      var nm = td.textContent.trim(); if (!nm) return;
+      mark(el, "block", "点击看板块明细"); el.dataset.ixName = nm;
+    });
+    // 宽度 SVG
+    var bs = document.querySelector("#mkBreadth svg");
+    if (bs && HIST && HIST.history && HIST.history.length) { mark(bs, "breadth", "点击看近 250 日宽度统计"); }
+    // 宏观列
+    q("#macroBox .mgcol").forEach(function (el) {
+      var t = (el.querySelector(".mgt") || {}).textContent || ""; var key = t.trim().split(/\s+/)[0]; if (!key) return;
+      mark(el, "macro", "点击看「" + t.trim() + "」完整历史与说明"); setA(el, "data-key", key);
+    });
+
+    // K线：结构摘要标签
+    var sk = { "现价": "price", "当前段": "seg", "段区间": "range", "最近中枢": "pivot", "最近信号": "sig" };
+    q("#structBox > div:first-child > span.muted").forEach(function (el) {
+      var k = sk[(el.textContent || "").trim()]; if (!k) return;
+      mark(el, "struct", "点击看「" + el.textContent.trim() + "」明细"); setA(el, "data-k", k);
+    });
+    // K线：关键价位
+    q("#sumNote .lvrow").forEach(function (el) {
+      var b = el.querySelector("b"), sp = el.querySelector("span"), it = el.querySelector("i"); if (!b) return;
+      mark(el, "lvrow", "点击看这个价位的含义"); el.dataset.ixPrice = (b.textContent || "").trim(); el.dataset.ixLabel = sp ? (sp.textContent || "").trim() : ""; el.dataset.ixAct = it ? (it.textContent || "").trim() : "";
+    });
+    // K线：基本面 5 项
+    var fk = ["pe", "pb", "roe", "dividend", "mcap"];
+    q("#fundBox .fundgrid > div").forEach(function (el, i) { if (!fk[i]) return; mark(el, "fund", "点击看「" + ((el.querySelector("span") || {}).textContent || "") + "」是什么"); setA(el, "data-k", fk[i]); });
+    // K线：同花顺 8 项
+    var hk = ["revenue", "rev_yoy", "net_profit", "np_yoy", "roe", "gross_margin", "net_margin", "eps"];
+    q("#hxSlot .hxgrid > div").forEach(function (el, i) { if (!hk[i]) return; mark(el, "hx", "点击看「" + ((el.querySelector("span") || {}).textContent || "") + "」的历史"); setA(el, "data-k", hk[i]); });
+    // K线：最近笔
+    q("#strokeTable tbody tr").forEach(function (el, i) { mark(el, "stroke", "点击看这一笔的明细"); setA(el, "data-i", i); });
+  }
+
+  /* ---------- 各详情 ---------- */
+  var SHOW = {};
+
+  SHOW.idx = function (el) {
+    var code = el.getAttribute("data-code"); var nm = IDXN[code] || code;
+    var x = ((LIVE && LIVE.indices) || []).filter(function (v) { return v.name === nm; })[0];
+    if (!x) return { title: nm, html: '<div class="ixp">该指数今天暂无实时行情数据。</div>' + GO(code) };
+    var k = MINKEY[code]; var pts = (LIVE.minutes || {})[k] || [];
+    var arr = [["最新点位", F2(x.price)], ["涨跌幅", '<span class="' + CK(x.pct) + '">' + PS(x.pct) + '</span>'], ["涨跌额", '<span class="' + CK(x.chg) + '">' + (isNum(x.chg) ? ((+x.chg > 0 ? "+" : "") + (+x.chg).toFixed(2)) : "—") + '</span>'], ["成交额", isNum(x.amount) ? (x.amount / 1e8).toFixed(0) + " 亿" : "—"]];
+    if (pts.length >= 2) {
+      var ys = pts.map(function (p) { return +p[1]; }); var hi = Math.max.apply(null, ys), lo = Math.min.apply(null, ys); var fi = ys.indexOf(hi), li = ys.indexOf(lo);
+      arr.push(["今开（首笔）", F2(ys[0])]); arr.push(["最新（末笔）", F2(ys[ys.length - 1])]);
+      arr.push(["日内最高", F2(hi) + ' <small style="color:#94a3b8">@' + E(pts[fi][0]) + '</small>']); arr.push(["日内最低", F2(lo) + ' <small style="color:#94a3b8">@' + E(pts[li][0]) + '</small>']);
+    }
+    var h = KV(arr);
+    if (pts.length >= 2) h += '<div class="ixp">分时走势</div>' + '<div style="background:rgba(255,255,255,.02);border-radius:8px;padding:6px 8px">' + sparkline(pts, 600, 150) + '</div>';
+    if (pts.length < 2) h += '<div class="ixp">分时数据暂未生成（非交易时段或数据未更新）。</div>';
+    h += GO(code);
+    return { title: nm + " · " + code + " 行情摘要", html: h };
+  };
+
+  SHOW.minute = function (el) {
+    var k = el.getAttribute("data-k"); var pts = ((LIVE && LIVE.minutes) || {})[k] || []; var nm = MINN[k] || k;
+    if (pts.length < 2) return { title: nm + " 分时", html: '<div class="ixp">今日暂无分时数据。</div>' };
+    var ys = pts.map(function (p) { return +p[1]; }); var hi = Math.max.apply(null, ys), lo = Math.min.apply(null, ys);
+    var fi = ys.indexOf(hi), li = ys.indexOf(lo); var last = ys[ys.length - 1]; var first = ys[0];
+    var h = KV([["采样点数", pts.length + " 个"], ["区间", E(pts[0][0]) + " ~ " + E(pts[pts.length - 1][0])], ["开（首笔）", F2(first)], ["收（最新）", F2(last)], ["最高", F2(hi) + " @" + E(pts[fi][0])], ["最低", F2(lo) + " @" + E(pts[li][0])], ["日内涨跌", '<span class="' + CK(last - first) + '">' + PS((last / first - 1) * 100) + '</span>'], ["振幅", PS((hi - lo) / first * 100)]]);
+    h += '<div class="ixp">日内分时走势</div><div style="background:rgba(255,255,255,.02);border-radius:8px;padding:6px 8px">' + sparkline(pts, 900, 240) + '</div>';
+    return { title: nm + " · 日内分时", html: h };
+  };
+
+  SHOW.homet = function (el) {
+    var type = el.getAttribute("data-type"); var list = ((SCAN && SCAN.signals) || []).filter(function (s) { return s.type === type; });
+    var rows = list.map(function (s) {
+      return TRGO(s.code) + '<td>' + E(s.code) + '</td><td>' + E(s.name) + '</td><td>' + E(s.d) + '</td><td>' + F2(s.p) + '</td><td>' + F2(s.close) + '</td><td class="' + CK(s.pct) + '">' + PS(s.pct) + '</td><td>' + E(s.tag || "") + '</td><td style="white-space:normal;text-align:left">' + E(s.note || "") + '</td></tr>';
+    });
+    var h = '<h4>' + type + ' · 近 10 日共 ' + list.length + ' 只（全市场 ' + ((SCAN && SCAN.ok) || 0) + ' 只扫描）</h4>' + NOTE(TD[type] || "") + TB(["代码", "名称", "信号日", "信号价", "现价", "至今", "结构", "说明"], rows, "这一类最近没有信号") + '<button type="button" class="ixbtn" data-ix-pick="' + E(type) + '">去「选股结果」看这一类 →</button>';
+    return { title: type + " · 信号名单", html: h };
+  };
+
+  SHOW.scaninfo = function () {
+    if (!SCAN) return { title: "扫描概况", html: '<div class="ixp">暂无扫描数据。</div>' };
+    var c = SCAN.counts || {}; var rows = Object.keys(TD).map(function (k) { return '<tr><td>' + k + '</td><td>' + (c[k] == null ? "—" : c[k]) + '</td></tr>'; });
+    var a = (SCAN.backtest || {}).all || {};
+    var h = KV([["更新时间", E(SCAN.updated_at || "—")], ["扫描成功", (SCAN.ok == null ? "—" : SCAN.ok) + " 只"], ["失败", SCAN.fail == null ? "—" : SCAN.fail], ["引擎", E(SCAN.engine || "")]]) + '<div class="ixp">各类型信号数量</div>' + TB(["类型", "数量"], rows) + NOTE("全市场回测合计 " + (a.n || 0) + " 次：胜率 " + (a.win == null ? "—" : a.win + "%") + "，平均 " + PS(a.avg) + "，中位 " + PS(a.med) + "，盈亏比 " + (a.pf == null ? "—" : a.pf) + "。点首页四个大数字可看各类型名单。");
+    return { title: "扫描概况", html: h };
+  };
+
+  SHOW.mood = function (el) {
+    var k = el.getAttribute("data-k"); var b = (LIVE && LIVE.breadth) || {}; var hist = (HIST && HIST.history) || [];
+    var histTbl = function (n) {
+      var arr = hist.slice(-n);
+      var rows = arr.map(function (x, i) { var up = +x.up || 0, dn = +x.down || 0, tot = up + dn; return '<tr' + (i === arr.length - 1 ? ' style="background:rgba(99,102,241,.10)"' : '') + '><td>' + E(x.date) + '</td><td class="up">' + up + '</td><td class="down">' + dn + '</td><td>' + (tot ? (up / tot * 100).toFixed(1) + "%" : "—") + '</td></tr>'; });
+      return TB(["日期", "上涨", "下跌", "上涨占比"], rows);
+    };
+    if (k === "up" || k === "down") {
+      var up = b.up, dn = b.down, flat = b.flat, tot = (up || 0) + (dn || 0) + (flat || 0);
+      var arr = hist.slice(-20); var avgUp = arr.length ? arr.reduce(function (s, x) { return s + (+x.up || 0); }, 0) / arr.length : null;
+      var h = KV([["上涨家数", '<span class="up">' + (up == null ? "—" : up) + '</span>'], ["下跌家数", '<span class="down">' + (dn == null ? "—" : dn) + '</span>'], ["平盘", flat == null ? "—" : flat], ["上涨占比", tot ? (up / tot * 100).toFixed(1) + "%" : "—"], ["近 20 日均上涨家数", avgUp == null ? "—" : avgUp.toFixed(0)], ["市场宽度数据时间", E(LIVE.updated_at || "")]]) + '<div class="ixp">近 20 个交易日宽度历史（最后一行为今日）</div>' + histTbl(20) + NOTE("上涨占比 = 上涨家数 ÷ 全市场交易家数。占比 &gt; 50% 说明多数股票在涨，赚钱效应好；持续偏低说明市场普跌。");
+      return { title: (k === "up" ? "上涨家数" : "下跌家数") + " · 市场宽度", html: h };
+    }
+    if (k === "flat") {
+      var tt = (b.up || 0) + (b.down || 0) + (b.flat || 0);
+      return { title: "平盘家数", html: KV([["平盘家数", b.flat == null ? "—" : b.flat], ["全市场家数", tt || "—"], ["占比", tt ? ((b.flat || 0) / tt * 100).toFixed(2) + "%" : "—"]]) + NOTE("平盘 = 当日收盘价与昨收相同的股票数量。") };
+    }
+    if (k === "limit_up" || k === "limit_down") {
+      var list = ((LIVE && LIVE.limit_up_list) || []);
+      if (k === "limit_down") return { title: "跌停家数", html: KV([["跌停家数", '<span class="down">' + (b.limit_down == null ? "—" : b.limit_down) + '</span>'], ["涨停家数", '<span class="up">' + (b.limit_up == null ? "—" : b.limit_up) + '</span>']]) + NOTE("行情源只提供跌停“家数”，没有逐只跌停名单。") };
+      var rows = list.map(function (x) { return TRGO(C6(x.code)) + '<td>' + E(x.code) + '</td><td>' + E(x.name) + '</td><td class="up">' + PS(x.pct) + '</td><td>' + F2(x.price) + '</td><td>' + (x.limit_days == null ? "—" : x.limit_days) + '</td><td>' + (isNum(x.turnover) ? (+x.turnover).toFixed(1) + "%" : "—") + '</td><td>' + (isNum(x.vol_ratio) ? (+x.vol_ratio).toFixed(2) : "—") + '</td><td>' + F2(x.amount) + '</td><td>' + F2(x.float_mv) + '</td></tr>'; });
+      return { title: "涨停池 · " + list.length + " 只", html: KV([["涨停家数", '<span class="up">' + (b.limit_up == null ? "—" : b.limit_up) + '</span>'], ["跌停家数", '<span class="down">' + (b.limit_down == null ? "—" : b.limit_down) + '</span>']]) + TB(["代码", "名称", "涨幅", "现价", "连板", "换手%", "量比", "成交额(亿)", "流通市值(亿)"], rows, "今日无涨停数据") + NOTE("数据来源：行情源涨停池（按连板数等字段展示）。点击任意行看它的缠论 K 线。") };
+    }
+    if (k === "amount_sum") {
+      var v = (BB && BB.details && BB.details.volume) || {};
+      var pp = [["两市成交额", isNum(b.amount_sum) ? (b.amount_sum / 1e12).toFixed(2) + " 万亿" : "—"]];
+      if (isNum(v.cur_yi)) { pp.push(["今日成交（量能口径）", (+v.cur_yi).toFixed(0) + " 亿"]); pp.push(["5 日均量", (+v.ma5_yi).toFixed(0) + " 亿"]); pp.push(["20 日均量", (+v.ma20_yi).toFixed(0) + " 亿"]); pp.push(["相对 20 日均量", (+v.ratio20).toFixed(2) + " 倍"]); }
+      return { title: "两市成交额", html: KV(pp) + NOTE("成交额 = 沪深两市当日股票成交金额合计。量能相对 20 日均量放大（&gt;1）说明资金活跃，缩量（&lt;1）说明观望。量能口径的今日值截至上一个交易日（宽度历史口径）。") };
+    }
+    return { title: "明细", html: "—" };
+  };
+
+  SHOW.bulltotal = function () {
+    if (!BB || !BB.scores) return { title: "A股牛熊六维", html: '<div class="ixp">数据加载中…</div>' };
+    var lab = [["trend", "价格趋势"], ["breadth", "市场广度"], ["volume", "成交量能"], ["macro", "宏观盈利"], ["valuation", "市场估值"], ["sentiment", "情绪杠杆"]];
+    var rows = lab.map(function (p) { var v = BB.scores[p[0]]; return TRLESS(p[0], p[1], v); });
+    function TRLESS(k, n, v) { return '<tr style="cursor:pointer" data-ix-bull="' + k + '"><td>' + n + '</td><td class="' + CK(v) + '">' + (v > 0 ? "+" : "") + (+v).toFixed(1) + '</td><td class="muted">' + (v > 0 ? "偏多" : v < 0 ? "偏空" : "中性") + '</td></tr>'; }
+    return { title: "A股牛熊六维 · 总览", html: '<div class="ixbig ' + CK(BB.total) + '">' + (+BB.total).toFixed(1) + ' <span style="font-size:13px;color:#94a3b8">' + E(BB.state || "") + '</span></div>' + KV([["评估交易日", E(BB.trade_date || "—")], ["更新时间", E(BB.updated_at || "—")]]) + TB(["维度", "分数", "倾向"], rows) + NOTE("六维分数范围约 -100 ~ +100，正分偏多、负分偏空；总分为六维加权求和。点每一维可看明细。") };
+  };
+
+  var BULLNOTE = {
+    trend: "看指数（或自建综合指数）相对 20/60/120/250 日均线的位置：低于均线越多越弱，分数越负。",
+    breadth: "看全市场有多少比例的股票站在 20/60/120/250 日均线之上：比例越低，说明普涨基础越差。",
+    volume: "看两市成交额相对 5 日、20 日均量的水平：缩量（ratio20 < 1）下调分，放量上调分。",
+    macro: "宏观盈利：PMI、工业企业利润、估值等。当前只有文字说明，分数按文字判断给。",
+    valuation: "看沪深300 的 PE / PB 在近 10 年里的分位：分位越低（越便宜）给正分，越高（越贵）给负分。",
+    sentiment: "看涨跌家数比、涨停/跌停家数、最高连板数：过冷或过热都可能给低分。"
+  };
+  SHOW.bull = function (el) {
+    var k = el.getAttribute("data-k"); if (!BB || !BB.scores) return { title: "牛熊六维", html: '<div class="ixp">数据加载中…</div>' };
+    var det = BB.details || {}; var v = BB.scores[k]; var nm = { trend: "价格趋势", breadth: "市场广度", volume: "成交量能", macro: "宏观盈利", valuation: "市场估值", sentiment: "情绪杠杆" }[k];
+    if (k === "macro") {
+      return { title: nm + " · " + v, html: '<div class="ixbig ' + CK(v) + '">' + (v > 0 ? "+" : "") + (+v).toFixed(1) + '</div>' + '<div class="ixp">截至：' + E(det.macro_asof || "—") + '</div><div class="ixsum">' + E(det.macro_note || "暂无宏观说明") + '</div>' + NOTE(BULLNOTE.macro) };
+    }
+    var d = det[k] || {}; var a = [];
+    if (k === "trend") { a.push(["模式", E(d.mode || "—")], ["综合指数点位", isNum(d.points) ? (+d.points).toFixed(2) : "—"], ["收盘", F2(d.close)], ["MA20", F2(d.ma20)], ["MA60", F2(d.ma60)], ["MA120", F2(d.ma120)], ["MA250", F2(d.ma250)], ["数据来源", E(d.source || "—")], ["纯指数口径分数", isNum(d.index_only_score) ? (+d.index_only_score).toFixed(1) : "—"]); }
+    if (k === "breadth") { var ap = d.above_pct || {}; a.push(["统计股票数", d.n == null ? "—" : d.n], ["站上 20 日线比例", isNum(ap["20"]) ? (+ap["20"]).toFixed(1) + "%" : "—"], ["站上 60 日线比例", isNum(ap["60"]) ? (+ap["60"]).toFixed(1) + "%" : "—"], ["站上 120 日线比例", isNum(ap["120"]) ? (+ap["120"]).toFixed(1) + "%" : "—"], ["站上 250 日线比例", isNum(ap["250"]) ? (+ap["250"]).toFixed(1) + "%" : "—"]); }
+    if (k === "volume") { a.push(["今日成交额", isNum(d.cur_yi) ? (+d.cur_yi).toFixed(0) + " 亿" : "—"], ["5 日均额", isNum(d.ma5_yi) ? (+d.ma5_yi).toFixed(0) + " 亿" : "—"], ["20 日均额", isNum(d.ma20_yi) ? (+d.ma20_yi).toFixed(0) + " 亿" : "—"], ["今日 / 20 日均", isNum(d.ratio20) ? (+d.ratio20).toFixed(2) + " 倍" : "—"]); }
+    if (k === "sentiment") { a.push(["上涨家数", d.up == null ? "—" : d.up], ["下跌家数", d.down == null ? "—" : d.down], ["上涨占比", isNum(d.up_ratio) ? (+d.up_ratio).toFixed(1) + "%" : "—"], ["涨停", d.limit_up == null ? "—" : d.limit_up], ["跌停", d.limit_down == null ? "—" : d.limit_down], ["最高连板", d.max_board == null ? "—" : d.max_board + " 板"]); }
+    if (k === "valuation") { a.push(["口径", E(d.mode || "—")], ["沪深300 PE", F2(d.pe)], ["PE 分位", isNum(d.pe_pct) ? (+d.pe_pct).toFixed(1) + "%" : "—"], ["沪深300 PB", F2(d.pb)], ["PB 分位", isNum(d.pb_pct) ? (+d.pb_pct).toFixed(1) + "%" : "—"], ["PE 得分", isNum(d.score_pe) ? (+d.score_pe).toFixed(1) : "—"], ["PB 得分", isNum(d.score_pb) ? (+d.score_pb).toFixed(1) : "—"], ["估值合计", isNum(d.score) ? (+d.score).toFixed(1) : "—"], ["数据截至", E(d.asof || "—")], ["样本天数", d.days == null ? "—" : d.days]); }
+    return { title: nm + " · " + (v > 0 ? "+" : "") + (+v).toFixed(1), html: '<div class="ixbig ' + CK(v) + '">' + (v > 0 ? "+" : "") + (+v).toFixed(1) + '</div>' + KV(a) + NOTE(BULLNOTE[k] || "") };
+  };
+
+  SHOW.zt = function (el) {
+    var i = +el.getAttribute("data-i"); var x = (((LIVE && LIVE.limit_up_list) || [])[i]);
+    if (!x) return { title: "涨停明细", html: '<div class="ixp">暂无数据。</div>' };
+    var c = C6(x.code);
+    var h = KV([["名称", E(x.name) + ' <small style="color:#94a3b8">' + E(x.code) + '</small>'], ["现价", F2(x.price)], ["涨幅", '<span class="up">' + PS(x.pct) + '</span>'], ["连板（limit_days）", x.limit_days == null ? "—" : x.limit_days + " 板"], ["换手率", isNum(x.turnover) ? (+x.turnover).toFixed(2) + "%" : "—"], ["量比", isNum(x.vol_ratio) ? (+x.vol_ratio).toFixed(2) : "—"], ["成交额", isNum(x.amount) ? (+x.amount).toFixed(2) + " 亿" : "—"], ["流通市值", isNum(x.float_mv) ? (+x.float_mv).toFixed(2) + " 亿" : "—"]]) + GO(c);
+    return { title: "涨停池 · " + x.name, html: h };
+  };
+  SHOW.flow = function (el) {
+    var i = +el.getAttribute("data-i"); var x = (((LIVE && LIVE.stock_flow) || [])[i]);
+    if (!x) return { title: "主力资金", html: '<div class="ixp">暂无数据。</div>' };
+    var c = C6(x.code);
+    var h = KV([["名称", E(x.name) + ' <small style="color:#94a3b8">' + E(x.code) + '</small>'], ["主力净额", '<span class="' + CK(x.flow) + '">' + (isNum(x.flow) ? ((x.flow > 0 ? "+" : "") + (+x.flow).toFixed(2) + " 亿") : "—") + '</span>'], ["5 日主力净额", isNum(x.flow5) ? ((x.flow5 > 0 ? "+" : "") + (+x.flow5).toFixed(2) + " 亿") : "—"], ["涨跌幅", '<span class="' + CK(x.pct) + '">' + PS(x.pct) + '</span>']]) + NOTE("主力净额 = 大单（超大单 + 大单）买入金额 − 卖出金额的估算。正值表示净流入，负值表示净流出。") + GO(c);
+    return { title: "主力资金 · " + x.name, html: h };
+  };
+  SHOW.support = function (el) {
+    var i = +el.getAttribute("data-i"); var x = (((LIVE && LIVE.near_support) || [])[i]);
+    if (!x) return { title: "临近支撑", html: '<div class="ixp">暂无数据。</div>' };
+    var c = C6(x.code);
+    var h = KV([["名称", E(x.name) + ' <small style="color:#94a3b8">' + E(x.code) + '</small>'], ["现价", F2(x.price)], ["支撑位", F2(x.support)], ["距支撑", PS(x.dist)], ["当日涨跌", '<span class="' + CK(x.pct) + '">' + PS(x.pct) + '</span>']]) + NOTE("支撑位：近期下跌的低点/密集成交区下沿（由行情数据估算）。离支撑越近（距离越小），越接近关键防守位，跌破容易加速。") + GO(c);
+    return { title: "临近支撑 · " + x.name, html: h };
+  };
+
+  SHOW.btk = function (el) {
+    var i = +el.getAttribute("data-i"); var a = ((SCAN && SCAN.backtest) || {}).all || {};
+    var D = [
+      ["样本数", a.n, "回测样本总数：全市场扫描里出现过的所有买卖点，只统计出现之后还有足够 K 线可观察的样本。"],
+      ["胜率", (a.win == null ? "—" : a.win + "%"), "胜率 = 持有 10 个交易日收益 > 0 的样本数 ÷ 总样本数。"],
+      ["平均收益", PS(a.avg), "平均收益 = 所有样本 10 个交易日收益的算术平均。中位数 " + PS(a.med) + "（把收益从小到大排，正中间那个）。平均值容易被少数大涨/大跌拉偏，中位数更稳健。"],
+      ["盈亏比", a.pf, "盈亏比 = 全部盈利样本的盈利之和 ÷ 全部亏损样本的亏损绝对值之和。> 1 说明总体上赚的比亏的多。"]
+    ][i] || ["指标", "—", ""];
+    var h = '<h4>' + D[0] + '</h4><div class="ixbig">' + D[1] + '</div>' + NOTE(D[2]) + KV([["样本数", a.n], ["胜率", a.win + "%"], ["平均收益", PS(a.avg)], ["中位收益", PS(a.med)], ["盈亏比", a.pf]]);
+    h += NOTE("回测口径：信号所在 K 线之后第 3 根收盘价买入，持有到第 13 根收盘价卖出（10 个交易日），<b>未扣手续费</b>；只统计当前上市的 5000 只股票（有幸存者偏差）。历史统计不代表未来收益。");
+    return { title: "回测指标 · " + D[0], html: h };
+  };
+  SHOW.btd = function (el) {
+    var i = +el.getAttribute("data-i"); var b = (((SCAN && SCAN.backtest) || {}).buckets) || [];
+    var x = b[i]; if (!x) return { title: "收益分布", html: "—" };
+    var a = ((SCAN && SCAN.backtest) || {}).all || {}; var tot = a.n || b.reduce(function (s, v) { return s + v.n; }, 0) || 1;
+    var rows = b.map(function (v, j) { return '<tr' + (j === i ? ' style="background:rgba(99,102,241,.12)"' : '') + '><td>' + v.from + '% ~ ' + v.to + '%</td><td>' + v.n + '</td><td>' + (v.n / tot * 100).toFixed(1) + '%</td><td>' + (j === i ? "◀" : "") + '</td></tr>'; });
+    var h = KV([["收益区间", x.from + "% ~ " + x.to + "%"], ["样本数", x.n], ["占比", (x.n / tot * 100).toFixed(1) + "%"]]) + '<div class="ixp">全部区间：</div>' + TB(["区间", "样本数", "占比", ""], rows) + NOTE("横轴是信号后持有 10 个交易日的收益区间（%），柱子越长样本越多。左半是亏损样本，右半是盈利样本。");
+    return { title: "收益分布 · " + x.from + "% ~ " + x.to + "%", html: h };
+  };
+  SHOW.btt = function (el) {
+    var i = +el.getAttribute("data-i"); var bt = ((SCAN && SCAN.backtest) || {}).byType || {}; var keys = Object.keys(bt); var k = keys[i]; var v = bt[k];
+    if (!v) return { title: "分类型回测", html: "—" };
+    var h = '<h4>' + k + '</h4>' + NOTE(TD[k] || "") + KV([["样本数", v.n], ["胜率", v.win + "%"], ["平均收益", PS(v.avg)], ["中位收益", PS(v.med)], ["盈亏比", v.pf]]);
+    if (String(k).indexOf("卖") >= 0) h += NOTE("卖点类的“平均收益”是负的，说明信号出现后确实下跌——代表警示有效，不是亏钱（A 股不能直接做空，卖点只用来减仓/回避）。");
+    return { title: "回测明细 · " + k, html: h };
+  };
+
+  SHOW.mk = function (el) {
+    var k = el.getAttribute("data-k"); var b = (LIVE && LIVE.breadth) || {}; var hist = (HIST && HIST.history) || [];
+    if (k === "up" || k === "down") {
+      var arr = hist.slice(-20); var up = b.up, dn = b.down, flat = b.flat, tot = (+up || 0) + (+dn || 0) + (+flat || 0);
+      var rows = arr.map(function (x, i) { var u = +x.up || 0, d = +x.down || 0, t = u + d; return '<tr' + (i === arr.length - 1 ? ' style="background:rgba(99,102,241,.10)"' : '') + '><td>' + E(x.date) + '</td><td class="up">' + u + '</td><td class="down">' + d + '</td><td>' + (t ? (u / t * 100).toFixed(1) + "%" : "—") + '</td></tr>'; });
+      var h = KV([["今日上涨", '<span class="up">' + (up == null ? "—" : up) + '</span>'], ["今日下跌", '<span class="down">' + (dn == null ? "—" : dn) + '</span>'], ["平盘", flat == null ? "—" : flat], ["上涨占比", tot ? (up / tot * 100).toFixed(1) + "%" : "—"], ["数据时间", E(LIVE.updated_at || "")]]) + '<div class="ixp">近 20 个交易日涨跌家数</div>' + TB(["日期", "上涨", "下跌", "上涨占比"], rows) + NOTE("上涨 / 下跌家数统计的是当日有交易的股票。上涨家数 > 下跌家数通常对应普涨，反之普跌。");
+      return { title: (k === "up" ? "上涨家数" : "下跌家数") + " · 明细", html: h };
+    }
+    if (k === "limit") return SHOW.mood({ getAttribute: function () { return "limit_up"; } });
+    var v = (BB && BB.details && BB.details.volume) || {};
+    var pp = [["两市成交额", isNum(b.amount_sum) ? (b.amount_sum / 1e12).toFixed(2) + " 万亿" : "—"]];
+    if (isNum(v.cur_yi)) { pp.push(["今日成交（量能口径）", (+v.cur_yi).toFixed(0) + " 亿"], ["5 日均额", (+v.ma5_yi).toFixed(0) + " 亿"], ["20 日均额", (+v.ma20_yi).toFixed(0) + " 亿"], ["相对 20 日均量", (+v.ratio20).toFixed(2) + " 倍"]); }
+    return { title: "两市成交额 · 明细", html: KV(pp) + NOTE("成交额 = 沪深两市当日股票成交总金额。量能放大说明资金活跃、分歧或进攻；持续缩量说明观望。") };
+  };
+
+  SHOW.block = function (el) {
+    var nm = el.dataset.ixName; var all = ((LIVE && LIVE.blocks) || []).filter(function (b) { return b && b.name; });
+    var b = all.filter(function (x) { return x.name === nm; })[0]; if (!b) return { title: nm || "板块", html: '<div class="ixp">暂无明细。</div>' };
+    var sorted = all.slice().sort(function (a, c) { return c.pct - a.pct; }); var rank = sorted.findIndex(function (x) { return x.name === nm; }) + 1;
+    var ba = [["板块名称", E(b.name) + ' <small style="color:#94a3b8">' + E(b.code || "") + '</small>'], ["类型", E(b.type || "—")], ["涨跌幅", '<span class="' + CK(b.pct) + '">' + PS(b.pct) + '</span>'], ["涨跌幅排名", rank + " / " + all.length + "（第 " + rank + " 名）"], ["成分家数", b.n == null ? "—" : (+b.n)]];
+    if (b.total != null) ba.push(["板块总家数", b.total]);
+    ba.push(["成交额", YI(b.amount)]);
+    var h = KV(ba);
+    h += NOTE("板块涨跌幅是该板块所有成分股当日涨跌的等权 / 加权结果（取决于行情源）。排名按涨跌幅在全部 " + all.length + " 个板块中的位置。") + '<button type="button" class="ixbtn" data-ix-tab="market">回到「大盘行情」看宽度 →</button>';
+    return { title: "板块 · " + b.name, html: h };
+  };
+
+  SHOW.breadth = function () {
+    var hist = (HIST && HIST.history) || []; if (!hist.length) return { title: "市场宽度", html: '<div class="ixp">暂无历史数据。</div>' };
+    var arr = hist.slice(-250); var last = arr[arr.length - 1];
+    var upv = arr.map(function (x) { return +x.up || 0; }); var maxUp = Math.max.apply(null, upv), minUp = Math.min.apply(null, upv);
+    var maxD = arr[upv.indexOf(maxUp)].date, minD = arr[upv.indexOf(minUp)].date;
+    var last20 = arr.slice(-20); var avg20 = last20.reduce(function (s, x) { var t = (+x.up || 0) + (+x.down || 0); return s + (t ? x.up / t * 100 : 0); }, 0) / last20.length;
+    var rows = hist.slice(-15).map(function (x, i, a2) { var u = +x.up || 0, d = +x.down || 0, t = u + d; return '<tr' + (i === a2.length - 1 ? ' style="background:rgba(99,102,241,.10)"' : '') + '><td>' + E(x.date) + '</td><td class="up">' + u + '</td><td class="down">' + d + '</td><td>' + (t ? (u / t * 100).toFixed(1) + "%" : "—") + '</td></tr>'; });
+    var h = KV([["最新数据日", E(last.date)], ["最新上涨 / 下跌", '<span class="up">' + last.up + '</span> / <span class="down">' + last.down + '</span>'], ["近 20 日平均上涨占比", avg20.toFixed(1) + "%"], ["250 日内最多上涨", maxUp + " 家（" + E(maxD) + "）"], ["250 日内最少上涨", minUp + " 家（" + E(minD) + "）"], ["区间", E(arr[0].date) + " ~ " + E(last.date)]]) + '<div class="ixp">最近 15 个交易日（红色向上=上涨家数，绿色向下=下跌家数）</div>' + TB(["日期", "上涨", "下跌", "上涨占比"], rows) + NOTE("市场宽度 = 每日上涨家数与下跌家数的对比。柱状图以中线为轴：红色柱子越高说明上涨家数越多（普涨），绿色越长说明下跌家数越多（普跌）。宽度持续走低往往对应赚钱效应差。");
+    return { title: "市场宽度 · 近 250 日", html: h };
+  };
+
+  SHOW.macro = function (el) {
+    var key = el.getAttribute("data-key"); var m = ((TDX && TDX.macro) || []).filter(function (x) { return x.key === key; })[0];
+    if (!m) return { title: key, html: '<div class="ixp">暂无宏观数据。</div>' };
+    var SP = { CPI: { m: "上年同月", n: "CPI 同比", d: "居民消费价格指数（CPI）同比涨幅：与上年同月相比，物价涨了多少。数值 > 0 表示通胀，过高会压制货币政策空间。" }, PPI: { m: "上月=100", n: "PPI 环比", d: "工业生产者出厂价格指数（PPI）相对上月的涨跌。PPI 反映工业品出厂价格，回升往往意味着需求改善或上游涨价。" }, GDP: { m: "当季值", n: "GDP 当季值", d: "国内生产总值单季值（万亿元）。衡量经济总量的季度产出。" }, M2: { m: "期末值", n: "M2 余额", d: "广义货币供应量（M2）期末余额：居民存款 + 企业存款 + 现金等的合计，衡量市场流动性。" } }[key] || { m: "", n: key, d: "" };
+    var kind = /CPI|PPI/.test(key) ? "pct" : "amt";
+    var fv = function (raw) { var n = _numOf(raw); if (n == null) return E(raw); if (kind === "pct") { var d = n - 100; return (d > 0 ? "+" : "") + d.toFixed(1) + "%"; } return (n / 1e4).toFixed(2) + " 万亿"; };
+    var fd = function (d) { return /^\d{8}$/.test(d) ? d.slice(0, 4) + " Q" + Math.ceil(+d.slice(4, 6) / 3) : d.slice(0, 4) + "-" + d.slice(4, 6); };
+    var rows = (m.rows || []).filter(function (r) { return String(r.name || "").indexOf(SP.m) >= 0; });
+    var tb = rows.map(function (r, i) { return '<tr' + (i === 0 ? ' style="background:rgba(99,102,241,.10)"' : '') + '><td>' + E(fd(r.date)) + '</td><td>' + fv(r.value) + '</td><td style="color:#64748b">' + E(r.value) + '</td></tr>'; });
+    var h = '<h4>' + SP.n + ' · 最新 ' + (rows[0] ? fv(rows[0].value) + '（' + E(fd(rows[0].date)) + '）' : '—') + '</h4>' + NOTE(E(SP.d)) + TB(["日期", "读数", "原始值"], tb.slice(0, 24), "暂无数据") + NOTE("数据来源：通达信宏观数据库（tdx_live.json），每次快照刷新。CPI / PPI 是同比 / 环比指数读数（上年同月=100 或 上月=100，减 100 得到涨跌幅），GDP / M2 换算成万亿显示。") ;
+    return { title: "宏观 · " + SP.n, html: h };
+  };
+
+  SHOW.struct = function (el) {
+    var k = el.getAttribute("data-k"); var bars = (CUR && CUR.bars) || []; var r = (CUR && CUR.res) || {};
+    if (!bars.length || !r) return { title: "结构摘要", html: '<div class="ixp">K 线还没加载完成。</div>' };
+    var last = bars[bars.length - 1]; var seg = r.segs && r.segs.length ? r.segs[r.segs.length - 1] : null; var pv = r.pivots && r.pivots.length ? r.pivots[r.pivots.length - 1] : null; var sig = r.sig && r.sig.length ? r.sig[r.sig.length - 1] : null;
+    var code = (CUR && CUR.code) || "";
+    if (k === "price") {
+      var prev = bars[bars.length - 2]; var chg = prev ? (last.c - prev.c) / prev.c * 100 : null;
+      var h = KV([["日期", E(last.d)], ["开盘", F2(last.o)], ["最高", F2(last.h)], ["最低", F2(last.l)], ["收盘", '<b>' + F2(last.c) + '</b>'], ["涨跌幅", '<span class="' + CK(chg) + '">' + PS(chg) + '</span>'], ["成交量（手）", isNum(last.v) ? Math.round(+last.v).toLocaleString("en-US") : "—"], ["相对本段高点", seg && seg.hi ? (last.c >= seg.hi ? "就是最高点" : PS((last.c / seg.hi - 1) * 100)) : "—"]]) + NOTE("当日 K 线（前复权）。最后一根 K 线要等下一个交易日的 K 线出来才能确认分型，所以最新的笔 / 信号通常会比最后一根 K 线晚 1 天。");
+      return { title: "现价 · " + fmt(last.c) + "（" + last.d + "）", html: h };
+    }
+    if (k === "seg" || k === "range") {
+      if (!seg) return { title: "当前段", html: '<div class="ixp">暂无线段数据。</div>' };
+      var up = seg.dir === 1; var amp = Math.abs(seg.p1 - seg.p0); var ch = (seg.p1 - seg.p0) / seg.p0 * 100;
+      var h2 = '<h4>' + (up ? "向上段" : "向下段") + ' · ' + seg.strokes + ' 笔 · ' + (seg.open ? "未完成" : "已完成") + '</h4>' + KV([["方向", up ? '<span class="up">向上 ↑</span>' : '<span class="down">向下 ↓</span>'], ["笔数", seg.strokes + " 笔"], ["状态", seg.open ? "未完成（还在延伸）" : "已完成"], ["起点", E(seg.d0) + " @" + fmt(seg.p0)], ["终点", E(seg.d1) + " @" + fmt(seg.p1)], ["区间高点", fmt(seg.hi)], ["区间低点", fmt(seg.lo)], ["涨跌（起→终）", '<span class="' + CK(ch) + '">' + PS(ch) + '</span>'], ["振幅", F2(amp)]]) ;
+      if (k === "range") { var cur = last.c; var rg = seg.hi - seg.lo || 1; h2 += KV([["现价", fmt(cur)], ["现价在段区间中的位置", ((cur - seg.lo) / rg * 100).toFixed(1) + "%（0%=段最低，100%=段最高）"], ["距段高点", PS((seg.hi / cur - 1) * 100)], ["距段低点", PS((seg.lo / cur - 1) * 100)]]); }
+      var ss = (r.sl || []).slice(-seg.strokes); var srows = ss.map(function (s) { return '<tr><td class="' + (s.dir === 1 ? "up" : "down") + '">' + (s.dir === 1 ? "↑ 向上" : "↓ 向下") + '</td><td>' + E(s.d0) + ' → ' + E(s.d1) + '</td><td>' + fmt(s.p0) + ' → ' + fmt(s.p1) + '</td><td>' + fmt(s.amp) + '</td></tr>'; });
+      h2 += '<div class="ixp">这 ' + seg.strokes + ' 笔：</div>' + TB(["方向", "起止日期", "起终价", "幅度"], srows) + NOTE("段 = 至少三笔构成的一整段趋势（图上紫色虚线）。" + (seg.open ? "本段还没出现反向破坏，仍在延伸中。" : "本段已走完，方向可能反转。") + " 笔数 ≥ 12 属异常长段，信号失败率更高。");
+      return { title: (k === "range" ? "段区间 · " + fmt(seg.lo) + " ~ " + fmt(seg.hi) : "当前段 · " + (up ? "向上" : "向下") + seg.strokes + " 笔"), html: h2 };
+    }
+    if (k === "pivot") {
+      if (!pv) return { title: "最近中枢", html: '<div class="ixp">暂无中枢数据。</div>' };
+      var cur2 = last.c; var pos = cur2 > pv.zg ? "上方（强势）" : cur2 < pv.zd ? "下方（弱势）" : "内部（震荡）";
+      var n = pv.n || 0; var ps = (r.sl || []).slice(pv.si0, pv.si1 + 1); var prs = ps.map(function (s) { return '<tr><td class="' + (s.dir === 1 ? "up" : "down") + '">' + (s.dir === 1 ? "↑" : "↓") + '</td><td>' + E(s.d0) + ' → ' + E(s.d1) + '</td><td>' + fmt(s.p0) + ' → ' + fmt(s.p1) + '</td></tr>'; });
+      var h3 = KV([["中枢区间", fmt(pv.zd) + " ~ " + fmt(pv.zg)], ["ZG（上沿）", fmt(pv.zg)], ["ZD（下沿）", fmt(pv.zd)], ["GG（最高）", fmt(pv.gg)], ["DD（最低）", fmt(pv.dd)], ["笔数", n + " 笔"], ["时间段", E(pv.d0) + " → " + E(pv.d1)], ["状态", pv.done ? "已完成（已离开）" : "仍在延伸"], ["现价相对中枢", pos]]) + '<div class="ixp">构成中枢的笔：</div>' + TB(["方向", "起止日期", "起终价"], prs) + NOTE("中枢 = 至少三笔连续重叠的价格区间：[ZD, ZG]。ZG = 上沿（三笔高点的最小值），ZD = 下沿（三笔低点的最大值）。价格在中枢上方偏强、下方偏弱，中枢内部多为震荡。中枢延伸时不断的笔会被并入，直到某笔完全脱离区间。") ;
+      return { title: "最近中枢 · " + fmt(pv.zd) + " ~ " + fmt(pv.zg), html: h3 };
+    }
+    if (k === "sig") {
+      if (!sig) return { title: "最近信号", html: '<div class="ixp">这段时间没有产生买卖点信号，只有结构在走。</div>' };
+      var idx = -1; for (var i = bars.length - 1; i >= 0; i--) { if (bars[i].d === sig.d) { idx = i; break; } }
+      var age = idx >= 0 ? bars.length - 1 - idx : null; var gap = (last.c - sig.p) / sig.p * 100; var isB = String(sig.type).indexOf("买") >= 0; var alive = isB ? gap > -0.5 : gap < 0.5;
+      var h4 = KV([["信号类型", '<b>' + E(sig.type) + '</b>'], ["信号日期", E(sig.d) + (age != null ? "（" + age + " 根 K 线前）" : "")], ["信号价", '<b>' + fmt(sig.p) + '</b>'], ["当前价", fmt(last.c)], ["至今涨跌", '<span class="' + CK(gap) + '">' + PS(gap) + '</span>'], ["状态", alive ? '<span class="up">结构仍有效</span>' : '<span class="down">已破位，信号作废</span>'], ["依据", E(sig.note || "—")]]) + NOTE(TD[sig.type] || "") + NOTE("有效性判断：买点信号价跌破 0.5% 以上视为作废；卖点信号价站上 0.5% 以上视为作废。" + (sig.note ? " 本信号依据：" + E(sig.note) + "。" : ""));
+      return { title: "最近信号 · " + sig.type + " " + sig.d + " @" + fmt(sig.p), html: h4 };
+    }
+    return { title: "结构摘要", html: "—" };
+  };
+
+  SHOW.lvrow = function (el) {
+    var p = parseFloat(el.dataset.ixPrice); var label = el.dataset.ixLabel || ""; var act = el.dataset.ixAct || "";
+    var bars = (CUR && CUR.bars) || []; var cur = bars.length ? bars[bars.length - 1].c : null;
+    var d = cur ? (p / cur - 1) * 100 : null;
+    var explain = "";
+    if (/中枢上沿/.test(label)) explain = "中枢上沿（ZG）：最近中枢的上边界。站上并回踩不破 ZG 常被看作三买（结构转强）。";
+    else if (/中枢下沿/.test(label)) explain = "中枢下沿（ZD）：最近中枢的下边界。站回中枢内意味着下跌暂停；跌破则偏弱延续。";
+    else if (/段最高/.test(label)) explain = "当前向上段的最高点。跌破它说明上攻未成，可能转震荡。";
+    else if (/段最低/.test(label)) explain = "当前向下段的最低点。跌破说明下跌段继续延长。";
+    else if (/位置/.test(label)) explain = label + "：最近信号的入场价。买点跌破它视为买点作废；卖点站上它视为卖点作废。";
+    var h = KV([["价位", '<b>' + fmt(p) + '</b>'], ["现价", cur ? fmt(cur) : "—"], ["距现价", d == null ? "—" : '<span class="' + CK(d) + '">' + PS(d) + '</span>'], ["标签", E(label)], ["触发 / 失效动作", E(act)]]) + NOTE(explain || "关键价位：由当前结构（中枢边界、段极值、最近信号价）自动算出，按离现价由近到远挑选。");
+    return { title: "关键价位 · " + fmt(p) + "（" + label + "）", html: h };
+  };
+
+  SHOW.fund = function (el) {
+    var k = el.getAttribute("data-k"); var code = (CUR && CUR.code) || "";
+    var pool = (TDX && TDX.indicators) || []; var it = pool.filter(function (x) { return String(x.code) === String(code); })[0]; var note = "观察池快照";
+    if (!it) { var hit = FUND_CACHE.get(code); if (hit && Date.now() - hit.ts < 30 * 60 * 1000) { it = hit.data; note = "实时查询"; } }
+    if (!it) return { title: "基本面", html: '<div class="ixp">基本面数据还在查询中或查询失败，稍候再试。</div>' };
+    var D = {
+      pe: ["市盈率 PE", isNum(it.pe) ? (+it.pe).toFixed(2) : "—", "股价 ÷ 每股收益（市盈率）。数字越小说明按当前盈利回本越快；不同行业、不同成长阶段差异很大，要和同行比、和它自己的历史比。"],
+      pb: ["市净率 PB", isNum(it.pb) ? (+it.pb).toFixed(2) : "—", "股价 ÷ 每股净资产（市净率）。<1 表示股价低于账面净资产（破净），银行、地产、钢铁等重资产行业常见。"],
+      roe: ["净资产收益率 ROE", isNum(it.roe) ? (+it.roe).toFixed(2) + "%" : "—", "净利润 ÷ 平均净资产。衡量股东投入的钱赚钱的效率：ROE 长期 > 15% 通常说明公司竞争力较强。"],
+      dividend: ["股息率", isNum(it.dividend) ? (+it.dividend).toFixed(2) + "%" : "—", "每股分红 ÷ 股价。数值越高，现金回报越高；高股息常见于银行、煤炭、电力等成熟行业。"],
+      mcap: ["总市值", fmtCap(_numOf(it.mcap)), "总股本 × 最新股价。衡量公司体量：市值越大通常越稳定，越小波动越大。"]
+    }[k] || ["基本面", "—", ""];
+    var h = '<h4>' + D[0] + '</h4><div class="ixbig">' + D[1] + '</div>' + NOTE(D[2]) + KV([["PE", F2(it.pe)], ["PB", F2(it.pb)], ["ROE", isNum(it.roe) ? (+it.roe).toFixed(2) + "%" : "—"], ["股息率", isNum(it.dividend) ? (+it.dividend).toFixed(2) + "%" : "—"], ["总市值", fmtCap(_numOf(it.mcap))], ["数据时间 / 来源", E((it.updated_at || (TDX && TDX.updated_at) || "—") + " · " + note)]]) + NOTE("数据来自通达信（观察池为每日 22:30 快照；池外为实时查询，缓存 30 分钟）。指标仅供复盘参考。");
+    return { title: (code ? code + " · " : "") + D[0] + " " + D[1], html: h };
+  };
+
+  SHOW.hx = function (el) {
+    var k = el.getAttribute("data-k"); var code = (CUR && CUR.code) || ""; var d = _hxData(code);
+    if (!d) return { title: "同花顺财务", html: '<div class="ixp">同花顺数据还没返回，稍候再点一次。</div>' };
+    var st = d.st; var L = st.latest || {};
+    var money = function (v) { if (v == null) return "—"; var a = Math.abs(v); return a >= 1e12 ? (v / 1e12).toFixed(2) + "万亿" : a >= 1e8 ? (v / 1e8).toFixed(2) + "亿" : (v / 1e4).toFixed(0) + "万"; };
+    var D = {
+      revenue: ["营业收入", money(L.revenue), "年初至今累计营业收入（合并报表）。"],
+      rev_yoy: ["营收同比", isNum(L.rev_yoy) ? PS(L.rev_yoy) : "—", "营业收入同比增长率 =（本期营收 − 去年同期营收）÷ 去年同期营收。"],
+      net_profit: ["归母净利润", money(L.net_profit), "归属于母公司股东的净利润（年初至今累计）。"],
+      np_yoy: ["净利同比", isNum(L.np_yoy) ? PS(L.np_yoy) : "—", "归母净利润同比增长率 =（本期 − 去年同期）÷ 去年同期。"],
+      roe: ["ROE（加权）", isNum(L.roe) ? (+L.roe).toFixed(2) + "%" : "—", "加权平均净资产收益率 = 归母净利润 ÷ 平均净资产；衡量股东资金的赚钱效率。"],
+      gross_margin: ["毛利率", isNum(L.gross_margin) ? (+L.gross_margin).toFixed(2) + "%" : "—", "毛利率 =（营业收入 − 营业成本）÷ 营业收入；越高说明产品定价能力越强。"],
+      net_margin: ["净利率", isNum(L.net_margin) ? (+L.net_margin).toFixed(2) + "%" : "—", "净利率 = 净利润 ÷ 营业收入。"],
+      eps: ["每股收益 EPS", isNum(L.eps) ? Number(L.eps).toFixed(2) : "—", "基本每股收益 = 归母净利润 ÷ 总股本。"]
+    }[k] || ["同花顺财务", "—", ""];
+    var inc = st.income || []; var rows = inc.map(function (x) { return '<tr' + (x.period === L.period ? ' style="background:rgba(99,102,241,.10)"' : '') + '><td>' + E(x.period) + (x.period === L.period ? " ★" : "") + '</td><td>' + money(x.revenue) + '</td><td>' + money(x.net_profit) + '</td><td>' + (isNum(x.eps) ? Number(x.eps).toFixed(2) : "—") + '</td></tr>'; });
+    var h = '<h4>' + D[0] + ' · ' + E(L.period || "") + '（年初至今）</h4><div class="ixbig">' + D[1] + '</div>' + NOTE(D[2]) + '<div class="ixp">近 ' + inc.length + ' 期利润表（累计口径）</div>' + TB(["报告期", "营业收入", "归母净利润", "EPS"], rows) + '<div class="ixp">数据：同花顺 · 更新 ' + E(d.updated || "") + ' · ' + E(d.note || "") + '</div>';
+    return { title: (code ? code + " · " : "") + "同花顺 · " + D[0], html: h };
+  };
+
+  SHOW.stroke = function (el) {
+    var i = +el.getAttribute("data-i"); var r = (CUR && CUR.res) || {}; var sl = r.sl || []; if (!sl.length) return { title: "笔", html: '<div class="ixp">暂无数据。</div>' };
+    var idx = sl.length - 1 - i; var s = sl[idx]; if (!s) return { title: "笔", html: '<div class="ixp">暂无数据。</div>' };
+    var ch = (s.p1 - s.p0) / s.p0 * 100;
+    var h = '<h4>' + (s.dir === 1 ? "向上笔 ↑" : "向下笔 ↓") + ' · ' + E(s.d0) + ' → ' + E(s.d1) + '</h4>' + KV([["方向", s.dir === 1 ? '<span class="up">向上 ↑</span>' : '<span class="down">向下 ↓</span>'], ["序号（全部笔中）", (idx + 1) + " / " + sl.length], ["起点日期 / 价格", E(s.d0) + " @" + fmt(s.p0)], ["终点日期 / 价格", E(s.d1) + " @" + fmt(s.p1)], ["幅度（绝对值）", fmt(s.amp)], ["涨跌（起→终）", '<span class="' + CK(ch) + '">' + PS(ch) + '</span>']]) + NOTE("笔 = 相邻顶分型与底分型之间的连线（分型之间至少隔三根合并 K 线，按 czsc 口径）。向上一笔从底到顶，向下一笔从顶到底。笔是线段、中枢和买卖点的最小构成单位。");
+    return { title: (s.dir === 1 ? "向上笔" : "向下笔") + " · " + E(s.d0) + " → " + E(s.d1), html: h };
+  };
+
+  /* ---------- 打开 / 关闭 ---------- */
+  function openDetail(kind, el) {
+    var res = SHOW[kind] ? SHOW[kind](el) : null;
+    if (!res) return;
+    openModal(res.title, '<div class="ixw">' + res.html + '</div>');
+  }
+
+  /* ---------- 事件 ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var go = t.closest("[data-ix-go]");
+    if (go) {
+      e.preventDefault(); e.stopPropagation();
+      var code = go.getAttribute("data-ix-go"); closeModal();
+      if (code && typeof gotoKline === "function") setTimeout(function () { gotoKline(code); }, 20);
+      return;
+    }
+    var pk = t.closest("[data-ix-pick]");
+    if (pk) { e.preventDefault(); closeModal(); var ty = pk.getAttribute("data-ix-pick"); document.querySelector('nav .tab[data-t="pick"]') && document.querySelector('nav .tab[data-t="pick"]').click(); setTimeout(function () { var b = document.querySelector('#pick .bar button[data-type="' + ty + '"]'); if (b) b.click(); }, 60); return; }
+    var tb = t.closest("[data-ix-tab]");
+    if (tb) { e.preventDefault(); closeModal(); var tn = tb.getAttribute("data-ix-tab"); var x = document.querySelector('nav .tab[data-t="' + tn + '"]'); if (x) x.click(); return; }
+    var bv = t.closest("[data-ix-bull]");
+    if (bv) { e.preventDefault(); var ps = bv.closest("#modalBody") ? null : null; var kk = bv.getAttribute("data-ix-bull"); var fake = { getAttribute: function () { return kk; } }; var res = SHOW.bull(fake); if (res) { openModal(res.title, '<div class="ixw">' + res.html + '</div>'); } return; }
+    var el = t.closest("[data-ix]");
+    if (!el) return;
+    var kind = el.getAttribute("data-ix");
+    try { openDetail(kind, el); } catch (err) { console.warn("ix", err); openModal("明细", '<div class="ixw"><div class="ixp">这块明细暂时取不到：' + E(String((err && err.message) || err)) + '</div></div>'); }
+  }, false);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter" && e.key !== " " && e.key !== "Spacebar") return;
+    var t = e.target; if (!t || !t.closest) return;
+    var el = t.closest("[data-ix], [data-ix-go], [data-ix-pick], [data-ix-bull]");
+    if (!el) return;
+    if (e.target.closest("#modalBody") && e.key === " ") e.preventDefault();
+    if (el.tagName === "BUTTON" || el.tagName === "A" || el.tagName === "INPUT") return;
+    e.preventDefault(); el.click();
+  });
+
+  /* ---------- 自动装饰（数据每次重绘后自动补回） ---------- */
+  var _t = 0;
+  function schedule() { if (_t) return; _t = setTimeout(function () { _t = 0; try { decorate(); } catch (err) { console.warn("ix decorate", err); } }, 30); }
+  try {
+    var mo = new MutationObserver(function () { schedule(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  } catch (e) { /* ignore */ }
+  decorate();
+  setTimeout(decorate, 600);
+  setTimeout(decorate, 2500);
+})();
+
+/* ==IX_LAYER_END== */
 </script>
 </body>
 </html>
