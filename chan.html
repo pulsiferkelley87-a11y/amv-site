@@ -2847,6 +2847,13 @@ function drawChipOverlaySVG() { kvPaint(); }
     ".ixw .ixt{font-size:12.5px}",
     ".ixw .ixt tr[data-ix-go]:hover{background:rgba(99,102,241,.14)}",
     ".ixw .ixp{margin:6px 0;color:#94a3b8;font-size:12.5px}",
+    ".ixw .ixblkstat{font-size:12.5px;margin:6px 0 8px;color:#cbd5e1;line-height:1.8}",
+    ".ixw .ixblkbar{display:flex;gap:8px;margin:6px 0 8px;flex-wrap:wrap}",
+    ".ixw .ixblkbar input{flex:1 1 170px;min-width:0;padding:6px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:inherit;font-size:12.5px}",
+    ".ixw .ixblkbar select{padding:6px 8px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;font:inherit;font-size:12.5px;max-width:100%}",
+    ".ixw .ixblkbar input:focus,.ixw .ixblkbar select:focus{outline:2px solid #818cf8;outline-offset:1px}",
+    ".ixw .ixblkwrap{max-height:50vh;overflow-y:auto}",
+    ".ixw .ixtblk td,.ixw .ixtblk th{white-space:nowrap}",
     ".ixw .ixnote{margin-top:10px;padding:8px 10px;border-left:2px solid #6366f1;background:rgba(99,102,241,.08);border-radius:0 8px 8px 0;color:#a5b4fc;font-size:12.5px}",
     ".ixw .ixbtn{display:inline-block;margin-top:10px;padding:6px 12px;border-radius:8px;border:1px solid rgba(129,140,248,.5);background:rgba(99,102,241,.15);color:#c7d2fe;cursor:pointer;font:inherit;font-size:12.5px}",
     ".ixw .ixbtn:hover{background:rgba(99,102,241,.28)}",
@@ -3134,16 +3141,122 @@ function drawChipOverlaySVG() { kvPaint(); }
     return { title: "两市成交额 · 明细", html: KV(pp) + NOTE("成交额 = 沪深两市当日股票成交总金额。量能放大说明资金活跃、分歧或进攻；持续缩量说明观望。") };
   };
 
+  /* ---------- 板块成分股：名单来自 concept_blocks.json，行情来自 LIVE.stocks ---------- */
+  var BLKMAP = null, BLKMAP_P = null;
+  var BLKST = { rows: [], shown: 0, q: "", sort: "pct" };
+
+  function loadBlockMap() {
+    if (BLKMAP) return Promise.resolve(BLKMAP);
+    if (BLKMAP_P) return BLKMAP_P;
+    var cos = (typeof COS !== "undefined" && COS) ? COS : "https://amv-live-1500351250.cos.ap-guangzhou.myqcloud.com";
+    var urls = [cos + "/concept_blocks.json", "concept_blocks.json"];
+    BLKMAP_P = new Promise(function (resolve) {
+      var i = 0;
+      (function next() {
+        if (i >= urls.length) { BLKMAP_P = null; resolve(null); return; }
+        var url = urls[i++]; var done = false;
+        var to = setTimeout(function () { if (!done) { done = true; next(); } }, 15000);
+        fetch(url, { cache: "force-cache" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).then(function (arr) {
+          if (done) return; done = true; clearTimeout(to);
+          if (!Array.isArray(arr) || !arr.length) throw new Error("empty list");
+          var m = new Map();
+          arr.forEach(function (b) { if (b && b.name && Array.isArray(b.stocks)) m.set(b.name, b); });
+          if (!m.size) throw new Error("empty map");
+          BLKMAP = m; resolve(m);
+        }).catch(function () { if (done) return; done = true; clearTimeout(to); next(); });
+      })();
+    });
+    return BLKMAP_P;
+  }
+
+  function liveStockMap() {
+    var m = {};
+    ((LIVE && LIVE.stocks) || []).forEach(function (s) {
+      if (!s || !s.code) return;
+      var c = String(s.code); if (c.length > 6) c = c.slice(-6);
+      m[c] = s;
+    });
+    return m;
+  }
+
+  function renderBlockRows() {
+    var tbHost = document.getElementById("ixBlkTable"), moreHost = document.getElementById("ixBlkMore");
+    if (!tbHost) return;
+    var rows = BLKST.rows.slice(); var q = BLKST.q;
+    if (q) rows = rows.filter(function (r) { return r.code.indexOf(q) >= 0 || (r.name && r.name.toLowerCase().indexOf(q) >= 0); });
+    var s = BLKST.sort;
+    rows.sort(function (a, b) {
+      if (s === "code") return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+      if (s === "pct_asc") return (a.pct == null ? 1e9 : a.pct) - (b.pct == null ? 1e9 : b.pct);
+      if (s === "pct") {
+        var av = a.pct == null ? -1e9 : a.pct, bv = b.pct == null ? -1e9 : b.pct;
+        return (bv - av) || ((b.amount == null ? -1 : b.amount) - (a.amount == null ? -1 : a.amount));
+      }
+      var ak = a[s] == null ? -1 : a[s], bk = b[s] == null ? -1 : b[s];
+      return bk - ak;
+    });
+    if (!rows.length) { tbHost.innerHTML = '<div class="ixp">没有匹配「' + E(BLKST.q) + '」的成分股。</div>'; if (moreHost) moreHost.innerHTML = ""; return; }
+    var n = Math.min(rows.length, BLKST.shown);
+    var html = '<div class="scroll ixblkwrap"><table class="ixt ixtblk"><thead><tr><th>代码</th><th>名称</th><th>现价</th><th>涨跌幅</th><th>成交额</th><th>换手率</th><th>流通市值</th></tr></thead><tbody>';
+    for (var i = 0; i < n; i++) {
+      var r = rows[i]; var has = r.pct != null && isFinite(r.pct);
+      html += '<tr data-ix-go="' + r.code + '" tabindex="0" title="点击看 ' + r.code + ' ' + E(r.name || "") + ' 的 K 线">'
+        + '<td>' + r.code + '</td><td>' + (r.name ? E(r.name) : '<span class="muted">—</span>') + '</td>'
+        + '<td>' + (has ? F2(r.price) : '—') + '</td>'
+        + '<td class="' + CK(r.pct) + '">' + (has ? PS(r.pct) : '—') + '</td>'
+        + '<td>' + YI(r.amount) + '</td>'
+        + '<td>' + (isNum(r.turnover) ? (+r.turnover).toFixed(2) + '%' : '—') + '</td>'
+        + '<td>' + YI(r.float_mv) + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+    tbHost.innerHTML = html;
+    if (moreHost) moreHost.innerHTML = rows.length > n ? '<button type="button" class="ixbtn" data-ix-blkmore="1">显示更多（已显示 ' + n + ' / ' + rows.length + ' 只）</button>' : '';
+  }
+
+  function paintBlockMembers(nm) {
+    var box = document.getElementById("ixBlkMem"); if (!box) return;
+    loadBlockMap().then(function (map) {
+      if (!document.body.contains(box)) return;
+      if (!map) { box.innerHTML = '<div class="ixp">成分名单暂时取不到（概念板块映射加载失败），稍后再点一次试试。</div>'; return; }
+      var cb = map.get(nm);
+      if (!cb) { box.innerHTML = '<div class="ixp">数据源里没有「' + E(nm) + '」的成分名单（多为通达信当日动态板块），这类板块只能看涨跌幅统计。</div>'; return; }
+      var sm = liveStockMap(); var seen = {}; var rows = [];
+      (cb.stocks || []).forEach(function (raw) {
+        var c = String(raw || ""); if (c.length > 6) c = c.slice(-6);
+        if (!c || seen[c]) return; seen[c] = 1;
+        var s = sm[c];
+        rows.push(s ? { code: c, name: s.name || "", price: s.price, pct: s.pct, amount: s.amount, turnover: s.turnover, float_mv: s.float_mv }
+                    : { code: c, name: "", price: null, pct: null, amount: null, turnover: null, float_mv: null });
+      });
+      BLKST.rows = rows; BLKST.q = ""; BLKST.sort = "pct"; BLKST.shown = 120;
+      var have = 0, up = 0, down = 0, flat = 0, limUp = 0, limDn = 0, sumPct = 0;
+      rows.forEach(function (r) {
+        if (r.pct == null || !isFinite(r.pct)) return;
+        have++; if (r.pct > 0) up++; else if (r.pct < 0) down++; else flat++;
+        if (r.pct >= 9.8) limUp++; if (r.pct <= -9.8) limDn++; sumPct += +r.pct;
+      });
+      var avg = have ? sumPct / have : null;
+      var head = '<div class="ixblkstat">共 <b>' + rows.length + '</b> 只成分股' + (have < rows.length ? '（有实时行情 <b>' + have + '</b> 只）' : '') + ' ｜ <span class="up">上涨 ' + up + '</span> · <span class="down">下跌 ' + down + '</span> · 平盘 ' + flat + ' ｜ 等权平均 <span class="' + CK(avg) + '">' + PS(avg) + '</span>' + (limUp ? ' ｜ 涨停 ' + limUp : '') + (limDn ? ' ｜ 跌停 ' + limDn : '') + '</div>';
+      head += '<div class="ixblkbar"><input id="ixBlkSearch" type="search" placeholder="搜索代码 / 名称…" autocomplete="off" aria-label="搜索成分股"><select id="ixBlkSort" aria-label="排序方式"><option value="pct">涨跌幅 ↓（从高到低）</option><option value="pct_asc">涨跌幅 ↑（从低到高）</option><option value="amount">成交额 ↓</option><option value="turnover">换手率 ↓</option><option value="float_mv">流通市值 ↓</option><option value="code">代码 ↑</option></select></div><div id="ixBlkTable"></div><div id="ixBlkMore"></div>';
+      box.innerHTML = head;
+      var si = document.getElementById("ixBlkSearch"), so = document.getElementById("ixBlkSort");
+      if (si) si.addEventListener("input", function () { BLKST.q = this.value.trim().toLowerCase(); BLKST.shown = 120; renderBlockRows(); });
+      if (so) so.addEventListener("change", function () { BLKST.sort = this.value; BLKST.shown = 120; renderBlockRows(); });
+      renderBlockRows();
+    });
+  }
+
   SHOW.block = function (el) {
     var nm = el.dataset.ixName; var all = ((LIVE && LIVE.blocks) || []).filter(function (b) { return b && b.name; });
     var b = all.filter(function (x) { return x.name === nm; })[0]; if (!b) return { title: nm || "板块", html: '<div class="ixp">暂无明细。</div>' };
     var sorted = all.slice().sort(function (a, c) { return c.pct - a.pct; }); var rank = sorted.findIndex(function (x) { return x.name === nm; }) + 1;
-    var ba = [["板块名称", E(b.name) + ' <small style="color:#94a3b8">' + E(b.code || "") + '</small>'], ["类型", E(b.type || "—")], ["涨跌幅", '<span class="' + CK(b.pct) + '">' + PS(b.pct) + '</span>'], ["涨跌幅排名", rank + " / " + all.length + "（第 " + rank + " 名）"], ["成分家数", b.n == null ? "—" : (+b.n)]];
+    var ba = [["板块名称", E(b.name) + ' <small style="color:#94a3b8">' + E(b.code || "") + '</small>'], ["类型", E(b.type || "—")], ["涨跌幅（等权）", '<span class="' + CK(b.pct) + '">' + PS(b.pct) + '</span>'], ["涨跌幅排名", rank + " / " + all.length + "（第 " + rank + " 名）"], ["成分家数（有行情）", b.n == null ? "—" : (+b.n)]];
     if (b.total != null) ba.push(["板块总家数", b.total]);
     ba.push(["成交额", YI(b.amount)]);
     var h = KV(ba);
-    h += NOTE("板块涨跌幅是该板块所有成分股当日涨跌的等权 / 加权结果（取决于行情源）。排名按涨跌幅在全部 " + all.length + " 个板块中的位置。") + '<button type="button" class="ixbtn" data-ix-tab="market">回到「大盘行情」看宽度 →</button>';
-    return { title: "板块 · " + b.name, html: h };
+    h += '<h4 style="margin-top:12px">成分股 <small style="color:#94a3b8;font-weight:400">点任意一只看它的缠论 K 线</small></h4><div id="ixBlkMem"><div class="ixp">正在加载成分股名单…</div></div>';
+    h += NOTE("板块涨跌幅 = 成分股当日涨跌幅的等权平均（通达信概念板块映射）。名单来自 concept_blocks.json，价格 / 涨跌 / 成交额来自全市场快照 live_data.json（更新 " + E((LIVE && LIVE.updated_at) || "—") + "）。排名按涨跌幅在全部 " + all.length + " 个板块中的位置。") + '<button type="button" class="ixbtn" data-ix-tab="market">回到「大盘行情」看宽度 →</button>';
+    return { title: "板块 · " + b.name, html: h, after: function () { paintBlockMembers(nm); } };
   };
 
   SHOW.breadth = function () {
@@ -3269,6 +3382,7 @@ function drawChipOverlaySVG() { kvPaint(); }
     var res = SHOW[kind] ? SHOW[kind](el) : null;
     if (!res) return;
     openModal(res.title, '<div class="ixw">' + res.html + '</div>');
+    if (typeof res.after === "function") { try { res.after(); } catch (err) { console.warn("ix after", err); } }
   }
 
   /* ---------- 事件 ---------- */
@@ -3288,6 +3402,8 @@ function drawChipOverlaySVG() { kvPaint(); }
     if (tb) { e.preventDefault(); closeModal(); var tn = tb.getAttribute("data-ix-tab"); var x = document.querySelector('nav .tab[data-t="' + tn + '"]'); if (x) x.click(); return; }
     var bv = t.closest("[data-ix-bull]");
     if (bv) { e.preventDefault(); var ps = bv.closest("#modalBody") ? null : null; var kk = bv.getAttribute("data-ix-bull"); var fake = { getAttribute: function () { return kk; } }; var res = SHOW.bull(fake); if (res) { openModal(res.title, '<div class="ixw">' + res.html + '</div>'); } return; }
+    var more = t.closest("[data-ix-blkmore]");
+    if (more) { e.preventDefault(); BLKST.shown += 120; renderBlockRows(); return; }
     var el = t.closest("[data-ix]");
     if (!el) return;
     var kind = el.getAttribute("data-ix");
