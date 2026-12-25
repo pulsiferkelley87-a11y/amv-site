@@ -222,7 +222,8 @@ body.oc-open #ocStage{display:flex}
 .ocBar .ocMode.wall{color:#f3bc62;border-color:rgba(245,182,66,.3);background:rgba(245,182,66,.07)}
 .ocBar .ocMode{margin-left:auto}
 .ocFrameWrap{position:relative;flex:1;min-height:0;background:#07101c;overflow:hidden}
-#ocFrame{width:100%;height:100%;border:0;background:#fff;display:block}
+/* 只展示公开模块的业务区：上移 65px 裁掉官方页自带的品牌导航，避免从内嵌页跳回原站。 */
+#ocFrame{position:absolute;left:0;top:-65px;width:100%;height:calc(100% + 65px);border:0;background:#fff;display:block}
 #ocFrame[hidden]{display:none}
 .ocLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:radial-gradient(500px 260px at 50% 42%,rgba(24,55,93,.25),transparent 70%),#060d17;color:#8ea5bf;font-size:12px;z-index:2;text-align:center;padding:20px}
 .ocLoading[hidden]{display:none}
@@ -246,6 +247,7 @@ body.oc-open .subnav{display:none}
   #ocStage{top:44px}
   .ocBar{height:38px;padding:0 8px;gap:6px}.ocBar .ocDesc{display:none}
   .ocGate{padding:12px}.ocGateCard{padding:20px 18px}.ocGateCard h2{font-size:16px}.ocGateCard .ocKv{grid-template-columns:76px minmax(0,1fr)}
+  #ocFrame{top:-61px;height:calc(100% + 61px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.ocSpin{animation:none}}
 </style>
