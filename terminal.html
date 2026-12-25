@@ -220,8 +220,7 @@ body.oc-open #ocStage{display:flex}
 .ocBar .ocMode{font-size:9.5px;border:1px solid #263a55;border-radius:4px;padding:1px 6px;color:#8fa8c4;white-space:nowrap;flex:none}
 .ocBar .ocMode.live{color:#5fd9c3;border-color:rgba(45,212,191,.25);background:rgba(45,212,191,.06)}
 .ocBar .ocMode.wall{color:#f3bc62;border-color:rgba(245,182,66,.3);background:rgba(245,182,66,.07)}
-.ocBar .ocOpen{margin-left:auto;border:1px solid #263a55;border-radius:5px;padding:3px 10px;color:#a9bdd4;font-size:10.5px;white-space:nowrap;flex:none;background:#0d192a}
-.ocBar .ocOpen:hover{color:#ffd782;border-color:#b7832d}
+.ocBar .ocMode{margin-left:auto}
 .ocFrameWrap{position:relative;flex:1;min-height:0;background:#07101c;overflow:hidden}
 #ocFrame{width:100%;height:100%;border:0;background:#fff;display:block}
 #ocFrame[hidden]{display:none}
@@ -245,7 +244,7 @@ body.oc-open #ocStage{display:flex}
 body.oc-open .subnav{display:none}
 @media(max-width:620px){
   #ocStage{top:44px}
-  .ocBar{height:38px;padding:0 8px;gap:6px}.ocBar .ocDesc{display:none}.ocBar .ocOpen{padding:3px 7px;font-size:10px}
+  .ocBar{height:38px;padding:0 8px;gap:6px}.ocBar .ocDesc{display:none}
   .ocGate{padding:12px}.ocGateCard{padding:20px 18px}.ocGateCard h2{font-size:16px}.ocGateCard .ocKv{grid-template-columns:76px minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.ocSpin{animation:none}}
@@ -280,7 +279,7 @@ body.oc-open .subnav{display:none}
 </nav>
 
 <section id="ocStage" aria-label="OneChart 功能模块">
-  <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span><a class="ocOpen" id="ocOpen" href="#" target="_blank" rel="noopener noreferrer">打开原始站点 ↗</a></div>
+  <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span></div>
   <div class="ocFrameWrap">
     <div class="ocLoading" id="ocLoading"><span class="ocSpin" aria-hidden="true"></span><span id="ocLoadingText">正在载入 OneChart 模块…</span></div>
     <iframe id="ocFrame" title="OneChart 模块" hidden allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -768,14 +767,14 @@ window.addEventListener('resize',scheduleDraw);
 function tickClock(){const d=new Date();$('#clock').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}
 tickClock();setInterval(tickClock,1000);
 
-// OneChartLab 八大模块：本地活跃度 + 官方公开页嵌入 + 原站登录保护模块的门户。
+// 八大模块：本地活跃度 + 公开页嵌入 + 登录保护模块的本地说明页。
 const OC={
   market:{label:'市场看板',url:'https://onechartlab.com/',desc:'宽基 / 行业 / 概念同屏对比，分时 / 日K、MACD、成交对比、外盘与期指基差',mode:'官方公开页'},
   cashflow:{label:'资金流',url:'https://onechartlab.com/cashflow/',desc:'板块资金雷达：二级 / 三级行业与概念、主力净额、分钟额、净流入 / 流出榜',mode:'官方公开页'},
   macro:{label:'离散度',url:'https://onechartlab.com/macro/',desc:'One-SDR 行业离散指数、历史分位仪表盘、20 / 60 / 120 日窗口与行业贡献',mode:'官方公开页'},
   amv:{label:'活跃度',url:'terminal.html',desc:'行情终端 · 本地实时重绘',native:true},
-  insights:{label:'板块洞察',url:'https://amv.onechartlab.com/insights/',desc:'OneChart 板块洞察（原站登录保护）',protected:true,login:'B站 UID + 网站独立密码（由管理员发放）',scope:'活跃度 / 板块洞察',note:'原站登录页返回 `X-Frame-Options: DENY`，公开内容只有登录壳。请从下方按钮前往原站登录；本地「活跃度」模块仍可独立使用。'},
-  research:{label:'研究',url:'https://into.onechartlab.com/',desc:'OneChart 研究（原站登录保护）',protected:true,login:'OneChart 研究账号',scope:'研究',note:'研究子站没有开放注册，公开抓取只得到登录页。原站登录入口已保留在此，本地不复制登录后的内容。'},
+  insights:{label:'板块洞察',url:'https://amv.onechartlab.com/insights/',desc:'OneChart 板块洞察（账号登录保护）',protected:true,login:'B站 UID + 网站独立密码（由管理员发放）',scope:'活跃度 / 板块洞察',note:'该模块由账号登录保护，本页仅展示模块说明，不内嵌也不复制登录后的内容。本地「活跃度」模块仍可独立使用。'},
+  research:{label:'研究',url:'https://into.onechartlab.com/',desc:'OneChart 研究（账号登录保护）',protected:true,login:'OneChart 研究账号',scope:'研究',note:'研究子站没有开放注册，公开内容只有登录页。本页仅展示模块说明，不内嵌也不复制登录后的内容。'},
   calc:{label:'仓位计算',url:'https://calc.onechartlab.com/',desc:'One-Calc：开仓计算、出坑计算、回撤保护、凯利建议与历史记录',mode:'官方公开页'},
   simu:{label:'概率模拟',url:'https://simu.onechartlab.com/',desc:'凯利公式 + 蒙特卡洛：资金增长、回撤、单笔风险上限，可同步到仓位计算器',mode:'官方公开页'}
 };
@@ -787,18 +786,18 @@ function openOc(key,opts={}){
   $$('.topbar [data-oc]').forEach(b=>{if(b.dataset.oc===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(m.native){document.body.classList.remove('oc-open');$('#ocStage').setAttribute('aria-hidden','true');if(opts.hash!==false)ocSetHash(key);return;}
   document.body.classList.add('oc-open');$('#ocStage').removeAttribute('aria-hidden');
-  $('#ocTitle').textContent=m.label;$('#ocDesc').textContent=m.desc;$('#ocOpen').href=m.url;
+  $('#ocTitle').textContent=m.label;$('#ocDesc').textContent=m.desc;
   clearTimeout(ocTimer);
   if(m.protected){
-    $('#ocMode').textContent='原站登录保护';$('#ocMode').className='ocMode wall';
+    $('#ocMode').textContent='账号登录保护 · 仅说明';$('#ocMode').className='ocMode wall';
     ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
-    ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>${m.label} · OneChart 原站登录</h2><p>这个模块在 OneChart 原站由账号登录保护，公开访问只返回登录页，因此没有可搬运的公开页面。</p><div class="ocKv"><span>对应模块</span><span>${m.label}</span><span>登录方式</span><span>${m.login}</span><span>可见范围</span><span>${m.scope}</span><span>本页处理</span><span>保留原站入口，不复制登录后的内容</span></div><p>${m.note}</p><div class="ocGateBtns"><a class="ocBtn primary" href="${m.url}" target="_blank" rel="noopener noreferrer">前往 OneChart 原站登录 ↗</a><button class="ocBtn" type="button" data-oc-back>返回本地「活跃度」</button></div></div>`;
+    ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>${m.label} · 账号登录保护</h2><p>这个模块由账号登录保护，公开访问只返回登录页，因此本页只保留模块说明。</p><div class="ocKv"><span>对应模块</span><span>${m.label}</span><span>登录方式</span><span>${m.login}</span><span>可见范围</span><span>${m.scope}</span><span>本页处理</span><span>仅作说明，不内嵌、不复制登录后的内容</span></div><p>${m.note}</p><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-oc-back>返回本地「活跃度」</button></div></div>`;
   }else{
     $('#ocMode').textContent='官方公开页 · 内嵌';$('#ocMode').className='ocMode live';ocFrame.title='OneChart '+m.label+'（官方页面）';
     ocGate.hidden=true;ocGate.innerHTML='';ocFrame.hidden=false;
     if(ocLoadedKey!==key){
       ocLoadedKey=key;ocLoading.hidden=false;$('#ocLoadingText').textContent=`正在载入 OneChart · ${m.label} …`;ocFrame.src=m.url;
-      ocTimer=setTimeout(()=>{if(ocCurrent===key&&!ocLoading.hidden)$('#ocLoadingText').textContent='加载较慢…可点右上角「打开原始站点」';},14000);
+      ocTimer=setTimeout(()=>{if(ocCurrent===key&&!ocLoading.hidden)$('#ocLoadingText').textContent='加载较慢…页面数据还在路上，请稍候';},14000);
     }else{ocLoading.hidden=true;}
   }
   if(opts.hash!==false)ocSetHash(key);
