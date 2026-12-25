@@ -208,7 +208,47 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .contribBody{grid-template-columns:minmax(0,1fr) 112px}
   #contribCanvas{height:280px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ── OneChart 八大模块接入 ── */
+.ocCrumb{display:flex;align-items:center;gap:6px;color:#8296af;font-size:10.5px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ocCrumb b{color:#f4c25b;font-weight:650}.ocCrumb .k{color:#d6e1ef}.ocCrumb .dot{color:#3a4c64}.ocCrumb .hint{color:#5d728b;overflow:hidden;text-overflow:ellipsis}
+#ocStage{display:none;position:fixed;inset:48px 0 0 0;z-index:25;background:#050a12;flex-direction:column;min-height:0}
+body.oc-open{overflow:hidden}
+body.oc-open #ocStage{display:flex}
+.ocBar{height:36px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid #17263a;background:linear-gradient(180deg,#0b1422,#080f19);min-width:0}
+.ocBar .ocTitle{font-size:12px;font-weight:700;color:#edf3fb;white-space:nowrap;letter-spacing:.02em}
+.ocBar .ocDesc{font-size:10.5px;color:#6f849d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ocBar .ocMode{font-size:9.5px;border:1px solid #263a55;border-radius:4px;padding:1px 6px;color:#8fa8c4;white-space:nowrap;flex:none}
+.ocBar .ocMode.live{color:#5fd9c3;border-color:rgba(45,212,191,.25);background:rgba(45,212,191,.06)}
+.ocBar .ocMode.wall{color:#f3bc62;border-color:rgba(245,182,66,.3);background:rgba(245,182,66,.07)}
+.ocBar .ocOpen{margin-left:auto;border:1px solid #263a55;border-radius:5px;padding:3px 10px;color:#a9bdd4;font-size:10.5px;white-space:nowrap;flex:none;background:#0d192a}
+.ocBar .ocOpen:hover{color:#ffd782;border-color:#b7832d}
+.ocFrameWrap{position:relative;flex:1;min-height:0;background:#07101c;overflow:hidden}
+#ocFrame{width:100%;height:100%;border:0;background:#fff;display:block}
+#ocFrame[hidden]{display:none}
+.ocLoading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:radial-gradient(500px 260px at 50% 42%,rgba(24,55,93,.25),transparent 70%),#060d17;color:#8ea5bf;font-size:12px;z-index:2;text-align:center;padding:20px}
+.ocLoading[hidden]{display:none}
+.ocSpin{width:22px;height:22px;border-radius:50%;border:2px solid #263b58;border-top-color:#f5b642;animation:ocSpin .9s linear infinite}
+@keyframes ocSpin{to{transform:rotate(360deg)}}
+.ocGate{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(600px 320px at 50% 40%,rgba(27,48,80,.32),transparent 72%),#060d17;padding:20px;overflow:auto}
+.ocGate[hidden]{display:none}
+.ocGateCard{max-width:560px;width:100%;border:1px solid #1e3048;border-radius:12px;background:linear-gradient(180deg,#0e1a2c,#0a1320);padding:26px 28px;box-shadow:0 22px 60px rgba(0,0,0,.35);text-align:left}
+.ocLock{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:rgba(245,182,66,.09);color:#f4c25b;border:1px solid rgba(245,182,66,.22);font-size:19px;margin-bottom:14px}
+.ocGateCard h2{margin:0 0 8px;color:#eef4fb;font-size:18px;letter-spacing:.02em}
+.ocGateCard p{margin:0 0 10px;color:#8da2ba;font-size:12.5px;line-height:1.8}
+.ocGateCard .ocKv{display:grid;grid-template-columns:82px minmax(0,1fr);gap:6px 10px;border:1px solid #192a41;background:#08111d;border-radius:7px;padding:10px 12px;margin:14px 0 18px;font-size:11.5px;color:#a9bbd0}
+.ocGateCard .ocKv span:nth-child(odd){color:#607791}
+.ocGateBtns{display:flex;flex-wrap:wrap;gap:8px}
+.ocBtn{display:inline-flex;align-items:center;gap:5px;border:1px solid #2d4666;background:#13243a;border-radius:6px;padding:7px 13px;color:#d8e5f3;font-size:12px}
+.ocBtn.primary{background:linear-gradient(180deg,#f0ad36,#d88d19);border-color:#f0ad36;color:#1a1203;font-weight:700}
+.ocBtn:hover{filter:brightness(1.08)}
+.ocBtn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+body.oc-open .subnav{display:none}
+@media(max-width:620px){
+  #ocStage{top:44px}
+  .ocBar{height:38px;padding:0 8px;gap:6px}.ocBar .ocDesc{display:none}.ocBar .ocOpen{padding:3px 7px;font-size:10px}
+  .ocGate{padding:12px}.ocGateCard{padding:20px 18px}.ocGateCard h2{font-size:16px}.ocGateCard .ocKv{grid-template-columns:76px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.ocSpin{animation:none}}
 </style>
 </head>
 <body>
@@ -217,13 +257,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <span class="mark" aria-hidden="true"><i></i></span>
     <span class="brandtxt"><b>行情终端</b><span>升级 · 分析工作台</span></span>
   </a>
-  <nav class="primary" aria-label="一级导航">
-    <button type="button" data-mod="个股分析">个股分析</button>
-    <button type="button" data-mod="板块">板块</button>
-    <button type="button" data-mod="指数">指数</button>
-    <button type="button" data-mod="活跃市值">活跃市值</button>
-    <button type="button" data-here="1" aria-current="page">行情</button>
-    <button type="button" data-mod="现仓">现仓</button>
+  <nav class="primary" aria-label="OneChart 功能导航">
+    <button type="button" data-oc="market">市场看板</button>
+    <button type="button" data-oc="cashflow">资金流</button>
+    <button type="button" data-oc="macro">离散度</button>
+    <button type="button" data-oc="amv" aria-current="page">活跃度</button>
+    <button type="button" data-oc="insights">板块洞察</button>
+    <button type="button" data-oc="research">研究</button>
+    <button type="button" data-oc="calc">仓位计算</button>
+    <button type="button" data-oc="simu">概率模拟</button>
   </nav>
   <div class="topmeta" aria-label="版本信息和站点入口">
     <span class="dot">●</span><span>版本 <span class="num">b/7eecf</span></span><span class="opt">前馈 2c3d818a</span>
@@ -232,22 +274,19 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   </div>
 </header>
 
-<nav class="subnav" aria-label="行情模块导航" id="subnav">
-  <button type="button" data-mod="涨跌周期">涨跌周期</button>
-  <button type="button" data-mod="龙队持仓">龙队持仓</button>
-  <button type="button" data-mod="政策看板">政策看板</button>
-  <button type="button" data-mod="策略看板">策略看板</button>
-  <button type="button" data-mod="交易沙盘">交易沙盘</button>
-  <button type="button" data-mod="今日复盘">今日复盘</button>
-  <button type="button" data-mod="每日监控">每日监控</button>
-  <button type="button" data-mod="情绪看板">情绪看板</button>
-  <button type="button" data-here="1" aria-current="page">活跃度</button>
-  <button type="button" data-mod="大阳线">大阳线</button>
-  <button type="button" data-mod="市场宽度">市场宽度</button>
-  <button type="button" data-mod="数据统计">数据统计</button>
-  <button type="button" data-mod="周期看板">周期看板</button>
+<nav class="subnav" aria-label="当前模块" id="ocContext">
+  <span class="ocCrumb"><b>活跃度</b><span class="dot">·</span><span class="k">行情终端 · 本地实时重绘</span><span class="hint">全市场宽度 / 活跃指数 / 贡献流变</span></span>
   <span class="subnav-live"><i></i><span id="feedState">正在连接行情快照…</span></span>
 </nav>
+
+<section id="ocStage" aria-label="OneChart 功能模块">
+  <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span><a class="ocOpen" id="ocOpen" href="#" target="_blank" rel="noopener noreferrer">打开原始站点 ↗</a></div>
+  <div class="ocFrameWrap">
+    <div class="ocLoading" id="ocLoading"><span class="ocSpin" aria-hidden="true"></span><span id="ocLoadingText">正在载入 OneChart 模块…</span></div>
+    <iframe id="ocFrame" title="OneChart 模块" hidden allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div class="ocGate" id="ocGate" hidden></div>
+  </div>
+</section>
 
 <main class="desk">
   <aside class="col left" aria-label="市场概览">
@@ -729,9 +768,46 @@ window.addEventListener('resize',scheduleDraw);
 function tickClock(){const d=new Date();$('#clock').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');}
 tickClock();setInterval(tickClock,1000);
 
-// global nav / group buttons
-$$('.topbar [data-mod], .subnav [data-mod]').forEach(b=>b.addEventListener('click',()=>toast(`「${b.dataset.mod}」是原行情终端的其它页面，截图未展示其内容；本次重绘仅还原「活跃度」页。`)));
-$$('[data-here]').forEach(b=>b.addEventListener('click',()=>{}));
+// OneChartLab 八大模块：本地活跃度 + 官方公开页嵌入 + 原站登录保护模块的门户。
+const OC={
+  market:{label:'市场看板',url:'https://onechartlab.com/',desc:'宽基 / 行业 / 概念同屏对比，分时 / 日K、MACD、成交对比、外盘与期指基差',mode:'官方公开页'},
+  cashflow:{label:'资金流',url:'https://onechartlab.com/cashflow/',desc:'板块资金雷达：二级 / 三级行业与概念、主力净额、分钟额、净流入 / 流出榜',mode:'官方公开页'},
+  macro:{label:'离散度',url:'https://onechartlab.com/macro/',desc:'One-SDR 行业离散指数、历史分位仪表盘、20 / 60 / 120 日窗口与行业贡献',mode:'官方公开页'},
+  amv:{label:'活跃度',url:'terminal.html',desc:'行情终端 · 本地实时重绘',native:true},
+  insights:{label:'板块洞察',url:'https://amv.onechartlab.com/insights/',desc:'OneChart 板块洞察（原站登录保护）',protected:true,login:'B站 UID + 网站独立密码（由管理员发放）',scope:'活跃度 / 板块洞察',note:'原站登录页返回 `X-Frame-Options: DENY`，公开内容只有登录壳。请从下方按钮前往原站登录；本地「活跃度」模块仍可独立使用。'},
+  research:{label:'研究',url:'https://into.onechartlab.com/',desc:'OneChart 研究（原站登录保护）',protected:true,login:'OneChart 研究账号',scope:'研究',note:'研究子站没有开放注册，公开抓取只得到登录页。原站登录入口已保留在此，本地不复制登录后的内容。'},
+  calc:{label:'仓位计算',url:'https://calc.onechartlab.com/',desc:'One-Calc：开仓计算、出坑计算、回撤保护、凯利建议与历史记录',mode:'官方公开页'},
+  simu:{label:'概率模拟',url:'https://simu.onechartlab.com/',desc:'凯利公式 + 蒙特卡洛：资金增长、回撤、单笔风险上限，可同步到仓位计算器',mode:'官方公开页'}
+};
+let ocCurrent='amv',ocLoadedKey='',ocTimer=0;
+const ocFrame=$('#ocFrame'),ocLoading=$('#ocLoading'),ocGate=$('#ocGate');
+function ocSetHash(key){try{const base=location.pathname+location.search;history.replaceState(null,'',key==='amv'?base:base+'#'+key);}catch(e){}}
+function openOc(key,opts={}){
+  const m=OC[key];if(!m)return;ocCurrent=key;
+  $$('.topbar [data-oc]').forEach(b=>{if(b.dataset.oc===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(m.native){document.body.classList.remove('oc-open');$('#ocStage').setAttribute('aria-hidden','true');if(opts.hash!==false)ocSetHash(key);return;}
+  document.body.classList.add('oc-open');$('#ocStage').removeAttribute('aria-hidden');
+  $('#ocTitle').textContent=m.label;$('#ocDesc').textContent=m.desc;$('#ocOpen').href=m.url;
+  clearTimeout(ocTimer);
+  if(m.protected){
+    $('#ocMode').textContent='原站登录保护';$('#ocMode').className='ocMode wall';
+    ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
+    ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>${m.label} · OneChart 原站登录</h2><p>这个模块在 OneChart 原站由账号登录保护，公开访问只返回登录页，因此没有可搬运的公开页面。</p><div class="ocKv"><span>对应模块</span><span>${m.label}</span><span>登录方式</span><span>${m.login}</span><span>可见范围</span><span>${m.scope}</span><span>本页处理</span><span>保留原站入口，不复制登录后的内容</span></div><p>${m.note}</p><div class="ocGateBtns"><a class="ocBtn primary" href="${m.url}" target="_blank" rel="noopener noreferrer">前往 OneChart 原站登录 ↗</a><button class="ocBtn" type="button" data-oc-back>返回本地「活跃度」</button></div></div>`;
+  }else{
+    $('#ocMode').textContent='官方公开页 · 内嵌';$('#ocMode').className='ocMode live';ocFrame.title='OneChart '+m.label+'（官方页面）';
+    ocGate.hidden=true;ocGate.innerHTML='';ocFrame.hidden=false;
+    if(ocLoadedKey!==key){
+      ocLoadedKey=key;ocLoading.hidden=false;$('#ocLoadingText').textContent=`正在载入 OneChart · ${m.label} …`;ocFrame.src=m.url;
+      ocTimer=setTimeout(()=>{if(ocCurrent===key&&!ocLoading.hidden)$('#ocLoadingText').textContent='加载较慢…可点右上角「打开原始站点」';},14000);
+    }else{ocLoading.hidden=true;}
+  }
+  if(opts.hash!==false)ocSetHash(key);
+}
+ocFrame.addEventListener('load',()=>{if(ocCurrent&&OC[ocCurrent]&&!OC[ocCurrent].protected){clearTimeout(ocTimer);ocLoading.hidden=true;}});
+$$('.topbar [data-oc]').forEach(b=>b.addEventListener('click',()=>openOc(b.dataset.oc)));
+ocGate.addEventListener('click',e=>{if(e.target.closest('[data-oc-back]'))openOc('amv');});
+window.addEventListener('hashchange',()=>{const k=(location.hash||'').replace(/^#/,'');if(OC[k]&&k!==ocCurrent)openOc(k,{hash:false});});
+window.__onechart={modules:OC,open:openOc,current:()=>ocCurrent,loaded:()=>ocLoadedKey};
 $('#periodSeg').addEventListener('click',e=>{const b=e.target.closest('[data-period]');if(!b)return;state.period=b.dataset.period;$$('#periodSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));state.hover=null;$('#chartTip').style.display='none';drawMain();});
 $('#rangeSeg').addEventListener('click',e=>{const b=e.target.closest('[data-range]');if(!b)return;state.range=b.dataset.range;$$('#rangeSeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawMain();});
 $('#toggleRow').addEventListener('click',e=>{const b=e.target.closest('[data-toggle]');if(!b)return;const k=b.dataset.toggle;if(state.toggles.has(k))state.toggles.delete(k);else state.toggles.add(k);b.setAttribute('aria-pressed',String(state.toggles.has(k)));drawMain();});
@@ -756,6 +832,8 @@ async function loadLive(manual){
   finally{loading=false;$('#manualRefresh').textContent='手动拉取刷新';}
 }
 window.__terminal={state,getModel:()=>state.model,redraw:drawAll,reload:()=>loadLive(true)};
+const ocInit=(location.hash||'').replace(/^#/,'');
+if(OC[ocInit]&&!OC[ocInit].native)openOc(ocInit,{hash:false});else openOc('amv',{hash:false});
 
 (async()=>{
   state.model=normalise(FALLBACK);state.source='内置快照';updateTexts();await renderMinis();drawAll();
