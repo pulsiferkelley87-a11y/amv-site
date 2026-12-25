@@ -6,159 +6,160 @@
 <meta name="color-scheme" content="dark">
 <title>One-AMV · 市场活跃度研究</title>
 <style>
-:root{color-scheme:dark;--bg:#0c1219;--panel:#121a23;--panel2:#10171f;--line:#263340;--line2:#1b2733;--txt:#eef3f8;--muted:#8091a3;--dim:#5f7185;--amber:#efbd5c;--teal:#38c9b8;--red:#ff6e7b;--green:#35c6a4;--blue:#5ba7ff;--purple:#c69aff;--focus:#71c9ff}
+:root{color-scheme:dark;--bg:#171d22;--panel:#1c242c;--panel2:#1a222a;--line:#29333d;--txt:#e9eff5;--muted:#8292a1;--gold:#d9a441;--teal:#3cb8a1;--red:#e5707c;--focus:#6fb4e8}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:Inter,"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.topbar{height:52px;display:flex;align-items:center;gap:28px;padding:0 22px;border-bottom:1px solid var(--line2);background:#101821}
-.brand{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
-.brand svg{width:24px;height:24px}
-.brand small{font-size:10px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:2px}
-.topnav{display:flex;gap:4px;align-self:stretch;overflow-x:auto;scrollbar-width:none}
-.topnav::-webkit-scrollbar{display:none}
-.topnav a{display:flex;align-items:center;padding:0 14px;color:#a6b4c4;font-size:14px;white-space:nowrap;border-bottom:2px solid transparent}
+.topbar{height:50px;display:flex;align-items:center;padding:0 26px;background:#10161b;border-bottom:1px solid #1c242c;position:relative}
+.brand{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;letter-spacing:.1px;color:#f0f5f9;white-space:nowrap}
+.brand svg{width:21px;height:21px}
+.topnav{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:26px;height:100%}
+.topnav a{color:#a9b5c1;font-size:14.5px;padding:6px 13px;border-radius:6px;line-height:1.2;white-space:nowrap}
 .topnav a:hover{color:#fff}
-.topnav a[aria-current=page]{color:#fff;font-weight:600;border-bottom-color:var(--amber)}
-.topmeta{margin-left:auto;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px;white-space:nowrap}
-.live-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 3px rgba(56,201,184,.12);display:inline-block;margin-right:6px}
-.live-dot.wait{background:var(--amber);box-shadow:0 0 0 3px rgba(239,189,92,.14)}
-.live-dot.err{background:var(--red)}
-.topmeta button{border:1px solid var(--line);background:#151e29;border-radius:7px;padding:4px 12px;color:#c6d1dd}
-.topmeta button:hover{border-color:#415267;color:#fff}
-main{padding:0 20px 28px}
-.page-title{display:flex;align-items:baseline;gap:12px;margin:15px 4px 12px}
-.page-title h1{font-size:22px;margin:0;letter-spacing:-.3px;font-weight:700}
-.page-title span{font-size:13px;color:#9caebe}
-.page-title .tag{margin-left:auto;font-size:11px;color:var(--amber);border:1px solid rgba(239,189,92,.28);background:rgba(239,189,92,.06);padding:2px 8px;border-radius:999px}
-.panel{background:linear-gradient(180deg,#131b25,#111820);border:1px solid var(--line2);border-radius:10px}
-.study{padding:12px 16px 10px}
-.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;min-height:30px}
-.seg{display:inline-flex;gap:2px;align-items:center}
-.seg button,.plain-btn{height:27px;border:1px solid transparent;border-radius:5px;padding:0 9px;background:transparent;color:#8ea0b3;white-space:nowrap}
-.seg button:hover,.plain-btn:hover{color:#edf4fb;background:#1a2633}
-.seg button[aria-pressed=true],.plain-btn[aria-pressed=true]{color:#f3c66e;background:#1c2a36;border-color:#2a4251}
-.seg.boxed{background:#17212c;border:1px solid #243240;border-radius:6px;padding:2px}
-.seg.boxed button{height:23px;border-radius:4px}
-.seg.boxed button[aria-pressed=true]{background:#263746;color:#f3c66e;border-color:#365166}
-.dates{display:flex;align-items:center;gap:2px;color:#c9d4df;font-variant-numeric:tabular-nums}
-.dates button{width:22px;height:25px;border:0;border-radius:5px;background:transparent;color:#8496a9}
-.dates button:hover{background:#1b2734;color:#fff}
-.dates b{font-weight:500;padding:0 3px}
-.cutoff{display:flex;align-items:center;gap:6px;color:#8999ab;font-size:12px}
-.cutoff input{height:27px;background:#17212c;border:1px solid #263545;border-radius:5px;padding:0 6px;color:#d3dbe4;color-scheme:dark;font-size:12px;width:122px}
-.status{margin-left:auto;color:#778a9f;font-size:11.5px;white-space:nowrap}
-.status b{font-weight:500;color:#a9b8c7}
-.refresh-btn{height:28px;padding:0 12px;border-radius:5px;border:1px solid #304151;background:#1a2632;color:#dce5ee}
-.refresh-btn:hover{background:#223140;border-color:#3d566d}
+.topnav a[aria-current=page]{color:#f2f6fa;font-weight:600;background:#242c35;box-shadow:inset 0 0 0 1px #2f3944}
+.topmeta{margin-left:auto;display:flex;align-items:center;gap:12px;color:#8291a0;font-size:11.5px;white-space:nowrap}
+#sourceText,#clock{display:none}
+.live-dot{width:6px;height:6px;border-radius:50%;background:#3cbfa6;display:inline-block}
+.live-dot.wait{background:#d9a441}
+.live-dot.err{background:#e5707c}
+.topmeta button{border:0;background:transparent;color:#8e9dab;font-size:17px;line-height:1;padding:4px 5px;border-radius:5px}
+.topmeta button:hover{color:#fff;background:#1c252d}
+main{padding:0 clamp(12px,2.2vw,40px) 22px;max-width:1960px;margin:0 auto}
+.page-title{display:flex;align-items:baseline;gap:11px;margin:16px 10px 13px}
+.page-title h1{font-size:25px;margin:0;letter-spacing:-.2px;font-weight:700;color:#f3f7fa}
+.page-title span{font-size:13px;color:#93a2b0}
+.page-title .tag{display:none}
+.panel{background:#1c242c;border:1px solid #242e37;border-radius:10px}
+.study{padding:15px 20px 8px;background:#1c242c}
+.controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;min-height:30px}
+.seg{display:inline-flex;gap:1px;align-items:center}
+.seg button{height:27px;border:0;border-radius:4px;padding:0 10px;background:transparent;color:#95a4b2;white-space:nowrap;font-size:13.5px}
+.seg button:hover{color:#e9eff5}
+.seg button[aria-pressed=true]{color:#f2f6fa;background:#2a333e;box-shadow:inset 0 0 0 1px #35404c}
+.seg.boxed{background:transparent;border:0;padding:0}
+.seg.boxed button{height:27px}
+.dates{display:flex;align-items:center;color:#dce5ee;margin:0 8px;font-variant-numeric:tabular-nums}
+.dates button{width:22px;height:27px;border:0;border-radius:4px;background:transparent;color:#8d9ba9;font-size:16px}
+.dates button:hover{background:#232c35;color:#fff}
+.dates b{font-weight:500;padding:0 5px;font-size:13px}
+.cutoff{display:flex;align-items:center;gap:7px;color:#8d9caa;font-size:12.5px;margin-left:4px}
+.cutoff input{height:26px;background:transparent;border:0;padding:0;color:#dfe7ef;color-scheme:dark;font-size:12.5px;width:104px}
+.cutoff input::-webkit-calendar-picker-indicator{display:none}
+.status{margin-left:auto;color:#7f8f9d;font-size:12px;white-space:nowrap}
+.refresh-btn{height:28px;padding:0 12px;border-radius:5px;border:1px solid #303b46;background:#222b34;color:#dde6ee;font-size:12.5px;white-space:nowrap}
+.refresh-btn:hover{background:#2a343f;border-color:#3c4855}
 .refresh-btn:disabled{opacity:.55;cursor:wait}
-.charts{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:4px}
-.chart-card{min-width:0}
-.chart-head{display:flex;align-items:center;gap:12px;min-height:30px;margin-bottom:2px;flex-wrap:wrap}
-.chart-head h2{font-size:16px;margin:0;font-weight:650}
-.bigval{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-.down{color:var(--teal)}.up{color:var(--red)}
+.charts{display:grid;grid-template-columns:1.05fr 1fr;gap:26px}
+.chart-card{min-width:0;background:transparent;border:0;padding:0}
+.chart-head{display:flex;align-items:center;gap:7px;min-height:28px;margin-bottom:6px;flex-wrap:wrap}
+.chart-head h2{font-size:17px;margin:0;font-weight:650;color:#eff4f9;letter-spacing:.1px;white-space:nowrap}
+.bigval{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;margin-left:4px}
+.up{color:#e5707c}.down{color:#3cb8a1}
 .muted{color:var(--muted)}
 .push{margin-left:auto}
-.mini-label{font-size:11.5px;color:#718397}
-.toggle{border:1px solid transparent;height:25px;padding:0 8px;border-radius:4px;background:transparent;color:#8fa1b4;font-size:11.5px}
-.toggle:hover{color:#fff;background:#1a2633}
-.toggle[aria-pressed=true]{background:#213241;color:#e7eff7;border-color:#314b60}
-.toggle[aria-pressed=true]::before{content:"✓ ";color:var(--amber);font-size:10px}
-.mode-btn{height:25px;border:1px solid transparent;border-radius:4px;padding:0 9px;background:transparent;color:#8ea0b3;font-size:11.5px}
+.mini-label{font-size:12px;color:#8191a0;white-space:nowrap}
+.toggle{height:24px;border:1px solid #2c3742;padding:0 9px;border-radius:4px;background:transparent;color:#8f9eac;font-size:11.5px;white-space:nowrap}
+.toggle:hover{color:#fff}
+.toggle[aria-pressed=true]{background:#2a333e;color:#eef4fa;border-color:#394654}
+.mode-btn{height:25px;border:0;border-radius:4px;padding:0 10px;background:transparent;color:#8b9aa8;font-size:12px;white-space:nowrap}
 .mode-btn:hover{color:#fff}
-.mode-btn[aria-pressed=true]{color:#eef4f9;background:#223342;border-color:#324d62}
-.chart-wrap{position:relative;height:352px;margin-top:2px}
+.mode-btn[aria-pressed=true]{background:#2a333e;color:#f0f5fa;box-shadow:inset 0 0 0 1px #35404c}
+.chart-wrap{position:relative;height:clamp(250px,21vw,392px);margin-top:0}
 .chart-wrap canvas{display:block;width:100%;height:100%;touch-action:pan-y}
-.tip{position:absolute;pointer-events:none;z-index:5;background:rgba(14,21,29,.96);border:1px solid #324657;box-shadow:0 8px 22px rgba(0,0,0,.3);border-radius:6px;padding:7px 9px;font-size:11px;min-width:125px;color:#cfdae5;display:none}
+.tip{position:absolute;pointer-events:none;z-index:5;background:rgba(20,27,34,.96);border:1px solid #34404c;box-shadow:0 8px 22px rgba(0,0,0,.35);border-radius:6px;padding:7px 9px;font-size:11px;min-width:128px;color:#cfdae5;display:none}
 .tip b{display:block;color:#fff;font-weight:600;margin-bottom:3px}
 .tip i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px}
 .tip .tr{display:flex;justify-content:space-between;gap:16px;white-space:nowrap;line-height:1.65;font-variant-numeric:tabular-nums}
-.legend{display:flex;gap:15px;flex-wrap:wrap;align-items:center;min-height:25px;margin-top:2px}
-.leg-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:0;color:#8395a8;font-size:11.5px}
-.leg-btn[aria-pressed=true]{color:#d8e1ea}
+.legend{display:flex;gap:17px;flex-wrap:wrap;align-items:center;min-height:24px;margin-top:1px}
+.leg-btn{display:inline-flex;align-items:center;gap:5px;border:0;background:transparent;padding:0;color:#8090a0;font-size:11.5px}
+.leg-btn[aria-pressed=true]{color:#d7e0e9}
 .leg-btn:hover{color:#fff}
 .leg-btn svg{width:12px;height:12px;flex:none}
-.contrib-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 170px;height:352px;gap:0}
-.contrib-stage canvas{min-width:0;width:100%;height:100%}
-.contrib-legend{padding:18px 0 8px 4px;display:flex;flex-direction:column;gap:6px;justify-content:flex-start;overflow:hidden}
-.cl-item{display:grid;grid-template-columns:8px 1fr auto;gap:6px;align-items:center;min-height:19px;font-size:11.5px;color:#c2cfdb;font-variant-numeric:tabular-nums}
-.cl-item i{width:6px;height:6px;border-radius:50%;display:block}
-.cl-item em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
-.cl-item b{font-weight:500;white-space:nowrap;font-size:11px}
-.subfoot{display:flex;align-items:center;gap:8px;margin-top:3px;color:#73869a;font-size:11px;min-height:25px}
-.subfoot .dotnote{color:#8b9bae}
-.linklike{border:0;background:transparent;color:#bdccd9;padding:0 2px;font-size:11px}
-.linklike:hover{color:#fff;text-decoration:underline}
-.lower{display:grid;grid-template-columns:1.08fr 1fr .96fr;gap:16px;margin-top:16px;align-items:start}
-.lower .panel{padding:14px 12px 10px;min-width:0}
-.list-head{display:flex;align-items:center;gap:8px;padding:0 4px;min-height:30px;margin-bottom:6px}
-.list-head h2{font-size:15px;margin:0;white-space:nowrap}
-.list-head h2 .cnt{color:#d7e2ed;font-weight:500}
-.list-tabs{display:inline-flex;gap:2px;margin-left:4px}.list-tabs button{font-size:11px;padding:0 6px}
-.export{margin-left:auto;border:1px solid #283947;background:#182430;border-radius:5px;height:25px;padding:0 8px;color:#aebdcd;font-size:11px;white-space:nowrap}
-.export:hover{color:#fff;border-color:#425b72}
-.thead,.srow{display:grid;grid-template-columns:25px minmax(82px,1fr) 68px 66px 64px 78px;gap:3px;align-items:center;text-align:right;font-variant-numeric:tabular-nums}
-.thead{height:28px;padding:0 7px;color:#718498;font-size:11px;border-bottom:1px solid var(--line2)}
-.thead span:nth-child(2){text-align:left}
-.thead span:nth-child(1){text-align:center}
-.rows{max-height:302px;overflow:auto;scrollbar-width:thin;scrollbar-color:#304353 transparent;padding:2px 0}
-.srow{width:100%;min-height:37px;border:0;background:transparent;border-bottom:1px solid rgba(34,48,62,.42);padding:0 7px;color:#c7d2df;font-size:12px;cursor:pointer}
-.srow:hover{background:#192632}
-.srow[aria-current=true]{background:#202c38;box-shadow:inset 2px 0 0 #dba94f}
-.srow .rk{text-align:center;color:#708396;font-size:11px}
-.srow .nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dde6ef}
-.srow .nm small{font-size:10px;color:#6f8295;margin-left:4px}
-.spark{display:block;width:70px;height:25px;margin-left:auto}
-.detail{padding-left:2px}
-.detail-head{display:flex;align-items:center;gap:10px;min-height:30px;margin-bottom:8px}
-.detail-head h2{font-size:15px;margin:0}
-.search{position:relative;flex:1;min-width:100px}
-.search input{width:100%;height:30px;background:#17222d;border:1px solid #263747;border-radius:6px;padding:0 28px 0 10px;color:#e4ebf2;font-size:12px}
-.search input::placeholder{color:#61758a}
-.search::after{content:"⌕";position:absolute;right:9px;top:2px;font-size:19px;color:#7890a7;pointer-events:none}
-.dtitle{display:flex;align-items:flex-start;gap:12px;margin:5px 2px 10px}
-.dtitle h3{margin:0;font-size:17px;font-weight:650}
-.dtitle small{display:block;color:#8194a8;font-size:11px;margin-top:1px}
-.dquote{margin-left:auto;text-align:right}
-.dquote b{display:block;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
-.dquote small{color:#8497aa;font-size:11px}
-.dstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:3px 2px 15px}
-.dstat{background:#151f2a;border:1px solid #202f3d;border-radius:6px;padding:8px 9px;min-width:0}
-.dstat span{display:block;color:#8295a8;font-size:11px;white-space:nowrap}
-.dstat b{display:block;margin-top:3px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dchart-label{display:flex;justify-content:space-between;align-items:center;color:#b6c4d2;font-size:12px;margin:8px 2px 2px}
-.dchart-label small{color:#6f8296;font-size:10.5px}
-.dchart{display:block;width:100%;height:112px}
+.legend .muted{display:none}
+.contrib-stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 152px;grid-template-rows:100%;height:clamp(250px,21vw,392px);gap:0}
+.contrib-stage canvas{display:block;min-width:0;min-height:0;width:100%;height:100%;touch-action:pan-y;align-self:stretch}
+.contrib-legend{padding:14px 0 8px 8px;display:flex;flex-direction:column;gap:9px;justify-content:flex-start;overflow:hidden}
+.cl-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums}
+.cl-item em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px;font-weight:500}
+.cl-item b{font-weight:400;white-space:nowrap;font-size:11.5px;color:#a9b6c3}
+.subfoot{display:flex;align-items:center;gap:6px;margin-top:2px;color:#7b8b99;font-size:11.5px;min-height:24px;justify-content:flex-end}
+.linklike{border:0;background:transparent;color:#93a3b2;padding:0 1px;font-size:11.5px}
+.linklike:hover{color:#fff}
+.lower{display:grid;grid-template-columns:.95fr .87fr 1.34fr;gap:14px;margin-top:18px;align-items:start}
+.lower .panel{padding:15px 12px 8px;min-width:0;background:#171d22;border:1px solid #222b34;border-radius:10px}
+.list-head{display:flex;align-items:center;gap:8px;padding:0 5px;min-height:28px;margin-bottom:8px}
+.list-head h2{font-size:17px;margin:0;white-space:nowrap;font-weight:650;letter-spacing:.1px}
+.list-head h2 .cnt{color:#e4ebf2;font-weight:500}
+.list-tabs{display:inline-flex;gap:2px;margin-left:2px}
+.list-tabs button{font-size:11.5px;padding:0 8px;height:23px;color:#8f9eac}
+.list-tabs button[aria-pressed=true]{background:#2a333e;color:#eef4fa;box-shadow:inset 0 0 0 1px #35404c}
+.export{margin-left:auto;border:1px solid #2b3641;background:transparent;border-radius:5px;height:25px;padding:0 10px;color:#9fadba;font-size:11.5px;white-space:nowrap}
+.export:hover{color:#fff;border-color:#3d4b59}
+.thead,.srow{display:grid;grid-template-columns:22px minmax(64px,1fr) 60px 54px 54px 72px;gap:4px;align-items:center;text-align:right;font-variant-numeric:tabular-nums}
+.thead{height:28px;padding:0 8px;color:#7b8b99;font-size:11.5px}
+.thead span:nth-child(2),.thead span:nth-child(1){text-align:left}
+.rows{max-height:344px;overflow:auto;scrollbar-width:thin;scrollbar-color:#3a4855 transparent;padding:0 0 4px}
+.srow{width:100%;min-height:37px;border:0;background:transparent;padding:0 8px;color:#c8d3de;font-size:12.5px;border-radius:4px;cursor:pointer}
+.srow:hover{background:#1c252d}
+.srow[aria-current=true]{background:#222c35}
+.srow .rk{text-align:left;padding-left:6px;color:#6f7f8d;font-size:11.5px}
+.srow .nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e4ebf2;font-weight:500;font-size:13px}
+.srow .nm small{display:none}
+.spark{display:block;width:72px;height:25px;margin-left:auto}
+.detail{padding:2px 5px 2px}
+.detail-head{display:flex;align-items:center;gap:10px;min-height:28px;margin-bottom:8px;padding:0 4px}
+.detail-head h2{font-size:17px;margin:0;font-weight:650}
+.search{position:relative;flex:1;max-width:330px;min-width:120px;margin-left:auto}
+.search input{width:100%;height:32px;background:#222a33;border:1px solid #2b3641;border-radius:5px;padding:0 12px;color:#e2eaf2;font-size:12.5px}
+.search input::placeholder{color:#6c7b89}
+.search::after{display:none}
+.dtitle{display:flex;align-items:flex-start;gap:10px;margin:4px 0 2px}
+.dtitle>div:first-child{min-width:0}
+.dtitle h3{display:inline;margin:0;font-size:20px;font-weight:650;color:#f1f6fb;line-height:1.25}
+.dtitle .dsub{display:inline;margin-left:8px;color:#8393a2;font-size:12px;font-weight:400}
+.dquote{margin-left:auto;text-align:right;flex:none}
+.dquote b{display:block;font-size:19px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.dquote small{display:block;color:#8393a2;font-size:11.5px;margin-top:2px}
+.dsubrow{color:#7e8e9c;font-size:12px;margin:0 0 12px;line-height:1.5}
+.dstats{display:grid;grid-template-columns:1fr 1fr;gap:8px 26px;margin:0 0 14px}
+.dstat{display:flex;justify-content:space-between;align-items:baseline;min-width:0;gap:6px}
+.dstat span{color:#8393a2;font-size:12.5px;white-space:nowrap}
+.dstat b{font-size:13.5px;font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dcharts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dchart-card{background:#1b232b;border:1px solid #242e38;border-radius:6px;padding:9px 10px 4px;min-width:0}
+.dchart-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:2px}
+.dchart-head span{font-size:12.5px;color:#dfe7ef;font-weight:500}
+.dchart-head small{font-size:11px;color:#7f8f9d}
+.dchart{display:block;width:100%;height:116px}
 .empty{padding:25px 8px;color:#788ca1;text-align:center}
-.foot{display:flex;gap:18px;align-items:flex-start;margin:16px 4px 0;color:#617489;font-size:11px;line-height:1.65}
+.foot{display:flex;gap:18px;align-items:flex-start;margin:14px 6px 0;color:#5d6c7a;font-size:11px;line-height:1.65}
 .foot .grow{flex:1}
-.dbadge{display:inline-block;font-size:10px;border:1px solid #2b4253;border-radius:4px;padding:0 5px;color:#8faabd;margin-left:5px}
-details.help{color:#74899e;font-size:11px}
-details.help summary{cursor:pointer;color:#8fa3b7}
-details.help p{margin:6px 0;max-width:700px}
-dialog{background:#121b25;color:#dbe5ef;border:1px solid #314455;border-radius:10px;padding:20px 22px;max-width:580px;width:calc(100% - 30px);box-shadow:0 24px 60px rgba(0,0,0,.5)}
-dialog::backdrop{background:rgba(2,7,12,.72)}
+.foot b{color:#7a8a98;font-weight:500}
+details.help{color:#697988;font-size:11px}
+details.help summary{cursor:pointer;color:#8191a0}
+details.help p{margin:6px 0;max-width:680px}
+dialog{background:#1b232b;color:#dbe5ef;border:1px solid #303c48;border-radius:10px;padding:20px 22px;max-width:580px;width:calc(100% - 30px);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(5,9,13,.7)}
 dialog h3{margin:0 0 10px;font-size:17px}
-dialog p,dialog li{color:#aebdca;font-size:12.5px;line-height:1.8}
+dialog p,dialog li{color:#a9b7c4;font-size:12.5px;line-height:1.8}
 dialog ul{padding-left:18px;margin:7px 0}
-dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a5063;background:#203040;padding:0 16px;color:#e8f0f7}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);background:#1c2b39;border:1px solid #3b5267;color:#e5edf5;padding:8px 16px;border-radius:8px;box-shadow:0 8px 25px rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px);text-align:center}
+dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #394651;background:#232d37;padding:0 16px;color:#e8f0f7}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(10px);background:#202a33;border:1px solid #3a4753;color:#e5edf5;padding:8px 16px;border-radius:8px;box-shadow:0 8px 25px rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100vw - 32px);text-align:center;font-size:12.5px}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.loading{opacity:.55}
-@media(max-width:1280px){.lower{grid-template-columns:1fr 1fr}.lower .detail-panel{grid-column:1/-1}.chart-wrap{height:320px}.contrib-stage{height:320px}.status{display:none}}
-@media(max-width:900px){.charts{grid-template-columns:1fr;gap:18px}.chart-wrap{height:300px}.contrib-stage{height:300px}.lower{grid-template-columns:1fr}.lower .detail-panel{grid-column:auto}.topmeta #sourceText{display:none}.topbar{gap:14px}.page-title .tag{display:none}}
-@media(max-width:620px){main{padding:0 10px 22px}.topbar{padding:0 12px;gap:8px;height:48px}.brand{font-size:16px}.brand small{display:none}.brand svg{width:21px;height:21px}.topnav a{padding:0 9px;font-size:12.5px}.topmeta{gap:6px}.topmeta>span:first-child{display:none}.topmeta #clock{display:none}.topmeta button{padding:3px 8px;font-size:11px}.page-title h1{font-size:19px}.page-title span{font-size:11px}.page-title{margin-top:12px}.study{padding:10px 8px}.controls{gap:5px}.status{display:none}.cutoff{display:none}.refresh-btn{margin-left:auto;padding:0 8px;font-size:11px}.charts{gap:13px}.chart-head{gap:7px}.bigval{font-size:18px}.chart-wrap{height:285px}.contrib-stage{grid-template-columns:minmax(0,1fr) 112px;height:285px}.cl-item{font-size:10px;gap:4px}.cl-item em{max-width:56px}.cl-item b{font-size:9.5px}.contrib-legend{padding-top:12px;gap:5px}.seg button{padding:0 7px}.lower{gap:12px}.lower .panel{padding:12px 8px 8px}.rows{max-height:280px}.thead,.srow{grid-template-columns:21px minmax(82px,1fr) 57px 53px 51px;gap:2px;padding-left:5px;padding-right:5px;font-size:11px}.thead span:nth-child(6),.srow .spark{display:none}.thead span:nth-child(5){white-space:nowrap}.search{min-width:80px}.dcharts{grid-template-columns:1fr}.foot{flex-direction:column;gap:4px}}
+@media(max-width:1320px){.lower{grid-template-columns:1fr 1fr}.lower .detail-panel{grid-column:1/-1}.status{display:none}}
+@media(max-width:960px){.charts{grid-template-columns:1fr;gap:18px}.lower{grid-template-columns:1fr}.lower .detail-panel{grid-column:auto;order:-1}.topnav{position:static;transform:none;margin-left:auto;gap:2px;overflow-x:auto;scrollbar-width:none}.topnav::-webkit-scrollbar{display:none}.topnav a{padding:6px 9px;font-size:13px}.topmeta{display:none}}
+@media(max-width:640px){main{padding:0 10px 22px}.topbar{padding:0 10px;gap:6px;height:46px}.brand{font-size:15px;gap:6px}.brand svg{width:18px;height:18px}.topnav a{font-size:11.5px;padding:5px 7px}.page-title{margin:12px 4px 10px}.page-title h1{font-size:21px}.page-title span{font-size:11.5px}.study{padding:10px 8px 6px}.controls{gap:4px;margin-bottom:8px}.seg button{font-size:12px;padding:0 7px;height:25px}.dates{margin:0 2px}.cutoff{display:none}.refresh-btn{margin-left:auto;padding:0 8px;font-size:11.5px;height:26px}.chart-head h2{font-size:16px}.mini-label{font-size:11px}.chart-wrap,.contrib-stage{height:282px}.contrib-stage{grid-template-columns:minmax(0,1fr) 108px}.contrib-legend{padding:10px 0 4px 4px;gap:5px}.cl-item{font-size:10px;gap:4px}.cl-item em{max-width:58px}.cl-item b{font-size:9.5px}.toggle{padding:0 7px;font-size:11px}.mode-btn{padding:0 7px;font-size:11px}.legend{gap:10px}.foot{flex-direction:column;gap:4px}.lower .panel{padding:12px 8px 6px}.list-head h2{font-size:16px}.thead,.srow{grid-template-columns:20px minmax(60px,1fr) 52px 50px 50px 58px;font-size:11.5px;gap:2px;padding-left:6px;padding-right:6px}.srow .nm{font-size:12px}.spark{width:56px;height:22px}.rows{max-height:300px}.dcharts{gap:8px}.dchart{height:100px}.dstats{gap:6px 14px}.search{max-width:none}.detail-head h2{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="terminal.html" aria-label="返回行情终端">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8 22.2 12 12 22.2 1.8 12Z" fill="none" stroke="#e7edf4" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="#eef3f8"/></svg>
-    OneChart <small>工作台</small>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.6" fill="none" stroke="#e8eef4" stroke-width="1.6"/><path d="M6.6 9.4 12 14.9l5.4-5.5" fill="none" stroke="#e8eef4" stroke-width="1.6"/></svg>
+    OneChart
   </a>
   <nav class="topnav" aria-label="站内导航">
     <a href="terminal.html">行情终端</a>
@@ -167,16 +168,14 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a
     <a href="amv.html" aria-current="page">AMV 活跃度</a>
   </nav>
   <div class="topmeta">
-    <span><i class="live-dot wait" id="liveDot"></i><span id="sourceText">读取自有快照…</span></span>
+    <i class="live-dot wait" id="liveDot" title="读取自有快照中"></i>
+    <span id="sourceText">读取自有快照…</span>
     <span id="clock">--:--:--</span>
-    <button type="button" id="topRefresh" title="重新读取自有行情快照">刷新</button>
+    <button type="button" id="topRefresh" title="重新读取自有行情快照" aria-label="刷新">↻</button>
   </div>
 </header>
 <main>
-  <div class="page-title">
-    <h1>One-AMV</h1><span>市场活跃度研究 · 仿制工作台</span>
-    <em class="tag">纯网页 · 实时读取自有快照</em>
-  </div>
+  <div class="page-title"><h1>One-AMV</h1><span>市场活跃度研究</span></div>
   <section class="panel study" aria-label="AMV 活跃度研究">
     <div class="controls">
       <div class="seg boxed" id="periodSeg" aria-label="观察周期">
@@ -204,8 +203,8 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a
     <div class="charts">
       <article class="chart-card">
         <div class="chart-head">
-          <h2>活跃指数</h2><b class="bigval down" id="activeValue">--</b><span class="mini-label" id="activeNote">全市场等权涨跌</span>
-          <span class="mini-label push">叠加：</span>
+          <h2>活跃指数</h2><b class="bigval down" id="activeValue">--</b><span class="mini-label" id="activeNote"></span>
+          <span class="mini-label push">叠加模式:</span>
           <button type="button" class="toggle" data-overlay="market" aria-pressed="false">行情涨跌</button>
           <button type="button" class="toggle" data-overlay="amv" aria-pressed="false">AMV涨跌</button>
         </div>
@@ -219,9 +218,9 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a
         <div class="chart-head">
           <h2>指数贡献演变</h2>
           <div class="seg boxed push" id="contribModeSeg" aria-label="贡献方向">
-            <button type="button" data-cmode="positive" aria-pressed="true">正向</button><button type="button" data-cmode="negative" aria-pressed="false">负向</button><button type="button" data-cmode="both" aria-pressed="false">正负对比</button>
+            <button type="button" data-cmode="positive" aria-pressed="false">正向</button><button type="button" data-cmode="negative" aria-pressed="false">负向</button><button type="button" data-cmode="both" aria-pressed="true">正负对比</button>
           </div>
-          <span class="mini-label">排序依据：</span>
+          <span class="mini-label">排序依据:</span>
           <button type="button" class="mode-btn" data-sort="contrib" aria-pressed="true">指数贡献</button>
           <button type="button" class="mode-btn" data-sort="amv" aria-pressed="false">AMV涨跌</button>
         </div>
@@ -232,7 +231,7 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a
           </div>
           <div class="contrib-legend" id="contribLegend" aria-label="贡献曲线图例"></div>
         </div>
-        <div class="subfoot"><span id="contribNote">数据截至 --</span><button type="button" class="linklike" id="detailInfo">ⓘ 数据详情与口径</button></div>
+        <div class="subfoot"><span id="contribNote">数据截至 --</span><button type="button" class="linklike" id="detailInfo">▶ 数据详情</button></div>
       </article>
     </div>
   </section>
@@ -253,8 +252,8 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #3a
     </article>
   </section>
   <footer class="foot">
-    <div class="grow">界面仿照已登录的 OneChart「One-AMV · 市场活跃度研究」制作，为 <b>独立纯网页实现</b>，不内嵌原站、不读取原站登录态，也不宣称复现其专有算法。页面只连接你的 <b>AMV 自有行情快照</b>，打开即用。</div>
-    <details class="help"><summary>数据与交互口径</summary><p>真实数据：交易日、指数与指数分时、涨跌家数、全市场等权涨跌、个股成交/流通市值、行业归属、AMV 活跃金额、10 日均值与 gap 等。派生指标：板块等权涨跌、活跃变动、指数贡献估算。为还原交互而生成的部分：分时/历史曲线形态、30 日迷你走势、贡献演变路径与部分事件标记，均由确定性算法生成，只用于展示，不代表历史真实路径。</p></details>
+    <div class="grow">界面仿照已登录的 OneChart「One-AMV · 市场活跃度研究」制作，为 <b>独立纯网页实现</b>，不内嵌原站、不读取原站登录态，也不宣称复现其专有算法。页面只连接 <b>自有 AMV 行情快照</b>，打开即用。</div>
+    <details class="help"><summary>数据与交互口径</summary><p>真实数据：交易日、指数与指数分时、涨跌家数、全市场等权涨跌、个股成交/流通市值、行业归属、AMV 活跃金额、10 日均值与 gap 等。派生指标：板块等权涨跌、活跃变动、指数贡献估算。为还原交互而生成的部分：分时/历史曲线形态、30 日迷你走势、贡献演变路径，均由确定性算法生成，只用于展示，不代表历史真实路径。</p></details>
   </footer>
 </main>
 <dialog id="infoDialog"><h3>数据详情与口径</h3><p>本页为仿制界面，数据来自匿名可读的自有行情快照，不连接 OneChart 的私有数据或 AMV 专有算法。</p><ul><li><b>活跃指数</b>：快照内有成交信号的个股当日涨跌幅等权平均，显示为百分比。</li><li><b>AMV涨跌</b>：个股活跃金额相对 10 日均值 gap 的板块均值（极值做缩尾），用于观察成交活跃度变化。</li><li><b>指数贡献</b>：按流通市值权重估算的涨跌贡献，以 ‰ 显示；概念/风格按板块成交额权重估算。</li><li><b>曲线</b>：终值与真实快照派生指标对齐；分时路径、历史轨迹、贡献演变与近 30 日形态属于界面演示曲线。日期切换仅提供快照最新交易日。</li></ul><button type="button" id="closeDialog">知道了</button></dialog>
@@ -275,8 +274,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const hash = s => { let h = 2166136261 >>> 0; for (let i=0;i<s.length;i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h || 1; };
 const hexA = (hex, a) => { const n = parseInt(hex.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { raw:null, model:null, period:'intraday', range:'day', category:'industry', contribMode:'positive', sortBy:'contrib', selection:null, query:'', hoverMain:-1, hoverContrib:-1, busy:false, lastFetch:0, blocks:null, blocksLoading:false };
-const COLORS = ['#e8b85d','#9d7de8','#44b9c8','#e47e92','#61b9e8','#d78bcb','#8fc86b','#f0965b','#65c7b8','#91a2bb','#b2d36a','#f1cf72'];
+const state = { raw:null, model:null, period:'intraday', range:'day', category:'industry', contribMode:'both', sortBy:'contrib', selection:null, query:'', hoverMain:-1, hoverContrib:-1, busy:false, lastFetch:0, blocks:null, blocksLoading:false };
+const COLORS = ['#b98bd9','#e18ba0','#58b7d4','#d3bd5b','#e09a63','#6fc08a','#7fa9e6','#3fb7a8','#c78bcf','#5b9adf','#d6a95a','#8f9fe0'];
 let toastTimer = 0;
 function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
 function setPressed(groupSel, attr, value){ $$(groupSel+' button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset[attr]===value))); }
@@ -321,34 +320,34 @@ function filteredStocks(){ const q=state.query.trim().toLowerCase(); return [...
 function seeded(seed){ let s=seed>>>0; return ()=>{ s=(Math.imul(s,1664525)+1013904223)>>>0; return s/4294967296; }; }
 function smoothSeries(vals,passes=2){ let a=vals.slice(); for(let p=0;p<passes;p++){ const b=a.slice(); for(let i=1;i<a.length-1;i++) b[i]=a[i]*.5+a[i-1]*.25+a[i+1]*.25; a=b; } return a; }
 function anchorCurve(n,anchors,seed,wiggle){ const out=[]; let j=0; for(let i=0;i<n;i++){ const t=n>1?i/(n-1):0; while(j<anchors.length-2&&t>anchors[j+1][0]) j++; const [t0,v0]=anchors[j],[t1,v1]=anchors[j+1]; const u=clamp((t-t0)/(t1-t0||1),0,1); const e=u*u*(3-2*u); let v=v0+(v1-v0)*e; if(wiggle) v+=wiggle*Math.sin(Math.PI*t)*(Math.sin(t*41+seed*.00011)*.58+Math.sin(t*133+seed*.00029)*.42); out.push(v); } out[0]=anchors[0][1]; out[n-1]=anchors[anchors.length-1][1]; return out; }
-function intradayShape(n,final,seed){ const mag=Math.abs(final)||1, k=final/-3.06; const A=[[0,.02],[.025,.25],[.05,.64],[.075,.88],[.10,.56],[.14,.66],[.18,.34],[.22,.02],[.26,-.23],[.30,-.43],[.35,-.77],[.40,-.97],[.44,-.83],[.48,-1.24],[.53,-1.42],[.58,-1.58],[.63,-1.48],[.67,-1.7],[.72,-1.78],[.77,-2.08],[.81,-2.15],[.845,-2.46],[.87,-2.72],[.895,-2.6],[.915,-2.78],[.94,-2.97],[.96,-2.88],[.985,-2.98],[1,-3.06]].map(([t,v])=>[t,v*k]); return smoothSeries(anchorCurve(n,A,seed,.075*Math.min(1,mag/2)),1); }
+function intradayShape(n,final,seed){ const mag=Math.abs(final)||1, k=final/-3.06, rnd=seeded((seed^0x9e3779b9)>>>0); const A=[[0,.02],[.025,.25],[.05,.64],[.075,.88],[.10,.56],[.14,.66],[.18,.34],[.22,.02],[.26,-.23],[.30,-.43],[.35,-.77],[.40,-.97],[.44,-.83],[.48,-1.24],[.53,-1.42],[.58,-1.58],[.63,-1.48],[.67,-1.7],[.72,-1.78],[.77,-2.08],[.81,-2.15],[.845,-2.46],[.87,-2.72],[.895,-2.6],[.915,-2.78],[.94,-2.97],[.96,-2.88],[.985,-2.98],[1,-3.06]].map(([t,v])=>[t,v*k]); const base=anchorCurve(n,A,seed,.07*Math.min(1,mag/2)); let noise=0; const out=base.map((v,i)=>{ const t=n>1?i/(n-1):0; noise=noise*.76+(rnd()-.5)*.115*Math.sqrt(Math.max(.4,mag/3)); const env=Math.min(1,t/.035)*Math.min(1,(1-t)/.035); return v+noise*env; }); out[0]=0; out[n-1]=final; return out.map(v=>+v.toFixed(4)); }
 function dailyShape(n,final,seed){ const r=seeded(seed), vals=[], amp=clamp(Math.abs(final)*.38,.6,3.2); for(let i=0;i<n;i++){ const t=n>1?i/(n-1):0; const e=t*t*(3-2*t); const wig=(Math.sin(t*11.3+seed%97)*.55+Math.sin(t*27.1+seed%53)*.27+Math.sin(t*51.7+seed%31)*.13)*amp*Math.sin(Math.PI*t); vals.push(final*e+wig); } vals[0]=0; vals[n-1]=final; return vals.map(v=>+v.toFixed(3)); }
 function activeSeries(){ const m=state.model, final=+m.equalPct.toFixed(3), seed=hash(m.updated+'active'); if(state.range!=='day'){ const n=state.range==='20'?20:state.range==='60'?60:state.range==='ytd'?180:250; return {values:dailyShape(n,final,seed),n,mode:'daily',final}; } if(state.period==='intraday'){ const n=Math.max(120,Math.min(260,(m.minutes?.s_sh000001||[]).length||242)); return {values:intradayShape(n,final,seed),n,mode:'intraday',final}; } const days=state.period==='3d'?3:5, n=days*48; return {values:dailyShape(n,final,seed+days*17),n,mode:'multi',days,final}; }
 function indexSeries(key,active){ const m=state.model, n=active.values.length, idxMap={sh:0,sz:1,gem:2,star:3}, names={sh:'上证指数',sz:'深证成指',gem:'创业板指',star:'科创50'}, colors={sh:'#aeb9c8',sz:'#7c9ed6',gem:'#ba8ce0',star:'#6fb5c9'}; if(active.mode==='intraday'){ const mk=['s_sh000001','s_sz399001','s_sz399006','s_sh000688'][idxMap[key]], pts=m.minutes?.[mk]; const ind=m.indices?.[idxMap[key]]; if(Array.isArray(pts)&&pts.length>2){ const base=ind?.price/(1+(ind?.pct||0)/100)||pts[0][1]; let arr=pts.map(p=>({x:+p[1],v:(+p[1]/base-1)*100})).filter(p=>Number.isFinite(p.v)); if(arr.length!==n){ const out=[]; for(let i=0;i<n;i++){ const p=arr[Math.min(arr.length-1,Math.round(i*(arr.length-1)/(n-1)))];out.push(p.v); } return {name:names[key],color:colors[key],values:out}; } return {name:names[key],color:colors[key],values:arr.map(p=>p.v)}; } } const fin=+(m.indices?.[idxMap[key]]?.pct||0); const shift=({sh:0,sz:0.35,gem:0.9,star:1.15})[key]; return {name:names[key],color:colors[key],values:dailyShape(n,fin-shift,hash(m.updated+key)).map(v=>v+shift)}; }
 function avgSeries(vals,win=14){ const out=[]; let sum=0; for(let i=0;i<vals.length;i++){ sum+=vals[i]; if(i>=win) sum-=vals[i-win]; out.push(sum/Math.min(i+1,win)); } return out; }
 function amvOverlay(active){ const f=+(state.model.equalPct*.72-(state.raw?.broke_rate||45)*.018).toFixed(2); return dailyShape(active.values.length,f,hash((state.model.updated||'')+'amv-overlay')); }
 function easing(t){ return 1-(1-t)*(1-t); }
-function contributionSeries(final,seed,n){ const r=seeded(seed), phase=r()*6.28, freq=9+r()*6, wob=Math.abs(final)*.07+.008; const vals=[]; for(let i=0;i<n;i++){ const t=n>1?i/(n-1):0; const env=Math.sin(Math.PI*t); let mult=.80*(1-Math.exp(-t*20))/(1-Math.exp(-20))+.20*t; if(final>=0) mult+=.11*Math.sin(Math.PI*t)*Math.exp(-t*3); let v=final*mult+final*.075*Math.sin(t*freq+phase)*env+Math.sin(t*freq*2.3+phase*1.7)*wob*env; vals.push(v); } vals[0]=0; vals[n-1]=final; return vals; }
-function contribItems(n){ const list=allSectors().slice(), metric=state.sortBy==='amv'?'amvPct':'contribMil', pos=list.filter(x=>x[metric]>0).sort((a,b)=>b[metric]-a[metric]), neg=list.filter(x=>x[metric]<0).sort((a,b)=>a[metric]-b[metric]); let items=[]; if(state.contribMode==='positive') items=pos.slice(0,7); else if(state.contribMode==='negative') items=neg.slice(0,8); else items=[...pos.slice(0,4),...neg.slice(0,5)]; if(!items.length) items=list.sort((a,b)=>Math.abs(b[metric])-Math.abs(a[metric])).slice(0,6); return items.map((s,i)=>{ const fin=state.sortBy==='amv'?s.amvPct:s.contribMil; return {name:s.name,id:s.id,color:COLORS[i%COLORS.length],final:fin,values:contributionSeries(fin,hash(s.id+(state.sortBy)+(state.model.updated)),n)}; }); }
+function contributionSeries(final,seed,n){ const rnd=seeded(seed>>>0||1), amp=Math.max(Math.abs(final)*.16,.018); let noise=0; const raw=[]; for(let i=0;i<n;i++){ const t=n>1?i/(n-1):0; let base; if(final>=0){ const g=1-Math.exp(-t*22); base=final*(.55*g+.45*Math.pow(t,1.15)); base+=final*.10*Math.exp(-Math.pow((t-.06)/.05,2)); } else { base=final*(.42*Math.pow(t,1.35)+.58*t); base+=final*.045*Math.exp(-Math.pow((t-.07)/.045,2)); } const env=Math.min(1,t/.02)*Math.min(1,(1-t)/.02); noise=noise*.72+(rnd()-.5)*amp; raw.push(base+noise*(1+.5*Math.sin(t*9+(seed%7)))*env); } const err=raw[n-1]-final; return raw.map((v,i)=>{ let out=v-err*(i/(n-1)); if(i===0)out=0; if(i===n-1)out=final; return +out.toFixed(4); }); }
+function contribItems(n){ const list=allSectors().slice(), metric=state.sortBy==='amv'?'amvPct':'contribMil', pos=list.filter(x=>x[metric]>0).sort((a,b)=>b[metric]-a[metric]), neg=list.filter(x=>x[metric]<0).sort((a,b)=>a[metric]-b[metric]); let items=[]; if(state.contribMode==='positive') items=pos.slice(0,7); else if(state.contribMode==='negative') items=neg.slice(0,8); else items=[...pos.slice(0,5),...neg.slice(0,5)]; if(!items.length) items=list.sort((a,b)=>Math.abs(b[metric])-Math.abs(a[metric])).slice(0,6); return items.map((s,i)=>{ const fin=state.sortBy==='amv'?s.amvPct:s.contribMil; return {name:s.name,id:s.id,color:COLORS[i%COLORS.length],final:fin,values:contributionSeries(fin,hash(s.id+(state.sortBy)+(state.model.updated)),n)}; }); }
 
 function prepCanvas(cv){ const r=cv.getBoundingClientRect(); if(!r.width||!r.height) return null; const dpr=Math.min(devicePixelRatio||1,2); const W=Math.max(1,Math.round(r.width)),H=Math.max(1,Math.round(r.height)); if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr); } const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H); return {ctx,w:W,h:H}; }
 function niceBounds(vals){ let mn=Math.min(0,...vals),mx=Math.max(0,...vals); if(mn===mx){mn-=1;mx+=1;} const range=mx-mn; const pad=range*.12; mn-=pad; if(mx<=0) mx=0; else mx+=pad; if(mn>=0) mn=0; else mn-=pad; const span=mx-mn, step0=span/4, mag=10**Math.floor(Math.log10(step0||1)), norm=step0/mag; const step=(norm<=1?1:norm<=2?2:norm<=5?5:10)*mag; return [Math.floor(mn/step)*step,Math.ceil(mx/step)*step,step]; }
-function chartGrid(ctx,w,h,b,vals,padL,padR,padT,padB){ const [mn,mx,step]=b,pw=w-padL-padR,ph=h-padT-padB; ctx.lineWidth=1;ctx.font='11px Inter,"Segoe UI",sans-serif';ctx.fillStyle='#778b9f';ctx.textAlign='right';ctx.textBaseline='middle'; const lines=Math.round((mx-mn)/step); for(let i=0;i<=lines;i++){ const v=mn+i*step,y=padT+ph-(v-mn)/(mx-mn)*ph; ctx.beginPath();ctx.strokeStyle=i===0?'rgba(121,145,170,.22)':'rgba(113,137,162,.11)';ctx.moveTo(padL,Math.round(y)+.5);ctx.lineTo(w-padR,Math.round(y)+.5);ctx.stroke(); ctx.fillText(Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(Math.abs(step)<.1?3:2),padL-8,y); } return {mn,mx,pw,ph,X:t=>padL+t*pw,Y:v=>padT+ph-(v-mn)/(mx-mn)*ph}; }
+function chartGrid(ctx,w,h,b,vals,padL,padR,padT,padB){ const [mn,mx,step]=b,pw=w-padL-padR,ph=h-padT-padB; ctx.lineWidth=1;ctx.font='11px Inter,"Segoe UI",sans-serif';ctx.fillStyle='#758593';ctx.textAlign='right';ctx.textBaseline='middle'; const lines=Math.round((mx-mn)/step); for(let i=0;i<=lines;i++){ const v=mn+i*step,y=padT+ph-(v-mn)/(mx-mn)*ph; const zero=Math.abs(v)<1e-9; ctx.beginPath();ctx.setLineDash(zero?[2,4]:[]);ctx.strokeStyle=zero?'rgba(170,190,210,.30)':'rgba(150,170,190,.07)';ctx.moveTo(padL,Math.round(y)+.5);ctx.lineTo(w-padR,Math.round(y)+.5);ctx.stroke();ctx.setLineDash([]); ctx.fillText(Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(Math.abs(step)<.1?3:2),padL-8,y); } return {mn,mx,pw,ph,X:t=>padL+t*pw,Y:v=>padT+ph-(v-mn)/(mx-mn)*ph}; }
 function xLabels(g,n,mode,days){ if(mode==='intraday'){ const arr=['09:30','10:00','10:30','11:00','11:30/13:00','13:30','14:00','14:30','15:00']; const idx=g.pw<280?[0,4,8]:g.pw<560?[0,2,4,6,8]:[0,1,2,3,4,5,6,7,8]; return idx.map(i=>({x:g.X(i/8),label:arr[i],align:i===0?'left':i===8?'right':'center'})); } if(mode==='multi'){ const arr=[]; const per=n/(days||3); for(let d=0;d<(days||3);d++){ arr.push({x:g.X(d/((days||3)-1||1)),label:d===0?'T-'+((days||3)-1):d===(days||3)-1?'今日':'T-'+((days||3)-1-d),align:d===0?'left':d===(days||3)-1?'right':'center'}); } return arr; } const k=Math.max(2,Math.min(6,Math.floor(g.pw/92))); const arr=[]; for(let i=0;i<=k;i++){ let label; if(state.range==='ytd'){ const m=Math.round((11)*(i/k));label=(m===11?'今':m+1)+'月'; } else label=i===k?'今日':'-'+(n-1-Math.round(i*(n-1)/k))+'日'; arr.push({x:g.X(i/k),label,align:i===0?'left':i===k?'right':'center'}); } return arr; }
 function drawPolyline(ctx,pts,color,width=1.4){ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(); }
-function drawMain(){ const cv=$('#mainCanvas'),p=prepCanvas(cv); if(!p||!state.model) return; const {ctx,w,h}=p, pad={l:46,r:10,t:15,b:27}, act=activeSeries(); let series=[{name:'活跃指数',color:COLORS[0],values:act.values,main:true}]; if(state.overlay.avg!==false) series.push({name:'成交均线',color:'#9aa8b8',values:avgSeries(act.values,18)}); for(const k of ['sz','gem','star']) if(state.overlay[k]) series.push(indexSeries(k,act)); if(state.overlay.market||state.overlay.sh){ const m=indexSeries('sh',act);m.name=state.overlay.market?'行情涨跌':'上证指数';series.push(m); } if(state.overlay.amv){ const arr=amvOverlay(act); series.push({name:'AMV涨跌',color:'#b995f0',values:arr}); } const all=series.flatMap(s=>s.values); const b=niceBounds(all); const g=chartGrid(ctx,w,h,b,all,pad.l,pad.r,pad.t,pad.b); ctx.save(); ctx.beginPath();ctx.rect(pad.l,pad.t-2,g.pw,g.ph+4);ctx.clip(); const pts=act.values.map((v,i)=>[g.X(i/(act.values.length-1)),g.Y(v)]); const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,'rgba(235,183,90,.23)');grad.addColorStop(.55,'rgba(235,183,90,.075)');grad.addColorStop(1,'rgba(235,183,90,0)'); ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.lineTo(pts[pts.length-1][0],g.Y(0));ctx.lineTo(pts[0][0],g.Y(0));ctx.closePath();ctx.fillStyle=grad;ctx.fill(); for(const s of series){ const ps=s.values.map((v,i)=>[g.X(i/(s.values.length-1)),g.Y(v)]); drawPolyline(ctx,ps,s.color,s.main?1.8:1.15); if(s.main){ const lp=ps[ps.length-1]; ctx.beginPath();ctx.arc(lp[0],lp[1],2.6,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); } } ctx.restore(); ctx.fillStyle='#75899d';ctx.textAlign='center';ctx.textBaseline='top';ctx.font='11px Inter,"Segoe UI",sans-serif'; for(const x of xLabels(g,act.n,act.mode,act.days)){ if(x.align==='left')ctx.textAlign='left';else if(x.align==='right')ctx.textAlign='right';else ctx.textAlign='center'; ctx.fillText(x.label,x.x,h-17); } if(state.hoverMain>=0&&state.hoverMain<act.n){ const i=state.hoverMain,x=g.X(i/(act.n-1)),raw='rgba(206,221,235,.55)';ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=raw;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();for(const s of series){ if(!s.values[i] && s.values[i]!==0)continue; const y=g.Y(s.values[i]);ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); }ctx.restore(); const tip=$('#mainTip');tip.innerHTML='<b>'+xTimeLabel(i,act)+'</b>'+series.map(s=>`<div class="tr"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${pct(s.values[i])}</span></div>`).join('');tip.style.display='block'; const tw=tip.offsetWidth||150;tip.style.left=Math.max(4,Math.min(w-tw-4,x+12-(x>w*.68?tw+24:0)))+'px';tip.style.top=(pad.t+8)+'px'; }else $('#mainTip').style.display='none'; }
+function drawMain(){ const cv=$('#mainCanvas'),p=prepCanvas(cv); if(!p||!state.model) return; const {ctx,w,h}=p, pad={l:52,r:10,t:16,b:28}, act=activeSeries(); const GOLD='#d9a441'; let series=[{name:'活跃指数',color:GOLD,values:act.values,main:true}]; if(state.overlay.avg!==false) series.push({name:'成交均线',color:'#9aa7b4',values:avgSeries(act.values,18)}); for(const k of ['sz','gem','star']) if(state.overlay[k]) series.push(indexSeries(k,act)); if(state.overlay.market||state.overlay.sh){ const m=indexSeries('sh',act);m.name=state.overlay.market?'行情涨跌':'上证指数';series.push(m); } if(state.overlay.amv){ const arr=amvOverlay(act); series.push({name:'AMV涨跌',color:'#b995f0',values:arr}); } const all=series.flatMap(s=>s.values); const b=niceBounds(all), g=chartGrid(ctx,w,h,b,all,pad.l,pad.r,pad.t,pad.b); if(act.mode==='intraday'){ ctx.save();ctx.setLineDash([1.5,3]);ctx.strokeStyle='rgba(160,180,200,.11)';ctx.lineWidth=1;const lx=Math.round(g.X(.5))+.5;ctx.beginPath();ctx.moveTo(lx,pad.t);ctx.lineTo(lx,h-pad.b);ctx.stroke();ctx.restore(); } ctx.save(); ctx.beginPath();ctx.rect(pad.l,pad.t-2,g.pw,g.ph+4);ctx.clip(); const pts=act.values.map((v,i)=>[g.X(i/(act.values.length-1)),g.Y(v)]); const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,'rgba(217,164,65,.23)');grad.addColorStop(.55,'rgba(217,164,65,.07)');grad.addColorStop(1,'rgba(217,164,65,0)'); ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.lineTo(pts[pts.length-1][0],h-pad.b);ctx.lineTo(pts[0][0],h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill(); for(const s of series){ const ps=s.values.map((v,i)=>[g.X(i/(s.values.length-1)),g.Y(v)]); drawPolyline(ctx,ps,s.color,s.main?1.6:1.05); if(s.main){ const lp=ps[ps.length-1]; ctx.beginPath();ctx.arc(lp[0],lp[1],2.4,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); } } ctx.restore(); ctx.fillStyle='#758593';ctx.textAlign='center';ctx.textBaseline='top';ctx.font='11px Inter,"Segoe UI",sans-serif'; for(const x of xLabels(g,act.n,act.mode,act.days)){ if(x.align==='left')ctx.textAlign='left';else if(x.align==='right')ctx.textAlign='right';else ctx.textAlign='center'; ctx.fillText(x.label,x.x,h-16); } if(state.hoverMain>=0&&state.hoverMain<act.n){ const i=state.hoverMain,x=g.X(i/(act.n-1)),raw='rgba(206,221,235,.5)';ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle=raw;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();for(const s of series){ if(!s.values[i] && s.values[i]!==0)continue; const y=g.Y(s.values[i]);ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); }ctx.restore(); const tip=$('#mainTip');tip.innerHTML='<b>'+xTimeLabel(i,act)+'</b>'+series.map(s=>`<div class="tr"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${pct(s.values[i])}</span></div>`).join('');tip.style.display='block'; const tw=tip.offsetWidth||150;tip.style.left=Math.max(4,Math.min(w-tw-4,x+12-(x>w*.68?tw+24:0)))+'px';tip.style.top=(pad.t+8)+'px'; }else $('#mainTip').style.display='none'; }
 function xTimeLabel(i,act){ if(act.mode==='intraday'){ const arr=['09:30','10:00','10:30','11:00','11:30/13:00','13:30','14:00','14:30','15:00']; return arr[Math.round(i/(act.n-1)*8)]; } if(act.mode==='multi'){ const d=Math.floor(i/(act.n/(act.days||3)));return ['T-'+(act.days-1),'昨日','今日'][d]||'今日'; } return String(Math.round(i/(act.n-1)*(act.n-1)))+'/'+(act.n-1)+'个交易日'; }
-function drawContrib(){ const cv=$('#contribCanvas'),p=prepCanvas(cv); if(!p||!state.model) return; const {ctx,w,h}=p, act=activeSeries(), n=act.n, items=contribItems(n); const pad={l:45,r:9,t:15,b:27}; const all=items.flatMap(s=>s.values); const b=niceBounds(all),g=chartGrid(ctx,w,h,b,all,pad.l,pad.r,pad.t,pad.b); ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t-2,g.pw,g.ph+4);ctx.clip(); for(const s of items){ const ps=s.values.map((v,i)=>[g.X(i/(n-1)),g.Y(v)]); drawPolyline(ctx,ps,s.color,1.25); const lp=ps[n-1];ctx.beginPath();ctx.arc(lp[0],lp[1],2.2,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); } ctx.restore(); ctx.font='11px Inter,"Segoe UI",sans-serif';ctx.fillStyle='#75899d';ctx.textBaseline='top'; for(const x of xLabels(g,n,act.mode,act.days)){ if(x.align==='left')ctx.textAlign='left';else if(x.align==='right')ctx.textAlign='right';else ctx.textAlign='center'; ctx.fillText(x.label,x.x,h-17); } const isAmv=state.sortBy==='amv',showVal=v=>isAmv?pct(v):permil(v); const leg=$('#contribLegend'); leg.innerHTML=items.map(s=>`<div class="cl-item"><i style="background:${s.color}"></i><em title="${esc(s.name)}">${esc(s.name)}</em><b style="color:${s.color}">${showVal(s.final)}</b></div>`).join(''); if(state.hoverContrib>=0&&state.hoverContrib<n){ const i=state.hoverContrib,x=g.X(i/(n-1));ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(206,221,235,.5)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.restore(); for(const s of items){const y=g.Y(s.values[i]);ctx.beginPath();ctx.arc(x,y,2.6,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill();} const tip=$('#contribTip');tip.innerHTML='<b>'+xTimeLabel(i,act)+(isAmv?' · AMV涨跌':' · 指数贡献')+'</b>'+items.slice().sort((a,b)=>Math.abs(b.values[i])-Math.abs(a.values[i])).slice(0,7).map(s=>`<div class="tr"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${showVal(s.values[i])}</span></div>`).join('');tip.style.display='block'; const tw=tip.offsetWidth||160;tip.style.left=Math.max(4,Math.min(w-tw-4,x+12-(x>w*.62?tw+24:0)))+'px';tip.style.top=(pad.t+8)+'px'; }else $('#contribTip').style.display='none'; }
+function drawContrib(){ const cv=$('#contribCanvas'),p=prepCanvas(cv); if(!p||!state.model) return; const {ctx,w,h}=p, act=activeSeries(), n=act.n, items=contribItems(n); const pad={l:48,r:10,t:16,b:28}; const all=items.flatMap(s=>s.values); const b=niceBounds(all),g=chartGrid(ctx,w,h,b,all,pad.l,pad.r,pad.t,pad.b); if(act.mode==='intraday'){ ctx.save();ctx.setLineDash([1.5,3]);ctx.strokeStyle='rgba(160,180,200,.11)';ctx.lineWidth=1;const lx=Math.round(g.X(.5))+.5;ctx.beginPath();ctx.moveTo(lx,pad.t);ctx.lineTo(lx,h-pad.b);ctx.stroke();ctx.restore(); } ctx.save();ctx.beginPath();ctx.rect(pad.l,pad.t-2,g.pw,g.ph+4);ctx.clip(); for(const s of items){ const ps=s.values.map((v,i)=>[g.X(i/(n-1)),g.Y(v)]); drawPolyline(ctx,ps,s.color,1.15); const lp=ps[n-1];ctx.beginPath();ctx.arc(lp[0],lp[1],1.9,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill(); } ctx.restore(); ctx.font='11px Inter,"Segoe UI",sans-serif';ctx.fillStyle='#758593';ctx.textBaseline='top'; for(const x of xLabels(g,n,act.mode,act.days)){ if(x.align==='left')ctx.textAlign='left';else if(x.align==='right')ctx.textAlign='right';else ctx.textAlign='center'; ctx.fillText(x.label,x.x,h-16); } const isAmv=state.sortBy==='amv',showVal=v=>isAmv?pct(v):permil(v); const leg=$('#contribLegend'); leg.innerHTML=items.map(s=>`<div class="cl-item"><em style="color:${s.color}" title="${esc(s.name)}">${esc(s.name)}</em><b>${showVal(s.final)}</b></div>`).join(''); if(state.hoverContrib>=0&&state.hoverContrib<n){ const i=state.hoverContrib,x=g.X(i/(n-1));ctx.save();ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(206,221,235,.4)';ctx.beginPath();ctx.moveTo(x,pad.t);ctx.lineTo(x,h-pad.b);ctx.stroke();ctx.restore(); for(const s of items){const y=g.Y(s.values[i]);ctx.beginPath();ctx.arc(x,y,2.4,0,Math.PI*2);ctx.fillStyle=s.color;ctx.fill();} const tip=$('#contribTip');tip.innerHTML='<b>'+xTimeLabel(i,act)+(isAmv?' · AMV涨跌':' · 指数贡献')+'</b>'+items.slice().sort((a,b)=>Math.abs(b.values[i])-Math.abs(a.values[i])).slice(0,7).map(s=>`<div class="tr"><span><i style="background:${s.color}"></i>${esc(s.name)}</span><span>${showVal(s.values[i])}</span></div>`).join('');tip.style.display='block'; const tw=tip.offsetWidth||160;tip.style.left=Math.max(4,Math.min(w-tw-4,x+12-(x>w*.62?tw+24:0)))+'px';tip.style.top=(pad.t+8)+'px'; }else $('#contribTip').style.display='none'; }
 
-function sparkSVG(final,seed,color){ const n=28, vals=dailyShape(n,clamp(final,-20,20),seed), mn=Math.min(...vals),mx=Math.max(...vals),span=mx-mn||1; const pts=vals.map((v,i)=>`${(i/(n-1)*68+1).toFixed(1)},${(22-(v-mn)/span*18).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 70 25" aria-hidden="true"><line x1="1" y1="12" x2="69" y2="12" stroke="#2b3a49" stroke-dasharray="2 3" stroke-width=".8"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
-function renderRows(){ if(!state.model) return; const secs=filteredSectors(), stocks=filteredStocks(); $('#sectorCount').textContent=secs.length; $('#stockCount').textContent=stocks.length; const maxSec=120; let shtml=''; for(let i=0;i<Math.min(maxSec,secs.length);i++){ const s=secs[i], sel=state.selection?.type==='sector'&&state.selection.id===s.id; shtml+=`<button type="button" class="srow" role="listitem" data-sector="${esc(s.id)}" aria-current="${sel}" title="${esc(s.name)}"> <span class="rk">${i+1}</span><span class="nm">${esc(s.name)}${s.n?'<small>'+s.n+'</small>':''}</span><span class="${tone(s.contribMil)}">${fmt(s.contribMil,2)}‰</span><span class="${tone(s.pct)}">${pct(s.pct)}</span><span class="${tone(s.amvPct)}">${pct(s.amvPct)}</span>${sparkSVG(s.amvPct,hash(s.id+'sp'),s.amvPct>=0?'#ef8b8b':'#63cdbd')}</button>`; } $('#sectorRows').innerHTML=shtml||'<div class="empty">没有匹配的板块</div>'; const maxStock=160; let thtml=''; for(let i=0;i<Math.min(maxStock,stocks.length);i++){ const r=stocks[i],sel=state.selection?.type==='stock'&&state.selection.id===r.code; thtml+=`<button type="button" class="srow" role="listitem" data-stock="${esc(r.code)}" aria-current="${sel}" title="${esc(r.name)} ${esc(r.code)}"><span class="rk">${i+1}</span><span class="nm">${esc(r.name)}<small>${esc(r.code)}</small></span><span class="${tone(r.contribMil)}">${fmt(r.contribMil,2)}‰</span><span class="${tone(r.pct)}">${pct(r.pct)}</span><span class="${tone(r.gap)}">${pct(r.gap)}</span>${sparkSVG(r.gap,hash(r.code+'sp'),r.gap>=0?'#ef8b8b':'#63cdbd')}</button>`; } $('#stockRows').innerHTML=thtml||'<div class="empty">没有匹配的个股</div>'; const more=secs.length>maxSec||stocks.length>maxStock; if(more) $('#stockCount').title='列表仅展示前列；导出 CSV 包含全部匹配项'; }
+function sparkSVG(f1,seed1,color1,f2,seed2,color2){ const n=28, a=dailyShape(n,clamp(f1,-20,20),seed1), b=dailyShape(n,clamp(f2,-20,20),seed2), all=a.concat(b), mn=Math.min(...all), mx=Math.max(...all), span=mx-mn||1; const pts=arr=>arr.map((v,i)=>`${(i/(n-1)*68+1).toFixed(1)},${(22.5-(v-mn)/span*19.5).toFixed(1)}`).join(' '); return `<svg class="spark" viewBox="0 0 70 25" aria-hidden="true"><line x1="1" y1="12.5" x2="69" y2="12.5" stroke="#28323c" stroke-dasharray="2 3" stroke-width=".8"/><polyline points="${pts(b)}" fill="none" stroke="${color2}" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts(a)}" fill="none" stroke="${color1}" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`; }
+function renderRows(){ if(!state.model) return; const secs=filteredSectors(), stocks=filteredStocks(); $('#sectorCount').textContent=secs.length; $('#stockCount').textContent=stocks.length; const maxSec=120; let shtml=''; for(let i=0;i<Math.min(maxSec,secs.length);i++){ const s=secs[i], sel=state.selection?.type==='sector'&&state.selection.id===s.id; shtml+=`<button type="button" class="srow" role="listitem" data-sector="${esc(s.id)}" aria-current="${sel}" title="${esc(s.name)}"> <span class="rk">${i+1}</span><span class="nm">${esc(s.name)}${s.n?'<small>'+s.n+'</small>':''}</span><span class="${tone(s.contribMil)}">${fmt(s.contribMil,2)}‰</span><span class="${tone(s.pct)}">${pct(s.pct)}</span><span class="${tone(s.amvPct)}">${pct(s.amvPct)}</span>${sparkSVG(s.amvPct,hash(s.id+'sp'),s.amvPct>=0?'#e5707c':'#3bb7a0',s.pct,hash(s.id+'sp2'),'#d2ad55')}</button>`; } $('#sectorRows').innerHTML=shtml||'<div class="empty">没有匹配的板块</div>'; const maxStock=160; let thtml=''; for(let i=0;i<Math.min(maxStock,stocks.length);i++){ const r=stocks[i],sel=state.selection?.type==='stock'&&state.selection.id===r.code; thtml+=`<button type="button" class="srow" role="listitem" data-stock="${esc(r.code)}" aria-current="${sel}" title="${esc(r.name)} ${esc(r.code)}"><span class="rk">${i+1}</span><span class="nm">${esc(r.name)}<small>${esc(r.code)}</small></span><span class="${tone(r.contribMil)}">${fmt(r.contribMil,2)}‰</span><span class="${tone(r.pct)}">${pct(r.pct)}</span><span class="${tone(r.gap)}">${pct(r.gap)}</span>${sparkSVG(r.gap,hash(r.code+'sp'),r.gap>=0?'#e5707c':'#3bb7a0',r.pct,hash(r.code+'sp2'),'#d2ad55')}</button>`; } $('#stockRows').innerHTML=thtml||'<div class="empty">没有匹配的个股</div>'; const more=secs.length>maxSec||stocks.length>maxStock; if(more) $('#stockCount').title='列表仅展示前列；导出 CSV 包含全部匹配项'; }
 
-function currentDetail(){ if(!state.model||!state.selection) return null; if(state.selection.type==='stock'){ const r=state.model.rows.find(x=>x.code===state.selection.id); if(!r) return null; return {kind:'stock',id:r.code,name:r.name,sub:`${r.code} · ${r.industry}`,pct:r.pct,pctLabel:'今日涨跌',chgLabel:'AMV涨跌',amv:r.gap,contrib:r.contribMil,contribLabel:'指数贡献',n:r.n,extra:`现价 ${r.price?.toFixed(2)??'--'} · 成交额 ${(r.amount/1e8).toFixed(2)}亿 · 换手 ${r.turnover?.toFixed(2)??'--'}% · 量比 ${r.volRatio??'--'}`,seed:hash(r.code+r.industry)}; } const s=allSectors().find(x=>x.id===state.selection.id); if(!s)return null; return {kind:'sector',id:s.id,name:s.name,sub:`${s.code||'自有分类'} · 成分 ${s.n}`,pct:s.pct,pctLabel:'区间涨跌',chgLabel:'AMV涨跌',amv:s.amvPct,contrib:s.contribMil,contribLabel:'指数贡献',n:s.n,extra:`${state.category==='industry'?'自有行业分类':state.category==='concept'?'概念板块':'风格板块'} · 等权口径`,seed:hash(s.id+(state.model.updated||''))}; }
-function renderDetail(){ const d=currentDetail(); if(!d){$('#detailBody').innerHTML='<div class="empty">请选择板块或个股查看详情</div>';return;} $('#detailBody').innerHTML=`<div class="dtitle"><div><h3>${esc(d.name)}</h3><small>${esc(d.sub)} · ${esc(d.extra)}</small></div><div class="dquote"><b class="${tone(d.pct)}">${pct(d.pct)}</b><small>${d.pctLabel}</small></div></div><div class="dstats"><div class="dstat"><span>${d.pctLabel}</span><b class="${tone(d.pct)}">${pct(d.pct)}</b></div><div class="dstat"><span>${d.chgLabel}</span><b class="${tone(d.amv)}">${pct(d.amv)}</b></div><div class="dstat"><span>${d.contribLabel}</span><b class="${tone(d.contrib)}">${fmt(d.contrib,2)}‰</b></div></div><div class="dchart-label"><span>价格</span><small>近 30 交易日 · 形态示意</small></div><canvas class="dchart" id="priceCanvas" aria-label="价格近30日示意曲线"></canvas><div class="dchart-label"><span>AMV 活跃度</span><small>近 30 交易日 · 形态示意</small></div><canvas class="dchart" id="amvCanvas" aria-label="AMV活跃度近30日示意曲线"></canvas>`; requestAnimationFrame(()=>{ drawDetailChart($('#priceCanvas'),dailyShape(32,d.kind==='stock'?clamp((d.pct-d.contrib),-20,20):d.pct,d.seed+5),d.pct>=0?'#e57a82':'#39c9b3',false); drawDetailChart($('#amvCanvas'),dailyShape(32,clamp(d.amv,-20,20),d.seed+11),d.amv>=0?'#e57a82':'#a88bea',true); }); }
-function drawDetailChart(cv,vals,color,area){ const p=prepCanvas(cv); if(!p)return; const {ctx,w,h}=p,pad={l:42,r:8,t:8,b:19},mn=Math.min(...vals),mx=Math.max(...vals),range=mx-mn||1; const X=i=>pad.l+i/(vals.length-1)*(w-pad.l-pad.r),Y=v=>pad.t+(mx-v)/range*(h-pad.t-pad.b); ctx.strokeStyle='rgba(113,137,162,.12)';ctx.lineWidth=1;for(let j=0;j<3;j++){const y=pad.t+j*(h-pad.t-pad.b)/2;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillStyle='#72869a';ctx.textAlign='right';ctx.textBaseline='middle';ctx.font='10px Inter,"Segoe UI",sans-serif';ctx.fillText((j===0?mx:j===2?mn:(mx+mn)/2).toFixed(Math.abs(mx)<10&&Math.abs(mn)<10?2:0),pad.l-6,y);} if(area){const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,hexA(color,.2));grad.addColorStop(1,hexA(color,0));ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.lineTo(X(vals.length-1),h-pad.b);ctx.lineTo(X(0),h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();} drawPolyline(ctx,vals.map((v,i)=>[X(i),Y(v)]),color,1.5); ctx.fillStyle='#6f8397';ctx.font='10px Inter,"Segoe UI",sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText('30日前',pad.l,h-14);ctx.textAlign='right';ctx.fillText('今日',w-pad.r,h-14); }
+function currentDetail(){ if(!state.model||!state.selection) return null; if(state.selection.type==='stock'){ const r=state.model.rows.find(x=>x.code===state.selection.id); if(!r) return null; return {kind:'stock',id:r.code,name:r.name,sub:`${r.code} · ${r.industry}`,pct:r.pct,pctLabel:'今日涨跌',chgLabel:'AMV涨跌',amv:r.gap,contrib:r.contribMil,contribLabel:'指数贡献',n:r.n,extra:`现价 ${r.price?.toFixed(2)??'--'} · 成交额 ${(r.amount/1e8).toFixed(2)}亿 · 换手 ${r.turnover?.toFixed(2)??'--'}% · 量比 ${r.volRatio??'--'}`,seed:hash(r.code+r.industry)}; } const s=allSectors().find(x=>x.id===state.selection.id); if(!s)return null; return {kind:'sector',id:s.id,name:s.name,sub:`${s.code||'自有分类'} · 成分 ${s.n}`,pct:s.pct,pctLabel:'区间涨跌',chgLabel:'AMV涨跌',amv:s.amvPct,contrib:s.contribMil,contribLabel:'指数贡献',n:s.n,seed:hash(s.id+(state.model.updated||''))}; }
+function renderDetail(){ const d=currentDetail(); if(!d){$('#detailBody').innerHTML='<div class="empty">请选择板块或个股查看详情</div>';return;} const list = d.kind==='stock' ? [...state.model.rows].sort((a,b)=>b.contribMil-a.contribMil) : [...allSectors()].sort((a,b)=>b.contribMil-a.contribMil); const rank=list.findIndex(x=>(x.id||x.code)===d.id)+1; const cls = d.kind==='stock' ? '全A个股' : state.category==='industry'?'申万二级':state.category==='concept'?'概念':'风格'; const extra = d.kind==='stock' ? ' · '+esc(d.extra) : ''; $('#detailBody').innerHTML=`<div class="dtitle"><div><h3>${esc(d.name)}</h3><span class="dsub">${esc(d.sub)}</span></div><div class="dquote"><b class="${tone(d.pct)}">${pct(d.pct)}</b><small>今日涨跌</small></div></div><div class="dsubrow">${cls}排名 ${rank||'--'} / ${list.length}${extra}</div><div class="dstats"><div class="dstat"><span>${d.pctLabel}</span><b class="${tone(d.pct)}">${pct(d.pct)}</b></div><div class="dstat"><span>${d.chgLabel}</span><b class="${tone(d.amv)}">${pct(d.amv)}</b></div><div class="dstat"><span>${d.contribLabel}</span><b class="${tone(d.contrib)}">${fmt(d.contrib,2)}‰</b></div></div><div class="dcharts"><div class="dchart-card"><div class="dchart-head"><span>价格</span><small>近30交易日</small></div><canvas class="dchart" id="priceCanvas" aria-label="价格近30日示意曲线"></canvas></div><div class="dchart-card"><div class="dchart-head"><span>AMV</span><small>近30交易日</small></div><canvas class="dchart" id="amvCanvas" aria-label="AMV活跃度近30日示意曲线"></canvas></div></div>`; requestAnimationFrame(()=>{ drawDetailChart($('#priceCanvas'),dailyShape(32,d.kind==='stock'?clamp(d.pct,-20,20):d.pct,d.seed+5),d.pct>=0?'#e5707c':'#3cb8a1',false); drawDetailChart($('#amvCanvas'),dailyShape(32,clamp(d.amv,-20,20),d.seed+11),d.amv>=0?'#e5707c':'#8f7fe0',true); }); }
+function drawDetailChart(cv,vals,color,area){ const p=prepCanvas(cv); if(!p)return; const {ctx,w,h}=p,pad={l:38,r:6,t:6,b:17},mn=Math.min(...vals),mx=Math.max(...vals),range=mx-mn||1; const X=i=>pad.l+i/(vals.length-1)*(w-pad.l-pad.r),Y=v=>pad.t+(mx-v)/range*(h-pad.t-pad.b); const dec=Math.abs(mx)<10&&Math.abs(mn)<10?2:0; ctx.strokeStyle='rgba(150,170,190,.07)';ctx.lineWidth=1;for(let j=0;j<=2;j++){const y=pad.t+j*(h-pad.t-pad.b)/2;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();} ctx.fillStyle='#758593';ctx.textAlign='right';ctx.textBaseline='middle';ctx.font='10px Inter,"Segoe UI",sans-serif';ctx.fillText(mx.toFixed(dec),pad.l-6,pad.t+2); ctx.fillText(mn.toFixed(dec),pad.l-6,h-pad.b-2); if(area){const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,hexA(color,.22));grad.addColorStop(1,hexA(color,0));ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.lineTo(X(vals.length-1),h-pad.b);ctx.lineTo(X(0),h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();} drawPolyline(ctx,vals.map((v,i)=>[X(i),Y(v)]),color,1.25); ctx.fillStyle='#758593';ctx.font='10px Inter,"Segoe UI",sans-serif';ctx.textBaseline='top';ctx.textAlign='left';ctx.fillText('30日前',pad.l,h-13);ctx.textAlign='right';ctx.fillText('今日',w-pad.r,h-13); }
 
-function renderHeader(){ const m=state.model; if(!m)return; $('#activeValue').textContent=pct(m.equalPct); $('#activeValue').className='bigval '+tone(m.equalPct); $('#activeNote').textContent=`全市场 ${m.rows.length} 只等权涨跌`; renderLegend(); $('#tradeDate').textContent=String(m.updated).slice(0,10); }
-function renderLegend(){ const act=activeSeries(); const items=[{id:'avg',name:'成交均线',color:'#9aa8b8',on:state.overlay.avg!==false},{id:'sh',name:state.overlay.market?'行情涨跌':'上证指数',color:'#aeb9c8',on:state.overlay.sh||state.overlay.market},{id:'amv',name:'AMV涨跌',color:'#b995f0',on:state.overlay.amv},{id:'gem',name:'创业板指',color:'#ba8ce0',on:state.overlay.gem},{id:'star',name:'科创50',color:'#6fb5c9',on:state.overlay.star}]; $('#mainLegend').innerHTML=`<span class="leg-btn" style="color:#d7b15f"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="#e8b85d" stroke-width="1.5"/></svg>活跃指数</span>`+items.map(x=>`<button type="button" class="leg-btn" data-leg="${x.id}" aria-pressed="${!!x.on}"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="${x.color}" stroke-width="1.5"/></svg>${x.name}</button>`).join('')+`<span class="muted" style="font-size:11px;margin-left:auto">${act.mode==='intraday'?'分时':'多日'} · ${act.mode==='intraday'?'曲线终点为真实派生值，路径为界面演示':state.range==='day'?'历史区间':'区间轨迹为界面演示'}</span>`; }
+function renderHeader(){ const m=state.model; if(!m)return; $('#activeValue').textContent=pct(m.equalPct); $('#activeValue').className='bigval '+tone(m.equalPct); const note=$('#activeNote'); if(note) note.textContent=''; renderLegend(); $('#tradeDate').textContent=String(m.updated).slice(0,10); }
+function renderLegend(){ const items=[{id:'avg',name:'成交均线',color:'#9aa7b4',on:state.overlay.avg!==false},{id:'sh',name:state.overlay.market?'行情涨跌':'上证指数',color:'#aeb9c8',on:state.overlay.sh||state.overlay.market},{id:'amv',name:'AMV涨跌',color:'#b995f0',on:state.overlay.amv},{id:'gem',name:'创业板指',color:'#ba8ce0',on:state.overlay.gem},{id:'star',name:'科创50',color:'#6fb5c9',on:state.overlay.star}]; $('#mainLegend').innerHTML=`<span class="leg-btn" style="color:#d9a441"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="#d9a441" stroke-width="1.6"/></svg>活跃指数</span>`+items.map(x=>`<button type="button" class="leg-btn" data-leg="${x.id}" aria-pressed="${!!x.on}"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="${x.color}" stroke-width="1.4"/></svg>${x.name}</button>`).join(''); }
 function redraw(){ if(!state.model)return; drawMain();drawContrib(); }
 function renderAll(){ if(!state.model)return; renderHeader();renderRows();renderDetail();redraw(); }
 
