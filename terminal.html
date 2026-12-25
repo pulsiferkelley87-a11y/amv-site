@@ -106,9 +106,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
     <button type="button" data-oc="market">市场看板</button>
     <button type="button" data-oc="cashflow">资金流</button>
     <button type="button" data-oc="macro">离散度</button>
-    <button type="button" data-oc="amv" class="ext" data-kind="external" title="OneChart 原站网页 · 新标签打开">活跃度</button>
-    <button type="button" data-oc="insights" class="ext" data-kind="external" title="OneChart 原站网页 · 新标签打开">板块洞察</button>
-    <button type="button" data-oc="research" class="ext" data-kind="external" title="OneChart 原站网页 · 新标签打开">研究</button>
+    <button type="button" data-oc="amv" title="AMV 市场活跃度研究 · 本站仿制页">活跃度</button>
+    <button type="button" data-oc="insights" title="板块洞察尚未仿制 · 暂不打开原站">板块洞察</button>
+    <button type="button" data-oc="research" title="研究模块尚未仿制 · 暂不打开原站">研究</button>
     <button type="button" data-oc="calc">仓位计算</button>
     <button type="button" data-oc="simu">概率模拟</button>
   </nav>
@@ -136,17 +136,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
   const $$ = s => [...document.querySelectorAll(s)];
 
   // 公开模块：原站公开网页，直接内嵌。
-  // 需登录的模块：原站真实网页，新标签打开并使用原站账号会话。
+  // 需登录的模块不直链原站：活跃度已改为本站仿制页；其余未仿制模块只显示占位说明。
   const OC = {
     market:{label:'市场看板',url:'https://onechartlab.com/',desc:'宽基 / 行业 / 概念同屏对比，分时 / 日K、MACD、成交对比、外盘与期指基差'},
     cashflow:{label:'资金流',url:'https://onechartlab.com/cashflow/',desc:'板块资金雷达：二级 / 三级行业与概念、主力净额、分钟额、净流入 / 流出榜'},
     macro:{label:'离散度',url:'https://onechartlab.com/macro/',desc:'One-SDR 行业离散指数、历史分位仪表盘、20 / 60 / 120 日窗口与行业贡献'},
-    amv:{label:'活跃度',url:'https://amv.onechartlab.com/',external:true,desc:'OneChart 活跃度 · 原站真实网页，登录后使用完整功能与互动',login:'B站 UID + 网站独立密码（由管理员发放）',scope:'活跃度 / 板块洞察',
-      note:'这是 OneChart 原站的活跃度网页，登录后可查看并使用原站全部互动功能。原站设置了防内嵌响应头，因此从新标签打开真实网页；登录一次后，浏览器会保留会话。'},
-    insights:{label:'板块洞察',url:'https://amv.onechartlab.com/insights/',external:true,desc:'OneChart 板块洞察 · 原站真实网页，登录后使用完整功能与互动',login:'B站 UID + 网站独立密码（由管理员发放）',scope:'活跃度 / 板块洞察',
-      note:'这是 OneChart 原站的板块洞察网页，与你平时登录查看的是同一套功能与数据。从新标签打开后使用你的账号登录即可，浏览器会保留会话。'},
-    research:{label:'研究',url:'https://into.onechartlab.com/',external:true,desc:'OneChart 研究 · 原站真实网页，登录后使用完整功能与互动',login:'OneChart 研究账号',scope:'研究',
-      note:'这是 OneChart 原站的研究网页，登录后可查看并使用原站全部互动功能。从新标签打开后使用你的账号登录即可，浏览器会保留会话。'},
+    amv:{label:'活跃度',url:'amv.html',local:true,desc:'One-AMV 市场活跃度研究 · 本站纯网页仿制页：自有行情快照、多周期曲线、行业贡献与板块/个股详情'},
+    insights:{label:'板块洞察',pending:true,desc:'板块洞察 · 尚未仿制，当前仅保留本站入口'},
+    research:{label:'研究',pending:true,desc:'研究 · 尚未仿制，当前仅保留本站入口'},
     calc:{label:'仓位计算',url:'https://calc.onechartlab.com/',desc:'One-Calc：开仓计算、出坑计算、回撤保护、凯利建议与历史记录'},
     simu:{label:'概率模拟',url:'https://simu.onechartlab.com/',desc:'凯利公式 + 蒙特卡洛：资金增长、回撤、单笔风险上限，可同步到仓位计算器'}
   };
@@ -182,9 +179,16 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
 
   function openOc(key,opts={}){
     const m=OC[key];if(!m)return;
+    if(m.local){location.href=m.url;return;}
     ocCurrent=key;markActive(key);clearTimeout(ocTimer);
     $('#ocTitle').textContent=m.label;$('#ocDesc').textContent=m.desc;
     if(opts.hash!==false)ocSetHash(key);
+    if(m.pending){
+      $('#ocMode').textContent='尚未仿制 · 仅本站占位';$('#ocMode').className='ocMode wall';
+      ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
+      ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>${m.label} · 尚未仿制</h2><p>这个模块还没有本站版本，页面不提供原站跳转。已上线的「活跃度」仿制页可在顶部导航直接打开。</p><div class="ocKv"><span>当前模块</span><span>${m.label}</span><span>开通状态</span><span>待仿制</span><span>可用模块</span><span>AMV 活跃度（本站仿制）</span><span>数据来源</span><span>本站自有行情快照</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">查看 AMV 活跃度</button><button class="ocBtn" type="button" data-oc-back>返回市场看板</button></div></div>`;
+      return;
+    }
     if(m.external){
       $('#ocMode').textContent='原站网页 · 登录后互动';$('#ocMode').className='ocMode wall';
       ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
@@ -209,6 +213,8 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
   ocGate.addEventListener('click',e=>{
     const open=e.target.closest('[data-auth-open]');
     if(open){launchExternal(open.dataset.authOpen);return;}
+    const local=e.target.closest('[data-go-local]');
+    if(local){location.href=OC[local.dataset.goLocal]?.url||'amv.html';return;}
     if(e.target.closest('[data-oc-back]'))openOc('market');
   });
   window.addEventListener('hashchange',()=>{
