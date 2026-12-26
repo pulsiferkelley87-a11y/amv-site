@@ -173,7 +173,7 @@ html{scroll-behavior:smooth}
     <button type="button" data-oc="cashflow">资金流</button>
     <button type="button" data-oc="macro">离散度</button>
     <button type="button" data-oc="amv" title="AMV 市场活跃度研究 · 本站仿制页">活跃度</button>
-    <button type="button" data-oc="insights" title="板块洞察尚未仿制 · 暂不打开原站">板块洞察</button>
+    <button type="button" data-oc="insights" title="板块洞察 · 小太阳研究台简洁版">板块洞察</button>
     <button type="button" data-oc="research" title="研究模块尚未仿制 · 暂不打开原站">研究</button>
     <button type="button" data-oc="calc">仓位计算</button>
     <button type="button" data-oc="simu">概率模拟</button>
@@ -202,13 +202,13 @@ html{scroll-behavior:smooth}
   const $$ = s => [...document.querySelectorAll(s)];
 
   // 公开模块：原站公开网页，直接内嵌。
-  // 需登录的模块不直链原站：活跃度已改为本站仿制页；其余未仿制模块只显示占位说明。
+  // 需登录的模块不直链原站：活跃度、板块洞察已改为本站页面；其余未仿制模块只显示占位说明。
   const OC = {
     market:{label:'市场看板',url:'https://onechartlab.com/',desc:'宽基 / 行业 / 概念同屏对比，分时 / 日K、MACD、成交对比、外盘与期指基差'},
     cashflow:{label:'资金流',url:'https://onechartlab.com/cashflow/',desc:'板块资金雷达：二级 / 三级行业与概念、主力净额、分钟额、净流入 / 流出榜'},
     macro:{label:'离散度',url:'https://onechartlab.com/macro/',desc:'One-SDR 行业离散指数、历史分位仪表盘、20 / 60 / 120 日窗口与行业贡献'},
     amv:{label:'活跃度',url:'amv.html?v=solar-20261227',local:true,desc:'One-AMV 市场活跃度研究 · 本站纯网页仿制页：自有行情快照、多周期曲线、行业贡献与板块/个股详情'},
-    insights:{label:'板块洞察',pending:true,desc:'板块洞察 · 尚未仿制，当前仅保留本站入口'},
+    insights:{label:'板块洞察',url:'insights.html?v=20261227',local:true,desc:'板块洞察 · 本站简洁版：行业与概念榜、真实K线、AMV趋势、成分股'},
     research:{label:'研究',pending:true,desc:'研究 · 尚未仿制，当前仅保留本站入口'},
     calc:{label:'仓位计算',url:'https://calc.onechartlab.com/',desc:'One-Calc：开仓计算、出坑计算、回撤保护、凯利建议与历史记录'},
     simu:{label:'概率模拟',url:'https://simu.onechartlab.com/',desc:'凯利公式 + 蒙特卡洛：资金增长、回撤、单笔风险上限，可同步到仓位计算器'}
@@ -252,7 +252,7 @@ html{scroll-behavior:smooth}
     if(m.pending){
       $('#ocMode').textContent='尚未仿制 · 仅本站占位';$('#ocMode').className='ocMode wall';
       ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
-      ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>${m.label} · 尚未仿制</h2><p>这个模块还没有本站版本，页面不提供原站跳转。已上线的「活跃度」仿制页可在顶部导航直接打开。</p><div class="ocKv"><span>当前模块</span><span>${m.label}</span><span>开通状态</span><span>待仿制</span><span>可用模块</span><span>AMV 活跃度（本站仿制）</span><span>数据来源</span><span>本站自有行情快照</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">查看 AMV 活跃度</button><button class="ocBtn" type="button" data-oc-back>返回市场看板</button></div></div>`;
+      ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>${m.label} · 尚未仿制</h2><p>这个模块还没有本站版本，页面不提供原站跳转。已上线的「活跃度」「板块洞察」可在顶部导航直接打开。</p><div class="ocKv"><span>当前模块</span><span>${m.label}</span><span>开通状态</span><span>待仿制</span><span>可用模块</span><span>AMV 活跃度、板块洞察（本站版）</span><span>数据来源</span><span>本站自有行情快照</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">查看 AMV 活跃度</button><button class="ocBtn" type="button" data-go-local="insights">查看板块洞察</button><button class="ocBtn" type="button" data-oc-back>返回市场看板</button></div></div>`;
       return;
     }
     if(m.external){
