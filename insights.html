@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>板块洞察 · 小太阳研究台</title>
+  <meta name="description" content="小太阳研究台 · 板块洞察：以真实收盘快照查看申万行业与概念板块的排名分位、AMV 趋势、板块行情和成分股表现。">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#15372f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23f5bb57'/%3E%3Ccircle cx='24' cy='24' r='7' fill='%2315372f'/%3E%3Cg stroke='%2315372f' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5'/%3E%3C/g%3E%3C/svg%3E">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('solar.insights.theme')==='dark'?'dark':'light'}catch(e){}</script>
+  <link rel="stylesheet" href="insights-assets/insights.css?v=20261227">
+  <script defer src="insights-assets/insights-data.js?v=20261227"></script>
+  <script defer src="insights-assets/insights.js?v=20261227"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳到主要内容</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#f5bb57"/><circle cx="24" cy="24" r="7" fill="#15372f"/><g stroke="#15372f" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">Solar Market Notes</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html" aria-current="page">板块洞察</a>
+      </nav>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="切换至夜间模式">
+        <svg class="theme-icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.4A8.4 8.4 0 0 1 9.6 3.8 8.6 8.6 0 1 0 20.2 14.4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <svg class="theme-icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="page-head" aria-labelledby="page-title">
+      <div>
+        <p class="kicker">小太阳研究台 · 板块洞察</p>
+        <h1 id="page-title">板块洞察</h1>
+        <p class="lede">从行业与概念的强弱，看清市场的结构。</p>
+      </div>
+      <div class="archive-date">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div><strong>2026-12-25 收盘</strong><span>只读历史快照 · 申万行业 / 概念</span></div>
+      </div>
+    </section>
+
+    <section class="summary-strip" aria-label="市场概览">
+      <div class="summary-item market-change-item"><span>全市场 AMV 日变动</span><strong id="market-change">—</strong><small>One-AMV · 当日活跃度变化</small></div>
+      <div class="summary-item"><span>跟踪中的板块</span><strong id="tracking-count">—</strong><small id="tracking-note">—</small></div>
+      <div class="summary-item"><span>最新观察日</span><strong class="date-value">2026-12-25</strong><small>收盘存档 · 非实时行情</small></div>
+      <div class="market-spark" id="market-spark" aria-label="全市场 AMV 近期走势"></div>
+    </section>
+
+    <div class="workspace" id="workspace">
+      <aside class="panel board-panel" aria-labelledby="boards-title">
+        <div class="panel-heading board-heading"><div><p class="eyebrow">WATCHLIST</p><h2 id="boards-title">板块榜单</h2></div><span class="count-pill" id="board-count">—</span></div>
+        <div class="segmented mode-switch" role="group" aria-label="板块类别">
+          <button type="button" data-mode="industry" aria-pressed="true">申万行业</button>
+          <button type="button" data-mode="concept" aria-pressed="false">概念板块</button>
+        </div>
+        <div class="filter-scroll"><div class="filter-tabs" role="group" aria-label="跟踪状态筛选">
+          <button type="button" data-filter="tracking" aria-pressed="true">跟踪中 <span data-count="tracking">—</span></button>
+          <button type="button" data-filter="unselected" aria-pressed="false">落选 <span data-count="unselected">—</span></button>
+          <button type="button" data-filter="exited" aria-pressed="false">已退出 <span data-count="exited">—</span></button>
+          <button type="button" data-filter="all" aria-pressed="false">全部 <span data-count="all">—</span></button>
+        </div></div>
+        <div class="board-list" id="board-list" role="group" aria-label="板块列表"></div>
+        <p class="panel-footnote" id="board-footnote">按领先度从高到低排列。排名分位为 0–100。</p>
+      </aside>
+
+      <div class="workspace-main">
+        <section class="panel focus-panel" aria-labelledby="board-name">
+          <header class="focus-head">
+            <div class="focus-identity">
+              <div class="focus-name-row"><h2 id="board-name">—</h2><span class="code-chip" id="board-code">—</span><span class="status-badge" id="board-status">—</span></div>
+              <p id="board-subtitle">—</p>
+            </div>
+            <p class="snapshot-tag"><span aria-hidden="true">●</span> 收盘快照</p>
+          </header>
+          <div class="kpi-row" aria-label="板块关键指标">
+            <div class="kpi"><span>区间涨幅</span><strong id="kpi-gain">—</strong><small>观察日涨跌 · %</small></div>
+            <div class="kpi"><span>AMV 贡献</span><strong id="kpi-contribution">—</strong><small>对全市场贡献 · ‰</small></div>
+            <div class="kpi"><span>AMV 涨跌</span><strong id="kpi-amv">—</strong><small>活跃总值变化 · %</small></div>
+            <div class="kpi"><span>连续在榜</span><strong id="kpi-streak">—</strong><small id="kpi-streak-note">交易日</small></div>
+          </div>
+          <div class="analysis-grid">
+            <article class="chart-card" aria-labelledby="chart-title">
+              <div class="chart-top">
+                <div><h3 id="chart-title">价格与活跃度</h3><p id="chart-sub">日 K · 前复权板块指数</p></div>
+                <div class="range-switch" role="group" aria-label="图表区间">
+                  <button type="button" data-range="30" aria-pressed="true">30日</button>
+                  <button type="button" data-range="60" aria-pressed="false">60日</button>
+                  <button type="button" data-range="120" aria-pressed="false">120日</button>
+                  <button type="button" data-range="250" aria-pressed="false">250日</button>
+                </div>
+              </div>
+              <div class="chart-legend" aria-label="图例">
+                <span><i class="ma-swatch ma5"></i>MA5</span><span><i class="ma-swatch ma10"></i>MA10</span><span><i class="ma-swatch ma20"></i>MA20</span><span class="legend-sep" aria-hidden="true"></span><span><i class="legend-bar up"></i><i class="legend-bar down"></i>涨 / 跌</span>
+              </div>
+              <div class="chart-stage" id="chart-stage">
+                <canvas id="main-chart" tabindex="0" role="img" aria-label="板块价格、成交量与活跃度走势图，可用左右方向键查看逐日数据"></canvas>
+                <div class="chart-tip" id="chart-tip" hidden></div>
+                <div class="chart-empty" id="chart-empty" hidden></div>
+              </div>
+              <p class="chart-note" id="chart-note">上：板块日 K 与均线 · 中：成交量 · 下：AMV 活跃总值及其均线。</p>
+            </article>
+            <aside class="trend-card" aria-labelledby="trend-title">
+              <div class="trend-heading"><h3 id="trend-title">AMV 趋势</h3><span>近120个交易日</span></div>
+              <div class="trend-readout"><strong id="trend-latest">—</strong><span id="trend-change">—</span></div>
+              <div class="trend-spark" id="trend-spark"></div>
+              <div class="spark-dates"><span id="trend-start">—</span><span id="trend-end">—</span></div>
+              <div class="trend-foot"><span><i class="dot-line amber"></i>AMV 总值</span><span><i class="dot-line teal"></i>10 日均线</span></div>
+              <hr>
+              <div class="factor-heading"><h3>排名分位</h3><span>观察截面 0–100</span></div>
+              <div class="factor-bars" id="factor-bars"></div>
+              <p class="fineprint">分位只描述该交易日的相对强弱，不代表未来表现。</p>
+            </aside>
+          </div>
+        </section>
+
+        <section class="panel members-panel" aria-labelledby="members-title">
+          <div class="members-head">
+            <div><p class="eyebrow">CONSTITUENTS</p><h2 id="members-title">成分股</h2><p id="members-sub">—</p></div>
+            <label class="member-search" for="member-search"><span class="visually-hidden">搜索成分股</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="member-search" type="search" placeholder="搜索名称或代码" autocomplete="off" spellcheck="false"></label>
+          </div>
+          <div class="table-scroll" id="member-table-scroll">
+            <table class="member-table" id="member-table">
+              <thead><tr>
+                <th scope="col" class="name-col" aria-sort="none"><button type="button" data-sort="name">名称 / 代码<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" aria-sort="descending"><button type="button" data-sort="gain">涨幅 %<span class="sort-mark" aria-hidden="true">↓</span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" data-sort="contribution">AMV贡献 ‰<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" data-sort="amv">AMV涨跌 %<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" data-sort="flow">主动资金 亿<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" aria-sort="none"><button type="button" data-sort="flowPower">资金强度 %<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+              </tr></thead>
+              <tbody id="member-rows"></tbody>
+            </table>
+          </div>
+          <p class="members-foot" id="members-foot">—</p>
+        </section>
+      </div>
+    </div>
+
+    <footer class="page-footer"><span>小太阳研究台 · 板块洞察</span><span>数据为 2026-12-25 收盘历史快照 · 仅供学习研究，不构成任何投资建议</span></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <noscript><p class="noscript">请启用 JavaScript 查看板块洞察快照。</p></noscript>
+</body>
+</html>
