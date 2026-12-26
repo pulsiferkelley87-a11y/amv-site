@@ -93,6 +93,15 @@ html[data-theme="light"] body {
   --row-rule: #f0e5d2;
 }
 
+/* Cloud sync state: a small masthead signal, never colour alone. */
+.sol-edition-cap span[data-sync-state] { display: inline-flex; align-items: center; gap: 0.38em; }
+.sol-edition-cap span[data-sync-state]::before {
+  content: ""; width: 0.4rem; height: 0.4rem; flex: none; border-radius: 50%;
+  background: var(--sol-sun); box-shadow: 0 0 0 0.16rem color-mix(in srgb, var(--sol-sun) 20%, transparent);
+}
+.sol-edition-cap span[data-sync-state="ok"]::before { background: var(--down); box-shadow: 0 0 0 0.16rem color-mix(in srgb, var(--down) 18%, transparent); }
+.sol-edition-cap span[data-sync-state="expired"]::before { background: var(--sol-accent); box-shadow: 0 0 0 0.16rem color-mix(in srgb, var(--sol-accent) 20%, transparent); }
+
 html[data-theme="dark"],
 html[data-theme="dark"] body {
   --sol-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
