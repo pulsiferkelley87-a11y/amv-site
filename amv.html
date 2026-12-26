@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="One-AMV 市场活跃度研究 · 活跃指数与指数贡献分析">
 <title>One-AMV · 市场活跃度研究</title>
 <style>
 :root{color-scheme:dark;--bg:#171d22;--panel:#1c242c;--panel2:#1a222a;--line:#29333d;--txt:#e9eff5;--muted:#8292a1;--gold:#d9a441;--teal:#3cb8a1;--red:#e5707c;--focus:#6fb4e8}
@@ -153,6 +154,72 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #39
 @media(max-width:960px){.charts{grid-template-columns:1fr;gap:18px}.lower{grid-template-columns:1fr}.lower .detail-panel{grid-column:auto;order:-1}.topnav{position:static;transform:none;margin-left:auto;gap:2px;overflow-x:auto;scrollbar-width:none}.topnav::-webkit-scrollbar{display:none}.topnav a{padding:6px 9px;font-size:13px}.topmeta{display:none}}
 @media(max-width:640px){main{padding:0 10px 22px}.topbar{padding:0 10px;gap:6px;height:46px}.brand{font-size:15px;gap:6px}.brand svg{width:18px;height:18px}.topnav a{font-size:11.5px;padding:5px 7px}.page-title{margin:12px 4px 10px}.page-title h1{font-size:21px}.page-title span{font-size:11.5px}.study{padding:10px 8px 6px}.controls{gap:4px;margin-bottom:8px}.seg button{font-size:12px;padding:0 7px;height:25px}.dates{margin:0 2px}.cutoff{display:none}.refresh-btn{margin-left:auto;padding:0 8px;font-size:11.5px;height:26px}.chart-head h2{font-size:16px}.mini-label{font-size:11px}.chart-wrap,.contrib-stage{height:282px}.contrib-stage{grid-template-columns:minmax(0,1fr) 108px}.contrib-legend{padding:10px 0 4px 4px;gap:5px}.cl-item{font-size:10px;gap:4px}.cl-item em{max-width:58px}.cl-item b{font-size:9.5px}.toggle{padding:0 7px;font-size:11px}.mode-btn{padding:0 7px;font-size:11px}.legend{gap:10px}.foot{flex-direction:column;gap:4px}.lower .panel{padding:12px 8px 6px}.list-head h2{font-size:16px}.thead,.srow{grid-template-columns:20px minmax(60px,1fr) 52px 50px 50px 58px;font-size:11.5px;gap:2px;padding-left:6px;padding-right:6px}.srow .nm{font-size:12px}.spark{width:56px;height:22px}.rows{max-height:300px}.dcharts{gap:8px}.dchart{height:100px}.dstats{gap:6px 14px}.search{max-width:none}.detail-head h2{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  #kline:not(.on),#bt:not(.on),#market:not(.on),#pick:not(.on),#strat:not(.on),#live:not(.on),#fund:not(.on),#hx:not(.on){
+    content-visibility:auto;contain-intrinsic-size:auto 900px;
+  }
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
 </style>
 </head>
 <body>
@@ -239,16 +306,16 @@ dialog button{margin-top:10px;height:30px;border-radius:6px;border:1px solid #39
     <article class="panel sector-panel">
       <div class="list-head"><h2>板块 · <span class="cnt" id="sectorCount">--</span></h2><div class="seg list-tabs" id="listCatSeg" aria-label="板块榜单分类"><button type="button" data-cat="industry" aria-pressed="true">申万二级</button><button type="button" data-cat="concept" aria-pressed="false">概念</button><button type="button" data-cat="style" aria-pressed="false">风格</button></div><button type="button" class="export" id="exportSector">导出板块</button></div>
       <div class="thead"><span>#</span><span>名称</span><span>指数贡献</span><span>区间涨跌</span><span>AMV涨跌</span><span>近30日AMV</span></div>
-      <div class="rows" id="sectorRows" role="list"></div>
+      <div class="rows" id="sectorRows" class="cv-defer" class="cv-defer" class="cv-defer" class="cv-defer" role="list"></div>
     </article>
     <article class="panel stock-panel">
       <div class="list-head"><h2>全A个股 · <span class="cnt" id="stockCount">--</span></h2><button type="button" class="export" id="exportStock">导出个股</button></div>
       <div class="thead"><span>#</span><span>名称</span><span>指数贡献</span><span>今日涨跌</span><span>AMV涨跌</span><span>近30日AMV</span></div>
-      <div class="rows" id="stockRows" role="list"></div>
+      <div class="rows" id="stockRows" class="cv-defer" class="cv-defer" class="cv-defer" class="cv-defer" role="list"></div>
     </article>
     <article class="panel detail-panel">
       <div class="detail-head"><h2>详情</h2><label class="search"><input id="searchBox" type="search" autocomplete="off" placeholder="名称 / 代码 / 行业" aria-label="搜索板块或个股"></label></div>
-      <div id="detailBody" class="detail"><div class="empty">正在读取快照…</div></div>
+      <div id="detailBody" class="cv-defer" class="cv-defer" class="cv-defer" class="cv-defer" class="detail"><div class="empty">正在读取快照…</div></div>
     </article>
   </section>
   <footer class="foot">
