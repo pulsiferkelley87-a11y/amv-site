@@ -50,10 +50,10 @@ initializeOneChartThemeMemory('onechart.amv.theme', 'dark');
   try { const saved = localStorage.getItem(storageKey); if (saved === 'dark' || saved === 'light') mode = saved; } catch {}
   document.documentElement.dataset.theme = mode;
   const dayInk = {
-    '#f27980':'#b53643', '#66c3a3':'#167454',
-    '#f0bf73':'#edc000', '#d4b477':'#edc000',
+    '#f27980':'#b53241', '#66c3a3':'#0d7664',
+    '#f0bf73':'#b45309', '#d4b477':'#a9651a',
     // Drawing roles follow Neutral A; financial and series identities stay separate.
-    '#ffffff':'#363636', '#96a3b0':'#636363', '#a1afbe':'#5b5b5b',
+    '#ffffff':'#6b5e4b', '#96a3b0':'#636363', '#a1afbe':'#5b5b5b',
     '#222d37':'#d6d6d6', '#536273':'#858585', '#617080':'#858585',
     '#475564':'#c7c7c7', '#718296':'#a3a3a3', '#91a5b7':'#858585',
     // Same identity hues, deepened only enough for small labels on the day plot.
