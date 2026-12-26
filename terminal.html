@@ -94,6 +94,72 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offs
   #ocFrame{top:-61px;height:calc(100% + 61px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.ocSpin{animation:none}}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  #kline:not(.on),#bt:not(.on),#market:not(.on),#pick:not(.on),#strat:not(.on),#live:not(.on),#fund:not(.on),#hx:not(.on){
+    content-visibility:auto;contain-intrinsic-size:auto 900px;
+  }
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
 </style>
 </head>
 <body>
