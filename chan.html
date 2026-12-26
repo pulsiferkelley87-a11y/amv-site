@@ -7,8 +7,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a0e15">
+<meta name="description" content="缠论 signals、实盘监测、K线结构与板块资金的一体化看板">
 <title>缠论 · 缠中说禅</title>
-<script src="echarts.min.js"></script>
 <style>
 :root{
   --bg:#0a0e15; --card:#121a26; --card2:#0f1622; --line:rgba(255,255,255,.08);
@@ -208,6 +208,19 @@ header.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.38)}
 .hxs{color:#64748b;font-size:11.5px}
 .hxsrc{margin-top:8px;font-size:11px;color:#64748b}
 @media(max-width:760px){.hxgrid{grid-template-columns:repeat(2,1fr)}}
+
+/* ===== Frontend performance & accessibility baseline ===== */
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid #818cf8;outline-offset:2px}
+/* Below-the-fold tab panels: defer layout/paint until visible */
+@supports(content-visibility:auto){
+  main > section:not(.on){content-visibility:auto;contain-intrinsic-size:auto 900px;}
+  .cv-defer{content-visibility:auto;contain-intrinsic-size:auto 420px;}
+}
 </style>
 </head>
 <body>
@@ -644,8 +657,8 @@ $$("nav .tab").forEach((b) =>
       if (!chart && CUR.res) drawSVG(CUR.bars, CUR.res);
       chart && chart.resize(); macdChart && macdChart.resize();
     }, 50);
-    if (b.dataset.t === "market") setTimeout(ensureMarket, 50);
-    if (b.dataset.t === "live") setTimeout(renderLive, 50);
+    if (b.dataset.t === "market") setTimeout(() => { ensureLive(); ensureMarket(); }, 50);
+    if (b.dataset.t === "live") setTimeout(() => { ensureLive().then(renderLive); }, 50);
   })
 );
 
@@ -663,7 +676,7 @@ async function loadScan() {
 
 async function loadLive() {
   fetch(COS + "/bull_bear.json?t=" + Date.now()).then((r) => r.json())
-    .then((j) => { BB = j; if (location.hash.indexOf("live") >= 0) renderLive(); }).catch(() => {});
+    .then((j) => { BB = j;  }).catch(() => {});
   fetch(COS + "/breadth_history.json?t=" + Date.now())
     .then((r) => r.json())
     .then((j) => { HIST = j; if (location.hash.indexOf("market") >= 0) renderMarket(); })
@@ -1349,206 +1362,6 @@ function keyLevels(bars) {
     ...byDist(lv.R).map((x, i) => ({ p: +x.price.toFixed(2), t: "压力" + (i + 1), k: "up", src: x.src })),
   ];
 }
-function draw(bars, r) {
-  if (!bars || !bars.length) return;
-  if (!document.querySelector("#chart")) return; // 已切到手写 SVG，旧 echarts 流程停用
-  if (document.querySelector("#kline").offsetParent === null) return; // 分区不可见时跳过（避免 0 尺寸初始化）
-  const dates = bars.map((b) => b.d);
-  const ohlc = bars.map((b) => [b.o, b.c, b.l, b.h]);
-  const idx = new Map(dates.map((d, i) => [d, i]));
-  const f = CUR.flags;
-
-  chart = chart || echarts.init($("#chart"));
-  macdChart = macdChart || echarts.init($("#macd"));
-  if (!chart.__chipHooked) {
-    chart.__chipHooked = true;
-    chart.on("rendered", drawChipOverlay);
-    chart.on("datazoom", drawChipOverlay);
-
-    // 主图 / 副图 缩放联动（旧页面是同一套视图，这里保持一致）
-    let syncing = false;
-    const syncZoom = (from, to) => {
-      if (syncing) return;
-      syncing = true;
-      try {
-        const dz = (from.getOption().dataZoom || [{}])[0] || {};
-        const n = CUR.bars.length || 1;
-        let s = dz.start ?? 0, e = dz.end ?? 100;
-        const span = ((e - s) / 100) * n;
-        if (span < 20) { e = Math.min(100, s + (20 / n) * 100); }
-        if (span > 500) { e = s + (500 / n) * 100; }
-        to.dispatchAction({ type: "dataZoom", start: s, end: e });
-      } catch (err) { /* ignore */ }
-      syncing = false;
-    };
-    chart.on("dataZoom", () => { syncZoom(chart, macdChart); drawChipOverlay(); });
-    macdChart.on("dataZoom", () => syncZoom(macdChart, chart));
-
-    // 双击复位到最近 250 根
-    chart.getZr().on("dblclick", () => {
-      const n = CUR.bars.length || 1;
-      const s = Math.max(0, 100 - (250 / n) * 100);
-      chart.dispatchAction({ type: "dataZoom", start: s, end: 100 });
-      macdChart.dispatchAction({ type: "dataZoom", start: s, end: 100 });
-    });
-    chart.getZr().on("click", (e) => {
-      // 空白处也能点：把像素反算成 K 线下标
-      let i = null;
-      try {
-        const pt = chart.convertFromPixel({ gridIndex: 0 }, [e.offsetX, e.offsetY]);
-        if (pt) i = Math.round(pt[0]);
-      } catch (err) { /* ignore */ }
-      if (i == null || isNaN(i)) return;
-      const b = CUR.bars[Math.max(0, Math.min(CUR.bars.length - 1, i))];
-      if (b) showMinute(b.d);
-    });
-  }
-
-  // 笔：连续折线（每笔终点即下一笔起点）
-  const strokePts = r.sl.map((s) => [s.d1, s.p1]);
-  const segPts = r.segs.map((s) => [s.d1, s.p1]);
-  const sigPts = r.sig.map((s) => ({ value: [s.d, s.p], name: s.type }));
-
-  const series = [
-    {
-      name: "K线", type: "candlestick", data: ohlc,
-      itemStyle: { color: "#ef4444", color0: "#22c55e", borderColor: "#ef4444", borderColor0: "#22c55e" },
-      markArea: (f.pivot || f.levels)
-        ? {
-            silent: true,
-            label: { show: false },
-            data: [
-              ...(f.pivot
-                ? r.pivots.slice(-8).map((pv) => [
-                    { xAxis: pv.d0, yAxis: +pv.zd.toFixed(2), itemStyle: { color: "rgba(99,102,241,.10)", borderColor: "rgba(99,102,241,.45)", borderWidth: 1 } },
-                    { xAxis: pv.d1, yAxis: +pv.zg.toFixed(2) },
-                  ])
-                : []),
-              ...(f.levels
-                ? keyLevels(bars).map((l) => [
-                    { yAxis: l.k === "up" ? l.p : +(l.p * 0.993).toFixed(2), itemStyle: { color: l.k === "up" ? "rgba(239,68,68,.12)" : "rgba(34,197,94,.12)" } },
-                    { yAxis: l.k === "up" ? +(l.p * 1.007).toFixed(2) : l.p },
-                  ])
-                : []),
-            ],
-          }
-        : undefined,
-      markLine: f.levels
-        ? {
-            silent: true, symbol: "none",
-            label: { show: false },
-            data: [
-              ...keyLevels(bars).map((l) => ({
-                name: `${l.t} ${l.p.toFixed(2)}`,
-                yAxis: +l.p.toFixed(2),
-                lineStyle: { color: l.k === "up" ? "#ef4444" : "#22c55e", type: "dashed", width: 1 },
-                label: { position: l.k === "up" ? "end" : "start" },
-              })),
-              (() => {
-                const hi = Math.max(...bars.slice(-120).map((b) => b.h));
-                return {
-                  name: `突破 ${hi.toFixed(2)}`,
-                  yAxis: +hi.toFixed(2),
-                  lineStyle: { color: "#38bdf8", type: "solid", width: 1 },
-                };
-              })(),
-            ],
-          }
-        : undefined,
-    },
-  ];
-
-  if (f.ma) {
-    ["5", "10", "20", "60"].forEach((n, i) => {
-      series.push({
-        name: "MA" + n, type: "line", data: ma(bars.map((b) => b.c), +n), smooth: true, showSymbol: false,
-        lineStyle: { width: 1, color: ["#f59e0b", "#60a5fa", "#a78bfa", "#34d399"][i], opacity: 0.85 }, z: 3,
-      });
-    });
-  }
-  if (f.stroke) {
-    series.push({
-      name: "笔", type: "line", data: dates.map((d) => { const k = strokePts.find((p) => p[0] === d); return k ? k[1] : null; }),
-      connectNulls: true, showSymbol: true, symbolSize: 4, z: 6,
-      lineStyle: { width: 1.4, color: "#f59e0b" }, itemStyle: { color: "#f59e0b" },
-    });
-  }
-  if (f.seg) {
-    series.push({
-      name: "线段", type: "line", data: dates.map((d) => { const k = segPts.find((p) => p[0] === d); return k ? k[1] : null; }),
-      connectNulls: true, showSymbol: false, z: 7,
-      lineStyle: { width: 2.4, color: "#a78bfa", type: "dashed" },
-    });
-  }
-  if (f.sig) {
-    series.push({
-      name: "买卖点", type: "scatter", data: sigPts, symbolSize: 9, z: 8,
-      itemStyle: { color: (p) => (p.data.name.includes("买") ? "#f87171" : "#34d399") },
-      label: {
-        show: true, formatter: (p) => p.data.name, position: "top", fontSize: 10,
-        color: "#e6ebf3", backgroundColor: "rgba(10,14,21,.8)", padding: [1, 3], borderRadius: 3,
-      },
-    });
-  }
-
-  chart.setOption(
-    {
-      animation: false,
-      backgroundColor: "transparent",
-      grid: { left: 52, right: f.levels ? 176 : (f.chips || f.flow ? 132 : 16), top: 20, bottom: 26 },
-      tooltip: {
-        trigger: "axis", axisPointer: { type: "cross", crossStyle: { color: "#3b475c" } },
-        backgroundColor: "rgba(15,22,34,.95)", borderColor: "#243044", textStyle: { color: "#e6ebf3", fontSize: 12 },
-        formatter: (ps) => {
-          const p = ps.find((x) => x.seriesName === "K线") || ps[0];
-          if (!p) return "";
-          const b = bars[p.dataIndex];
-          const dif = r.md.dif[p.dataIndex], dea = r.md.dea[p.dataIndex];
-          const st = r.sig.filter((s) => Math.abs((idx.get(s.d) ?? -99) - p.dataIndex) <= 2);
-          return `<b>${b.d}</b><br/>开 ${fmt(b.o)} 高 ${fmt(b.h)}<br/>低 ${fmt(b.l)} 收 ${fmt(b.c)}<br/>
-            DIF ${fmt(dif, 3)} DEA ${fmt(dea, 3)}<br/>
-            ${st.map((s) => `${s.type} @${fmt(s.p)}`).join("<br/>")}`;
-        },
-      },
-      xAxis: {
-        type: "category", data: dates, boundaryGap: true,
-        axisLine: { lineStyle: { color: "#2a3446" } },
-        axisLabel: { color: "#8b98ad", fontSize: 11 },
-        splitLine: { show: false },
-      },
-      yAxis: {
-        scale: true, axisLabel: { color: "#8b98ad", fontSize: 11 },
-        splitLine: { lineStyle: { color: "rgba(148,163,184,.10)" } },
-      },
-      dataZoom: [
-        { type: "inside", zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false,
-          start: Math.max(0, 100 - (250 / bars.length) * 100), end: 100 },
-      ],
-      series,
-    },
-    true
-  );
-
-  // MACD 副图
-  macdChart.setOption(
-    {
-      animation: false, backgroundColor: "transparent",
-      grid: { left: 52, right: 16, top: 8, bottom: 20 },
-      xAxis: { type: "category", data: dates, axisLabel: { show: false }, axisLine: { lineStyle: { color: "#2a3446" } } },
-      yAxis: { scale: true, axisLabel: { color: "#8b98ad", fontSize: 10 }, splitLine: { lineStyle: { color: "rgba(148,163,184,.08)" } } },
-      dataZoom: [{ type: "inside", zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false,
-          start: Math.max(0, 100 - (250 / bars.length) * 100), end: 100 }],
-      series: [
-        { name: "MACD", type: "bar", data: r.md.hist.map((v) => +v.toFixed(3)), itemStyle: { color: (p) => (p.value >= 0 ? "#ef4444" : "#22c55e") }, barMaxWidth: 4 },
-        { name: "DIF", type: "line", data: r.md.dif.map((v) => +v.toFixed(3)), showSymbol: false, lineStyle: { width: 1, color: "#f59e0b" } },
-        { name: "DEA", type: "line", data: r.md.dea.map((v) => +v.toFixed(3)), showSymbol: false, lineStyle: { width: 1, color: "#60a5fa" } },
-      ],
-      tooltip: { trigger: "axis" },
-    },
-    true
-  );
-}
-
 function buildSumNote(bars, r) {
   const el = document.querySelector("#sumNote");
   if (!el || !bars || !bars.length || !r) return;
@@ -2017,88 +1830,6 @@ function chipsFor(bars, i0, i1, M, flowMap) {
   return dens.map((w, j) => ({ p0: bound(j), p1: bound(j + 1), w: w / mx }));
 }
 
-function drawChipOverlay() {
-  const cv = document.querySelector("#chipCv");
-  const host = document.querySelector("#chart");
-  if (!cv || !host || !chart) return;
-  const on = CUR.flags.chips || CUR.flags.flow;
-  const dpr = window.devicePixelRatio || 1;
-  const w = host.clientWidth, h = host.clientHeight;
-  if (cv.width !== w * dpr || cv.height !== h * dpr) {
-    cv.width = w * dpr; cv.height = h * dpr;
-    cv.style.width = w + "px"; cv.style.height = h + "px";
-  }
-  const g = cv.getContext("2d");
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, w, h);
-  if (!on || !CUR.bars.length) return;
-
-  let rect;
-  try { rect = chart.getModel().getComponent("grid").coordinateSystem.getRect(); } catch (e) { return; }
-  if (!rect) return;
-  const dz = (chart.getOption().dataZoom || [{}])[0] || {};
-  const n = CUR.bars.length;
-  const i0 = Math.max(0, Math.floor(((dz.start ?? 0) / 100) * n));
-  const i1 = Math.min(n - 1, Math.ceil(((dz.end ?? 100) / 100) * n) - 1);
-  const flowMap = CUR.flags.flow && FLOW ? FLOW.days : null;
-  const bins = chipsFor(CUR.bars, i0, i1, 44, flowMap);
-  if (!bins) return;
-
-  const gx = rect.x + rect.width + 8;
-  const maxW = Math.max(36, Math.min(CUR.flags.levels ? 104 : 112, host.clientWidth - gx - (CUR.flags.levels ? 62 : 6)));
-  const peak = bins.reduce((a, b) => (b.w > a.w ? b : a), bins[0]);
-  bins.forEach((b) => {
-    const y0 = chart.convertToPixel({ yAxisIndex: 0 }, b.p0);
-    const y1 = chart.convertToPixel({ yAxisIndex: 0 }, b.p1);
-    if (y0 == null || y1 == null) return;
-    const top = Math.min(y0, y1), hh = Math.max(1, Math.abs(y1 - y0) - 0.6);
-    if (top < rect.y - 2 || top > rect.y + rect.height) return;
-    const bw = Math.max(0.6, b.w * maxW);
-    if (CUR.flags.flow) {
-      g.fillStyle = "rgba(139,92,246,.60)";                 // 主力带：紫（缺数据时自动直连东财）
-    } else {
-      g.fillStyle = b.w >= 0.66 ? "rgba(59,130,246,.80)"     // 核心区 ≥66% 峰
-                                : "rgba(148,163,184,.32)";   // 边缘
-    }
-    g.fillRect(gx, top, bw, hh);
-  });
-  // 关键位文字（画在最右侧留白，自动避让重叠）
-  if (CUR.flags.levels) {
-    const labels = [];
-    keyLevels(CUR.bars).forEach((l) => {
-      const yy = chart.convertToPixel({ yAxisIndex: 0 }, l.p);
-      if (yy == null || yy < rect.y + 8 || yy > rect.y + rect.height - 4) return;
-      labels.push({ y: yy, text: l.t + " " + l.p.toFixed(2), color: l.k === "up" ? "#fca5a5" : "#86efac" });
-    });
-    const hi = Math.max(...CUR.bars.slice(-120).map((b) => b.h));
-    const yh = chart.convertToPixel({ yAxisIndex: 0 }, hi);
-    if (yh != null && yh > rect.y && yh < rect.y + rect.height) {
-      labels.push({ y: yh - 4, text: "突破 " + hi.toFixed(2), color: "#7dd3fc" });
-    }
-    labels.sort((a, b) => a.y - b.y);
-    for (let i = 1; i < labels.length; i++) {
-      if (labels[i].y - labels[i - 1].y < 13) labels[i].y = labels[i - 1].y + 13;
-    }
-    g.font = "10px system-ui, sans-serif";
-    labels.forEach((l) => {
-      g.fillStyle = l.color;
-      g.fillText(l.text, host.clientWidth - 62, l.y + 3);
-    });
-  }
-
-  // POC：最密档中心
-  const py = chart.convertToPixel({ yAxisIndex: 0 }, (peak.p0 + peak.p1) / 2);
-  if (py != null && py > rect.y && py < rect.y + rect.height) {
-    g.strokeStyle = "rgba(147,197,253,.85)";
-    g.setLineDash([3, 3]);
-    g.beginPath(); g.moveTo(gx, py); g.lineTo(gx + maxW, py); g.stroke();
-    g.setLineDash([]);
-    g.fillStyle = "#93c5fd";
-    g.font = "10px system-ui, sans-serif";
-    g.fillText("POC " + ((peak.p0 + peak.p1) / 2).toFixed(2), gx + 2, rect.y + rect.height - 6);
-  }
-}
-
 function flowSecId(code) {
   if (/^[69]/.test(code)) return "1." + code;
   if (/^[48]/.test(code) || /^9/.test(code)) return "0." + code;
@@ -2400,8 +2131,17 @@ $("#favBtn").addEventListener("click", () => {
 renderFavs();
 $("#ver").textContent = "BUILD " + new Date().toISOString().slice(0, 10);
 loadScan();
-loadLive();
 loadTdx();
+let LIVE_PROMISE = null;
+function ensureLive() {
+  if (LIVE) return Promise.resolve(LIVE);
+  if (!LIVE_PROMISE) LIVE_PROMISE = loadLive();
+  return LIVE_PROMISE;
+}
+const LIVE_START = () => ensureLive();
+if ("requestIdleCallback" in window) requestIdleCallback(LIVE_START, { timeout: 1200 });
+else setTimeout(LIVE_START, 300);
+
 
 $$("#strat .bar button[data-s]").forEach((b) => b.addEventListener("click", () => {
   $$("#strat .bar button[data-s]").forEach((x) => x.classList.toggle("on", x === b));
