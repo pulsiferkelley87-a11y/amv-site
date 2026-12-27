@@ -95,10 +95,26 @@
 
   async function sessionValid(s, acc) {
     if (!s || !s.u || !s.x || s.x < Date.now()) return false;
-    const u = findUser(acc, s.u);
-    if (!u) return false;
-    const sig = (await sha256([u.u, s.x, u.hash].join("|"))).slice(0, 24);
-    return sig === s.g;
+    const matches = async (u) => {
+      if (!u) return false;
+      const sig = (await sha256([u.u, s.x, u.hash].join("|"))).slice(0, 24);
+      return sig === s.g;
+    };
+    const localUser = findUser(acc, s.u);
+    if (await matches(localUser)) return true;
+
+    // GitHub Pages / COS 的账号表可能晚于管理员刚写入仓库的版本。
+    // 本地查不到人或签名不符时，必须用仓库原文再验一次；否则新开通或刚改密的
+    // 账号会在“登录成功 → 门禁认为会话无效 → 回登录页”之间反复回跳。
+    try {
+      const raw = await loadRaw();
+      const freshUser = findUser(raw, s.u);
+      if (await matches(freshUser)) {
+        _cache = raw;
+        return true;
+      }
+    } catch (_) { /* 仓库原文暂不可达时维持未通过，业务代码会再次请求登录验证 */ }
+    return false;
   }
 
   /* ---------- 登录 / 登出 ---------- */
