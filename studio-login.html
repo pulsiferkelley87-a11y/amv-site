@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>账号登录 · 小太阳研究台</title>
+  <meta name="description" content="小太阳研究台账号登录。使用已开通的账号进入 AMV 市场活跃度与板块洞察。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080d13">
+  <style>
+    :root{color-scheme:dark;--bg:#080d13;--panel:rgba(15,24,34,.82);--panel-strong:#101a25;--line:rgba(148,171,190,.2);--line-gold:rgba(231,177,91,.34);--text:#edf2f6;--muted:#8fa0af;--faint:#667988;--gold:#efb95c;--gold-soft:#f7d8a0;--teal:#6bc8b1;--bad:#ff9d8d;--radius:18px;--sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;--serif:"Songti SC","STSong","Noto Serif SC",Georgia,serif;--num:Consolas,"SFMono-Regular",monospace}
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}
+    body{position:relative;isolation:isolate;overflow-x:hidden;font-family:var(--sans);-webkit-font-smoothing:antialiased;background:radial-gradient(70rem 42rem at 12% 8%,rgba(47,83,108,.24),transparent 60%),radial-gradient(54rem 38rem at 90% 92%,rgba(159,112,52,.15),transparent 62%),#080d13}
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.38;background-image:linear-gradient(rgba(143,168,187,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(143,168,187,.06) 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 90%)}
+    body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 0 49.8%,rgba(239,185,92,.055) 50%,transparent 50.2% 100%);background-size:100% 100%}
+    a{color:inherit}
+    button,input{font:inherit}
+    .skip{position:absolute;left:12px;top:-60px;z-index:20;padding:8px 12px;border-radius:8px;background:var(--gold);color:#20160a;font-weight:700;text-decoration:none}
+    .skip:focus{top:12px}
+    .shell{width:min(1140px,100%);margin:0 auto;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(350px,.78fr);align-items:center;gap:clamp(28px,5vw,76px);padding:clamp(28px,5vw,68px) clamp(20px,5vw,58px)}
+    .intro{min-width:0;padding:8px 0}
+    .brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;border-radius:8px}
+    .brand:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+    .brand-mark{width:34px;height:34px;flex:none;filter:drop-shadow(0 0 16px rgba(239,185,92,.22))}
+    .brand-copy{display:flex;flex-direction:column;gap:2px}
+    .brand-cn{color:#f1e7d3;font:700 15px/1.3 var(--sans);letter-spacing:.13em}
+    .brand-en{margin-top:5px;color:#8fa0a5;font:500 9px/1.4 var(--num);letter-spacing:.23em}
+    .kicker{margin:clamp(32px,6vh,62px) 0 17px;color:var(--gold);font:600 11px/1.5 var(--num);letter-spacing:.2em}
+    h1{max-width:610px;margin:0;color:#f2f5f7;font:700 clamp(31px,4.2vw,50px)/1.24 var(--serif);letter-spacing:.005em;text-wrap:balance}
+    h1 em{font-style:normal;color:#f1cc8b}
+    .lede{max-width:530px;margin:22px 0 0;color:#a6b5c2;font-size:14px;line-height:1.95;letter-spacing:.015em}
+    .features{margin:clamp(30px,5vh,46px) 0 0;padding:0;list-style:none;display:grid;gap:0;max-width:560px;border-top:1px solid rgba(139,165,184,.15)}
+    .features li{display:grid;grid-template-columns:36px 1fr;gap:8px;align-items:baseline;padding:15px 0;border-bottom:1px solid rgba(139,165,184,.13)}
+    .features .idx{color:#bc955e;font:600 10px/1.7 var(--num);letter-spacing:.08em}
+    .features strong{display:inline-block;min-width:5.2em;color:#e8edf2;font-weight:600;font-size:13px;letter-spacing:.02em}
+    .features span{color:#8193a2;font-size:12.5px;line-height:1.8}
+    .quote{margin:28px 0 0;color:#657886;font-size:11.5px;letter-spacing:.05em}
+    .card-wrap{min-width:0;width:100%;max-width:418px;justify-self:end}
+    .card{position:relative;overflow:hidden;background:linear-gradient(155deg,rgba(21,34,47,.94),rgba(12,20,29,.96));border:1px solid var(--line);border-radius:var(--radius);padding:32px 30px 26px;box-shadow:0 34px 80px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.045)}
+    .card::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,rgba(239,185,92,.72) 34%,rgba(239,185,92,.18) 72%,transparent)}
+    .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px}
+    .eyebrow{margin:0 0 7px;color:#9baabd;font:600 9px/1.4 var(--num);letter-spacing:.18em}
+    h2{margin:0;color:#f2f6f9;font:600 22px/1.4 var(--sans);letter-spacing:.035em}
+    .sub{margin:7px 0 0;color:#8093a4;font-size:12px;line-height:1.7}
+    .seal{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--line-gold);border-radius:10px;color:#e7bc76;background:rgba(239,185,92,.07)}
+    .seal svg{width:16px;height:16px}
+    .field{margin-bottom:15px}
+    .field label{display:block;margin:0 0 7px;color:#aebbc8;font-size:11.5px;font-weight:500;letter-spacing:.04em}
+    .control{position:relative}
+    .control input{display:block;width:100%;height:47px;border:1px solid rgba(138,160,179,.23);border-radius:10px;background:#0a131c;color:#e6edf3;padding:0 14px;font-size:14px;outline:0;transition:border-color .16s,box-shadow .16s,background .16s}
+    .control input::placeholder{color:#536774}
+    .control input:hover{border-color:rgba(138,160,179,.38)}
+    .control input:focus{border-color:#d8ad68;background:#09121b;box-shadow:0 0 0 3px rgba(239,185,92,.12)}
+    .control.has-action input{padding-right:56px}
+    #togglePass{position:absolute;right:7px;top:7px;height:33px;border:0;border-radius:7px;background:transparent;color:#93a6b5;padding:0 8px;font-size:11px;cursor:pointer}
+    #togglePass:hover{color:#eed09e;background:rgba(239,185,92,.08)}
+    #togglePass:focus-visible{outline:2px solid #e7b86c;outline-offset:1px}
+    .options{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:3px 0 19px;color:#8b9baa;font-size:11.5px}
+    .remember{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+    .remember input{width:14px;height:14px;accent-color:#d9a657;margin:0}
+    .small-note{color:#687c8a}
+    .submit{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:47px;border:0;border-radius:10px;background:linear-gradient(100deg,#e0ad5e,#f0c476 52%,#dba44d);color:#20170b;font-size:13.5px;font-weight:700;letter-spacing:.06em;cursor:pointer;box-shadow:0 10px 24px -14px rgba(240,192,110,.7);transition:filter .16s,transform .12s}
+    .submit:hover{filter:brightness(1.07)}
+    .submit:active{transform:translateY(1px)}
+    .submit:disabled{opacity:.7;cursor:default;transform:none}
+    .submit:focus-visible{outline:2px solid #ffe2ac;outline-offset:3px}
+    .spinner{width:14px;height:14px;border-radius:50%;border:2px solid rgba(32,23,11,.25);border-top-color:#20170b;animation:spin .7s linear infinite;display:none}
+    .submit.is-busy .spinner{display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .msg{min-height:21px;margin:12px 0 0;color:#9eafbd;font-size:11.5px;line-height:1.65;text-align:center}
+    .msg.is-error{color:var(--bad)}
+    .msg.is-info{color:#d5b783}
+    .fineprint{margin:15px 0 0;padding-top:14px;border-top:1px solid rgba(137,160,178,.12);color:#768996;font-size:11px;line-height:1.75;text-align:center}
+    .fineprint b{color:#b9c7d3;font-weight:500}
+    .ok{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:28px;text-align:center;background:rgba(10,18,27,.94);backdrop-filter:blur(8px)}
+    .ok[hidden]{display:none!important}
+    .ok-ring{width:54px;height:54px;margin:0 auto 18px;border-radius:50%;border:2px solid rgba(239,185,92,.18);border-top-color:#efbd6e;animation:spin .9s linear infinite}
+    .ok strong{display:block;color:#f2dfbc;font-size:16px;font-weight:600;letter-spacing:.04em}
+    .ok p{margin:8px 0 0;color:#8ea1b1;font-size:11.5px;line-height:1.7}
+    .ok code{color:#e4bf82;font:500 11px/1.5 var(--num);word-break:break-all}
+    .foot{margin:17px 0 0;text-align:center;color:#526775;font:500 9.5px/1.6 var(--num);letter-spacing:.16em}
+    @media(max-width:860px){.shell{grid-template-columns:1fr;align-items:start;gap:32px;padding-top:26px;padding-bottom:28px}.intro{padding-top:0}.kicker{margin-top:32px}.card-wrap{order:-1;justify-self:center;max-width:460px}h1{font-size:clamp(30px,8vw,43px)}.lede{max-width:590px}.features{max-width:590px}.quote{margin-top:21px}}
+    @media(max-width:480px){.shell{padding:22px 16px 24px;gap:24px}.brand-mark{width:30px;height:30px}.kicker{margin:27px 0 12px}h1{font-size:29px;line-height:1.32}.lede{margin-top:15px;font-size:13px}.features{margin-top:24px}.features li{padding:11px 0;grid-template-columns:28px 1fr}.features strong{display:block;margin-bottom:1px}.card{padding:25px 20px 21px;border-radius:15px}.quote{display:none}.options{font-size:11px}.small-note{max-width:8.8em;text-align:right}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+  </style>
+</head>
+<body>
+  <a class="skip" href="#loginForm">跳到账号登录</a>
+  <main class="shell">
+    <section class="intro" aria-labelledby="welcome-title">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-copy"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <p class="kicker">ACCOUNT ACCESS · 已开通成员入口</p>
+      <h1 id="welcome-title">同一账户，<br>进入你的<em>研究工作台</em>。</h1>
+      <p class="lede">市场活跃度与板块洞察，已接入缠论看盘使用的账号体系。用一个已经开通的账户，继续你的市场复盘。</p>
+      <ul class="features" aria-label="登录说明">
+        <li><span class="idx">01</span><div><strong>一个账户</strong><span>与缠论看盘共用账号及登录状态，无需重复开通。</span></div></li>
+        <li><span class="idx">02</span><div><strong>两页直达</strong><span>登录后回到你刚才打开的 AMV 或板块洞察，保留原浏览位置。</span></div></li>
+        <li><span class="idx">03</span><div><strong>管理员开通</strong><span>不开放自助注册；申请、停用或重置密码请联系管理员。</span></div></li>
+      </ul>
+      <p class="quote">“先看清水位，再看清流向。”</p>
+    </section>
+
+    <section class="card-wrap" aria-labelledby="login-title">
+      <div class="card" id="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">MEMBER SIGN IN</p>
+            <h2 id="login-title">账号登录</h2>
+            <p class="sub">请输入管理员为你开通的账号与密码</p>
+          </div>
+          <span class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="10" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 018 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg></span>
+        </div>
+        <form id="loginForm" method="post" novalidate>
+          <div class="field">
+            <label for="u">账号</label>
+            <div class="control"><input id="u" name="username" type="text" inputmode="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="请输入账号" maxlength="80" required></div>
+          </div>
+          <div class="field">
+            <label for="p">密码</label>
+            <div class="control has-action">
+              <input id="p" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" maxlength="200" required>
+              <button id="togglePass" type="button" aria-label="显示密码" aria-pressed="false">显示</button>
+            </div>
+          </div>
+          <div class="options">
+            <label class="remember"><input id="r" type="checkbox" checked>记住我（7 天）</label>
+            <span class="small-note">忘记密码请联系管理员</span>
+          </div>
+          <button class="submit" id="go" type="submit"><span class="spinner" aria-hidden="true"></span><span id="goLabel">登录并进入</span></button>
+          <p class="msg" id="msg" role="status" aria-live="polite" aria-atomic="true"></p>
+        </form>
+        <p class="fineprint"><b>与缠论看盘互通登录状态</b><br>未勾选“记住我”时，关闭此浏览器会话后需重新登录。</p>
+        <div class="ok" id="ok" role="status" aria-live="polite" hidden>
+          <div><div class="ok-ring" aria-hidden="true"></div><strong id="okTitle">验证通过</strong><p id="okText">正在返回研究工作台…</p></div>
+        </div>
+      </div>
+      <p class="foot">SOLAR STUDIO · AUTHENTICATED ACCESS</p>
+    </section>
+  </main>
+  <script src="auth.js?v=studio-auth-v1-20261227"></script>
+  <script>
+  (function () {
+    'use strict';
+    var form = document.getElementById('loginForm');
+    var card = document.getElementById('card');
+    var userInput = document.getElementById('u');
+    var passInput = document.getElementById('p');
+    var remember = document.getElementById('r');
+    var go = document.getElementById('go');
+    var goLabel = document.getElementById('goLabel');
+    var msg = document.getElementById('msg');
+    var okBox = document.getElementById('ok');
+    var okTitle = document.getElementById('okTitle');
+    var okText = document.getElementById('okText');
+    var toggle = document.getElementById('togglePass');
+    var params = new URLSearchParams(location.search);
+    var busy = false;
+    var target = readTarget(params.get('next'));
+
+    function readTarget(raw) {
+      var fallback = 'amv.html';
+      if (!raw) return fallback;
+      try {
+        var parsed = new URL(raw, location.href);
+        if (parsed.origin !== location.origin) return fallback;
+        var base = location.pathname.replace(/[^/]*$/, '');
+        var allowed = [base + 'amv.html', base + 'insights.html'];
+        if (allowed.indexOf(parsed.pathname) < 0) return fallback;
+        return parsed.pathname.slice(base.length) + parsed.search + parsed.hash;
+      } catch (_) { return fallback; }
+    }
+
+    function show(text, kind) {
+      msg.textContent = text || '';
+      msg.className = 'msg' + (kind ? ' is-' + kind : '');
+      msg.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    }
+
+    var reason = params.get('reason');
+    var reasons = {
+      signedout: '你已退出登录，请重新登录后继续。',
+      invalid: '登录状态校验未通过，请重新登录。',
+      expired: '登录状态已过期，请重新登录。',
+      unavailable: '暂时无法读取账号名单，请检查网络后重试。'
+    };
+    if (reasons[reason]) show(reasons[reason], 'info');
+
+    function setBusy(on) {
+      busy = on;
+      go.disabled = on;
+      go.classList.toggle('is-busy', on);
+      go.setAttribute('aria-busy', on ? 'true' : 'false');
+      goLabel.textContent = on ? '正在验证…' : '登录并进入';
+      userInput.readOnly = on;
+      passInput.readOnly = on;
+      remember.disabled = on;
+    }
+
+    toggle.addEventListener('click', function () {
+      var shown = passInput.type === 'text';
+      passInput.type = shown ? 'password' : 'text';
+      toggle.textContent = shown ? '显示' : '隐藏';
+      toggle.setAttribute('aria-pressed', shown ? 'false' : 'true');
+      toggle.setAttribute('aria-label', shown ? '显示密码' : '隐藏密码');
+      passInput.focus({ preventScroll: true });
+    });
+
+    try {
+      var last = localStorage.getItem('amv_last_user');
+      if (last) userInput.value = last;
+    } catch (_) {}
+
+    (async function checkExisting() {
+      if (!window.AUTH) return;
+      var session = AUTH.session();
+      if (!session || !session.u || !session.x || session.x <= Date.now()) return;
+      try {
+        var accounts = await AUTH.loadAccounts(true);
+        if (await AUTH.isValid(session, accounts)) {
+          card.setAttribute('aria-busy', 'true');
+          location.replace(target);
+        } else {
+          AUTH.clearSession();
+        }
+      } catch (_) {
+        show(reasons.unavailable, 'error');
+      }
+    })();
+
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (busy) return;
+      show('');
+      var name = userInput.value.trim();
+      var password = passInput.value;
+      if (!window.AUTH) { show('登录组件暂时不可用，请刷新页面后重试。', 'error'); return; }
+      if (!name || !password) {
+        show(!name && !password ? '请输入账号和密码。' : (!name ? '请输入账号。' : '请输入密码。'), 'error');
+        (!name ? userInput : passInput).focus();
+        return;
+      }
+      setBusy(true);
+      try {
+        var result = await Promise.race([
+          AUTH.login(name, password, remember.checked),
+          new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 15000); })
+        ]);
+        if (!result || !result.ok) {
+          setBusy(false);
+          show((result && result.msg ? result.msg : '账号或密码未通过验证。') + ' 如仍无法登录，请联系管理员。', 'error');
+          passInput.focus();
+          passInput.select();
+          return;
+        }
+        var actual = result.user && result.user.u ? result.user.u : name;
+        try { localStorage.setItem('amv_last_user', actual); } catch (_) {}
+        okTitle.textContent = '验证通过，' + actual;
+        okText.textContent = '正在返回' + (target.indexOf('insights.html') === 0 ? '板块洞察' : '市场活跃度') + '…';
+        okBox.hidden = false;
+        setTimeout(function () { location.replace(target); }, 720);
+      } catch (err) {
+        setBusy(false);
+        show(err && err.message === 'timeout' ? '登录验证超时，请检查网络后重试。' : '登录请求未完成，请稍后重试。', 'error');
+      }
+    });
+    // 供页面内自动化确认提交监听已注册，避免把浏览器早于脚本的点击误当正常登录。
+    form.dataset.authReady = '1';
+  })();
+  </script>
+</body>
+</html>
