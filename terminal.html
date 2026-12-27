@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="小太阳研究台行情终端：市场活跃度与板块洞察的自研互动界面入口；其余模块显示本站占位，不加载外部页面。">
+<meta name="description" content="小太阳研究台行情终端：市场活跃度与板块洞察自研互动入口；原站其余模块在新窗口直达，历史本站页面集中可达。">
 <title>行情终端 · 小太阳研究台</title>
 <style>
 :root{
@@ -180,7 +180,7 @@ html{scroll-behavior:smooth}
     <button type="button" data-oc="simu">概率模拟</button>
   </nav>
   <div class="topmeta">
-    <span class="dot">● 本站入口</span><span class="opt">自研互动界面</span><span class="opt">只读归档</span><span class="clock" id="clock">--:--:--</span>
+    <span class="dot">● 本站自研 + 原站直达</span><span class="opt">AMV / 板块洞察互动版</span><span class="opt">原站模块新窗口</span><span class="clock" id="clock">--:--:--</span>
     <a class="back" href="chan.html">缠论站 ↗</a>
   </div>
 </header>
@@ -188,7 +188,7 @@ html{scroll-behavior:smooth}
 <main id="ocStage" aria-label="小太阳研究台模块入口">
   <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span></div>
   <div class="ocFrameWrap">
-    <section class="ocGate" id="ocGate" aria-label="本站模块状态" hidden></section>
+    <section class="ocGate" id="ocGate" aria-label="模块入口与状态" hidden></section>
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -200,17 +200,21 @@ html{scroll-behavior:smooth}
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
 
-  // 小太阳研究台 · 本站入口。这里只列本站页面，不加载任何外部网页或第三方图表。
+  // 小太阳研究台 · 模块总入口。AMV 与板块洞察打开本站自研页面；
+  // 其余原站模块只在新窗口直达，不把第三方网页嵌入本站。
   const HUB = {
-    market: { label: '市场看板', pending: true, desc: '市场结构观察 · 本站独立版本尚未上线' },
-    cashflow: { label: '资金流', pending: true, desc: '资金流向观察 · 本站独立版本尚未上线' },
-    macro: { label: '离散度', pending: true, desc: '行业离散度研究 · 本站独立版本尚未上线' },
-    amv: { label: '市场活跃度', url: 'amv.html?v=studio-20261227', local: true, desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
-    insights: { label: '板块洞察', url: 'insights.html?v=studio-20261227', local: true, desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
-    research: { label: '研究', pending: true, desc: '研究 · 本站独立版本尚未上线' },
-    calc: { label: '仓位计算', pending: true, desc: '仓位计算 · 本站独立版本尚未上线' },
-    simu: { label: '概率模拟', pending: true, desc: '概率模拟 · 本站独立版本尚未上线' }
+    market: { label: '市场看板', external: true, url: 'https://onechartlab.com/', desc: 'OneChart 原站 · 市场全貌与结构' },
+    cashflow: { label: '资金流', external: true, url: 'https://onechartlab.com/cashflow/', desc: 'OneChart 原站 · 资金流向观察' },
+    macro: { label: '离散度', external: true, url: 'https://onechartlab.com/macro/', desc: 'OneChart 原站 · 行业离散度研究' },
+    amv: { label: '市场活跃度', url: 'amv.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
+    insights: { label: '板块洞察', url: 'insights.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
+    research: { label: '研究', external: true, url: 'https://into.onechartlab.com/', desc: 'OneChart 原站 · 研究模块' },
+    calc: { label: '仓位计算', external: true, url: 'https://calc.onechartlab.com/', desc: 'OneChart 原站 · 仓位计算' },
+    simu: { label: '概率模拟', external: true, url: 'https://simu.onechartlab.com/', desc: 'OneChart 原站 · 概率模拟' }
   };
+  const historyLinks = [
+    ['chan.html', '缠论站'], ['live.html', '实盘监测'], ['all.html', '全能看盘'], ['terminal.html', '行情终端']
+  ];
   const gate = $('#ocGate');
   let current = '';
   let toastTimer = 0;
@@ -244,22 +248,46 @@ html{scroll-behavior:smooth}
     } catch (_) {}
   }
 
+  function externalCard(m, key) {
+    return '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">↗</div><h2>' + m.label + ' · OneChart 原站</h2>' +
+      '<p>' + m.desc + '。已恢复原站独立入口：在新窗口打开，登录与原站账号体系一致，本站不读取或嵌入原站页面。</p>' +
+      '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>新窗口直达原站</span><span>本站自研</span><span>市场活跃度、板块洞察（互动版）</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
+      '<div class="ocGateBtns"><a class="ocBtn primary" data-open-external="' + key + '" href="' + m.url + '" target="_blank" rel="noopener noreferrer">打开' + m.label + ' ↗</a>' +
+      '<button class="ocBtn" type="button" data-go-local="amv">本站：市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">本站：板块洞察</button></div>' +
+      '<p class="ocHint">新窗口没有自动出现时，请点击上方“打开' + m.label + '”。原站页面是否可用取决于其服务与原登录状态。</p></div>';
+  }
+
+  function localCard(m, key) {
+    return '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>' + m.label + ' · 小太阳自研互动版</h2>' +
+      '<p>' + m.desc + '。这是本站持续维护的独立页面，使用自研代码绘制，不嵌入第三方页面。</p>' +
+      '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>本站 · 账号登录后使用</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
+      '<div class="ocGateBtns"><a class="ocBtn primary" data-open-local="' + key + '" href="' + m.url + '">打开' + m.label + ' →</a></div>' +
+      '<p class="ocHint">其他原站窗口可从顶部导航独立打开；本站页面与原站账号体系彼此独立。</p></div>';
+  }
+
+  function launchExternal(m) {
+    // A real link activation is more compatible with popup policy than window.open.
+    const a = document.createElement('a');
+    a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.hidden = true;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
   function openModule(key, opts = {}) {
     const m = HUB[key];
     if (!m) return;
-    if (m.local) {
-      location.href = m.url;
-      return;
-    }
     current = key;
     markActive(key);
     $('#ocTitle').textContent = m.label;
     $('#ocDesc').textContent = m.desc;
-    $('#ocMode').textContent = '本站占位 · 尚未上线';
-    $('#ocMode').className = 'ocMode wall';
+    $('#ocMode').textContent = m.local ? '小太阳自研 · 本站页面' : 'OneChart 原站 · 新窗口';
+    $('#ocMode').className = 'ocMode live';
     if (opts.hash !== false) setHash(key);
     gate.hidden = false;
-    gate.innerHTML = '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>' + m.label + ' · 尚未上线</h2><p>小太阳研究台暂未上线这个模块的独立版本。本页只保留入口说明，不加载外部网页、外链或第三方图表。</p><div class="ocKv"><span>当前模块</span><span>' + m.label + '</span><span>开通状态</span><span>本站待上线</span><span>已上线</span><span>市场活跃度、板块洞察（自研互动版）</span><span>数据口径</span><span>2026-12-25 收盘归档</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">打开市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">打开板块洞察</button></div></div>';
+    gate.innerHTML = m.local ? localCard(m, key) : externalCard(m, key);
+    if (!m.local && opts.launch !== false) {
+      launchExternal(m);
+      toast('已在新窗口打开 ' + m.label + '（OneChart 原站）');
+    }
   }
 
   $$('.topbar [data-oc]').forEach(b => b.addEventListener('click', () => openModule(b.dataset.oc)));
@@ -272,12 +300,15 @@ html{scroll-behavior:smooth}
   });
   window.addEventListener('hashchange', () => {
     const key = (location.hash || '').replace(/^#/, '');
-    if (HUB[key] && key !== current) openModule(key, { hash: false });
+    if (HUB[key] && key !== current) openModule(key, { hash: false, launch: false });
   });
-  window.__solarHub = Object.freeze({ modules: Object.keys(HUB), current: () => current });
+  window.__solarHub = Object.freeze({
+    modules: Object.keys(HUB), current: () => current,
+    entry: key => HUB[key] && HUB[key].url ? Object.assign({}, HUB[key]) : null
+  });
 
   const initial = (location.hash || '').replace(/^#/, '');
-  if (HUB[initial]) openModule(initial, { hash: false });
+  if (HUB[initial]) openModule(initial, { hash: false, launch: false });
   else openModule('insights', { hash: false });
 })();
 </script>
