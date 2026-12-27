@@ -17,8 +17,30 @@
   const num = (v, d, suffix) => typeof v === 'number' && Number.isFinite(v) ? (v > 0 ? '+' : '') + v.toFixed(d == null ? 2 : d) + (suffix || '') : '—';
   const header = document.querySelector('.header-inner');
   const tools = document.createElement('div'); tools.className = 'pro-head-tools';
-  tools.innerHTML = '<button type="button" id="pro-open-search" title="在已归档的成分股中搜索并反查所属板块">个股反查</button><button type="button" id="pro-open-watch">我的关注 <b>0</b></button>';
+  tools.innerHTML = '<div class="pro-global-search" id="pro-global-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="pro-global-input" type="search" role="combobox" aria-label="搜索板块或成分股" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="pro-global-results" placeholder="搜索板块 / 成分股 / 代码" autocomplete="off" spellcheck="false"><kbd>/</kbd><div id="pro-global-results" class="pro-global-results" role="listbox" aria-label="板块与成分股搜索结果" hidden></div></div><button type="button" id="pro-open-search" title="在已归档的成分股中搜索并反查所属板块">个股反查</button><button type="button" id="pro-open-watch">我的关注 <b>0</b></button>';
   header.insertBefore(tools, $('theme-toggle'));
+  const boardHeading = document.querySelector('.board-heading');
+  const factorControl = document.createElement('div'); factorControl.className = 'pro-factor-control';
+  factorControl.innerHTML = '<label for="pro-factor-key">排名分位</label><select id="pro-factor-key" aria-label="选择板块排名字段"><option value="pricePower">领先度</option><option value="flow">资金量</option><option value="flowPower">资金比</option><option value="breadth">相对广度</option><option value="size">权重强弱</option></select><button type="button" id="pro-factor-dir" aria-label="当前从高到低，点击切换为从低到高" title="切换升序 / 降序">↓</button>';
+  boardHeading.insertBefore(factorControl, $('board-count'));
+  const factorSelect = $('pro-factor-key'), factorDir = $('pro-factor-dir');
+  function syncFactorControl() {
+    factorSelect.value = S.factor || 'pricePower';
+    const up = S.factorDir > 0;
+    factorDir.textContent = up ? '↑' : '↓';
+    factorDir.setAttribute('aria-label', '当前从' + (up ? '低到高' : '高到低') + '，点击切换为从' + (up ? '高到低' : '低到高'));
+  }
+  function redrawBoardOrder() {
+    const current = document.querySelector('.filter-tabs [data-filter="' + S.filter + '"]');
+    if (current) current.click();
+    syncFactorControl();
+  }
+  factorSelect.addEventListener('change', () => {
+    S.factor = factorSelect.value; S.factorDir = -1; redrawBoardOrder();
+    toast('榜单已按' + factorSelect.options[factorSelect.selectedIndex].text + '降序排列');
+  });
+  factorDir.addEventListener('click', () => { S.factorDir = S.factorDir > 0 ? -1 : 1; redrawBoardOrder(); });
+  syncFactorControl();
   const memberHead = document.querySelector('.members-head');
   const exportBtn = document.createElement('button'); exportBtn.type = 'button'; exportBtn.id = 'pro-export-open'; exportBtn.className = 'pro-action-btn'; exportBtn.textContent = '导出名单';
   const watchBtn = document.createElement('button'); watchBtn.type = 'button'; watchBtn.id = 'pro-watch-board'; watchBtn.className = 'pro-action-btn'; watchBtn.textContent = '关注本板块';
@@ -85,6 +107,100 @@
     });
   });
   const stockList = Array.from(stockMap.values());
+  // 常驻全站搜索：直接定位行业 / 概念板块，或打开已归档个股的板块归属与截面。
+  const globalInput = $('pro-global-input'), globalResults = $('pro-global-results'), globalWrap = $('pro-global-search');
+  const boardListAll = [];
+  Object.keys(DATA.modes).forEach((mode) => {
+    const m = DATA.modes[mode] || {};
+    (m.boards || []).forEach((b) => boardListAll.push({
+      type: 'board', mode, key: b.key, name: b.name || b.key, code: b.code || '',
+      kind: m.label || (mode === 'industry' ? '申万行业' : '概念板块'), factors: b.factors || {}
+    }));
+  });
+  function searchRank(raw, name, code) {
+    const q = String(raw || '').toLowerCase().replace(/\s+/g, '');
+    if (!q) return -1;
+    const n = String(name || '').toLowerCase(), c = String(code || '').toLowerCase();
+    if (n === q || c === q) return 0;
+    if (n.startsWith(q) || c.startsWith(q)) return 1;
+    return n.includes(q) || c.includes(q) ? 2 : -1;
+  }
+  let globalMatches = [], globalActive = -1;
+  function closeGlobal() {
+    globalResults.hidden = true; globalInput.setAttribute('aria-expanded', 'false');
+    globalInput.removeAttribute('aria-activedescendant'); globalActive = -1;
+  }
+  function renderGlobal() {
+    const raw = globalInput.value.trim(), q = raw.toLowerCase().replace(/\s+/g, '');
+    globalWrap.classList.toggle('has-value', !!raw);
+    let boards = [], stocks = [];
+    if (!q) {
+      boards = boardListAll.filter((b) => b.mode === S.mode).sort((a, b) => (b.factors.pricePower || 0) - (a.factors.pricePower || 0)).slice(0, 6);
+    } else {
+      boards = boardListAll.map((b) => ({ ...b, rank: searchRank(q, b.name, b.code) })).filter((b) => b.rank >= 0)
+        .sort((a, b) => a.rank - b.rank || (b.factors.pricePower || 0) - (a.factors.pricePower || 0)).slice(0, 8);
+      stocks = stockList.map((s) => ({ ...s, rank: searchRank(q, s.name, s.code) })).filter((s) => s.rank >= 0)
+        .sort((a, b) => a.rank - b.rank || b.hits.length - a.hits.length || a.code.localeCompare(b.code)).slice(0, 8);
+    }
+    globalMatches = boards.map((b) => ({ type: 'board', mode: b.mode, key: b.key, name: b.name, code: b.code })).concat(stocks.map((s) => ({ type: 'stock', code: s.code, name: s.name, hits: s.hits.length })));
+    globalActive = -1;
+    let html = '';
+    if (boards.length) {
+      html += '<div class="pro-search-label">' + (q ? '板块' : '快捷定位 · 当前分类领先板块') + '</div>';
+      boards.forEach((b) => {
+        const i = globalMatches.findIndex((r) => r.type === 'board' && r.mode === b.mode && r.key === b.key);
+        html += '<button type="button" class="pro-global-option" role="option" id="pro-global-opt-' + i + '" aria-selected="false" data-pro-global-option="' + i + '" data-pro-mode="' + esc(b.mode) + '" data-pro-key="' + esc(b.key) + '"><span class="pro-result-kind">' + (b.mode === 'industry' ? '行业' : '概念') + '</span><strong>' + esc(b.name) + '</strong><small>' + esc(b.code) + (q ? ' · 分位 ' + (typeof b.factors.pricePower === 'number' && Number.isFinite(b.factors.pricePower) ? b.factors.pricePower.toFixed(1) : '—') : '') + '</small></button>';
+      });
+    }
+    if (stocks.length) {
+      html += '<div class="pro-search-label">成分股 · 点击反查所属板块</div>';
+      stocks.forEach((s) => {
+        const i = globalMatches.findIndex((r) => r.type === 'stock' && r.code === s.code);
+        html += '<button type="button" class="pro-global-option" role="option" id="pro-global-opt-' + i + '" aria-selected="false" data-pro-global-option="' + i + '" data-pro-stock-open="' + esc(s.code) + '"><span class="pro-result-kind">个股</span><strong>' + esc(s.name) + '</strong><small>' + esc(s.code) + ' · ' + s.hits.length + ' 个板块记录</small></button>';
+      });
+    }
+    if (!globalMatches.length) html = '<div class="pro-global-empty">没有匹配的板块或已归档成分股。可尝试完整名称、名称片段或代码，例如「银行」「801111」「北方稀土」。</div>';
+    else if (!q) html += '<div class="pro-search-label">输入板块名、成分股名称或代码开始搜索</div>';
+    globalResults.innerHTML = html; globalResults.hidden = false; globalInput.setAttribute('aria-expanded', 'true');
+  }
+  function moveGlobal(delta) {
+    if (globalResults.hidden) renderGlobal();
+    if (!globalMatches.length) return;
+    globalActive = (globalActive + delta + globalMatches.length) % globalMatches.length;
+    globalResults.querySelectorAll('.pro-global-option').forEach((el, i) => {
+      const on = i === globalActive; el.classList.toggle('is-active', on); el.setAttribute('aria-selected', String(on));
+      if (on) { globalInput.setAttribute('aria-activedescendant', el.id); el.scrollIntoView({ block: 'nearest' }); }
+    });
+  }
+  function chooseGlobal(index) {
+    const r = globalMatches[index]; if (!r) return;
+    closeGlobal();
+    if (r.type === 'stock') { openStock(r.code); return; }
+    globalInput.value = r.name;
+    const modeButton = document.querySelector('.mode-switch [data-mode="' + r.mode + '"]');
+    if (modeButton && S.mode !== r.mode) modeButton.click();
+    const all = document.querySelector('.filter-tabs [data-filter="all"]'); if (all) all.click();
+    const row = Array.from(document.querySelectorAll('#board-list [data-board-key]')).find((el) => el.dataset.boardKey === r.key);
+    if (row) { row.click(); toast('已定位板块 · ' + r.name); }
+  }
+  globalInput.addEventListener('input', renderGlobal);
+  globalInput.addEventListener('focus', renderGlobal);
+  globalInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveGlobal(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveGlobal(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); chooseGlobal(globalActive >= 0 ? globalActive : 0); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeGlobal(); globalInput.blur(); }
+  });
+  globalResults.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pro-global-option]'); if (b) chooseGlobal(Number(b.dataset.proGlobalOption));
+  });
+  document.addEventListener('pointerdown', (e) => { if (!globalWrap.contains(e.target) && !globalResults.hidden) closeGlobal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || !modal.hidden) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    e.preventDefault(); globalInput.focus(); globalInput.select();
+  });
   function openSearch(query) {
     open('个股反查', '<p class="pro-hint">输入名称、六位代码或市场代码，查看它出现在哪些已归档板块，以及各板块中的表现。</p><div class="pro-search-box"><input id="pro-stock-input" type="search" placeholder="例如：北方稀土 / 000831 / 600111" autocomplete="off" aria-label="搜索个股"><span id="pro-stock-total">已索引 ' + stockList.length + ' 只成分股</span></div><div id="pro-stock-results" class="pro-results"></div>');
     const input = $('pro-stock-input'); input.value = query || '';
@@ -165,5 +281,5 @@
     };
   }
   exportBtn.addEventListener('click', openExport);
-  window.__SOLAR_INSIGHTS_WORKBENCH__ = { watch, stockIndex: stockList, exportOpen: openExport, openStock, openSearch, toggleBoard, toggleStock };
+  window.__SOLAR_INSIGHTS_WORKBENCH__ = { watch, stockIndex: stockList, exportOpen: openExport, openStock, openSearch, toggleBoard, toggleStock, globalSearch: { input: globalInput, results: globalResults, render: renderGlobal, choose: chooseGlobal, close: closeGlobal, matches: () => globalMatches.slice() }, factorSelect, factorDir };
 })();
