@@ -1,5 +1,5 @@
 /* 小太阳研究台 · 板块洞察
- * Dependency-free renderer for the recorded OneChart board snapshots.
+ * Dependency-free renderer for the recorded market board snapshots.
  * Prices, volumes and AMV lines are displayed as captured; nothing is simulated.
  */
 (function () {
