@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="行情终端 · OneChart 工作台：市场看板、资金流、离散度、活跃度、板块洞察、研究、仓位计算与概率模拟。">
-<title>行情终端 · OneChart 工作台</title>
+<meta name="description" content="小太阳研究台行情终端：市场活跃度与板块洞察的自研互动界面入口；其余模块显示本站占位，不加载外部页面。">
+<title>行情终端 · 小太阳研究台</title>
 <style>
 :root{
   color-scheme:dark;
@@ -168,32 +168,30 @@ html{scroll-behavior:smooth}
     <span class="mark" aria-hidden="true"><i></i></span>
     <span class="brandtxt"><b>行情终端</b><span>升级 · 分析工作台</span></span>
   </a>
-  <nav class="primary" aria-label="OneChart 功能导航">
+  <nav class="primary" aria-label="小太阳研究台功能导航">
     <button type="button" data-oc="market">市场看板</button>
     <button type="button" data-oc="cashflow">资金流</button>
     <button type="button" data-oc="macro">离散度</button>
-    <button type="button" data-oc="amv" title="AMV 市场活跃度研究 · 本站仿制页">活跃度</button>
-    <button type="button" data-oc="insights" title="板块洞察 · 小太阳研究台简洁版">板块洞察</button>
-    <button type="button" data-oc="research" title="研究模块尚未仿制 · 暂不打开原站">研究</button>
+    <button type="button" data-oc="amv" title="市场活跃度 · 自研深色互动版">活跃度</button>
+    <button type="button" data-oc="insights" title="板块洞察 · 自研深色互动版">板块洞察</button>
+    <button type="button" data-oc="research" title="研究 · 本站待上线">研究</button>
     <button type="button" data-oc="calc">仓位计算</button>
     <button type="button" data-oc="simu">概率模拟</button>
   </nav>
   <div class="topmeta">
-    <span class="dot">● 原站直连</span><span class="opt">版本 b/7eecf</span><span class="opt">过滤 4</span><span class="clock" id="clock">--:--:--</span>
+    <span class="dot">● 本站入口</span><span class="opt">自研互动界面</span><span class="opt">只读归档</span><span class="clock" id="clock">--:--:--</span>
     <a class="back" href="chan.html">缠论站 ↗</a>
   </div>
 </header>
 
-<main id="ocStage" aria-label="OneChart 模块工作区">
+<main id="ocStage" aria-label="小太阳研究台模块入口">
   <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span></div>
   <div class="ocFrameWrap">
-    <iframe id="ocFrame" title="OneChart 模块" hidden allow="fullscreen; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-    <div class="ocLoading" id="ocLoading" role="status" aria-live="polite" hidden><span class="ocSpin" aria-hidden="true"></span><span id="ocLoadingText">正在载入…</span></div>
-    <section class="ocGate" id="ocGate" aria-label="原站网页登录入口" hidden></section>
+    <section class="ocGate" id="ocGate" aria-label="本站模块状态" hidden></section>
   </div>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
-<noscript><p style="padding:20px">需要启用 JavaScript 才能打开 OneChart 模块。</p></noscript>
+<noscript><p style="padding:20px">需要启用 JavaScript 才能打开小太阳研究台模块。</p></noscript>
 
 <script>
 (() => {
@@ -201,99 +199,85 @@ html{scroll-behavior:smooth}
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
 
-  // 公开模块：原站公开网页，直接内嵌。
-  // 需登录的模块不直链原站：活跃度、板块洞察已改为本站页面；其余未仿制模块只显示占位说明。
-  const OC = {
-    market:{label:'市场看板',url:'https://onechartlab.com/',desc:'宽基 / 行业 / 概念同屏对比，分时 / 日K、MACD、成交对比、外盘与期指基差'},
-    cashflow:{label:'资金流',url:'https://onechartlab.com/cashflow/',desc:'板块资金雷达：二级 / 三级行业与概念、主力净额、分钟额、净流入 / 流出榜'},
-    macro:{label:'离散度',url:'https://onechartlab.com/macro/',desc:'One-SDR 行业离散指数、历史分位仪表盘、20 / 60 / 120 日窗口与行业贡献'},
-    amv:{label:'活跃度',url:'amv.html?v=studio-20261227',local:true,desc:'One-AMV 市场活跃度研究 · 原版交互界面 · 自有云端数据通道：多周期走势、行业贡献、板块与个股详情、自选与名单导出'},
-    insights:{label:'板块洞察',url:'insights.html?v=studio-20261227',local:true,desc:'原版交互工作台 · 行业与概念榜、K线与指标、画线、个股反查、自选与名单导出'},
-    research:{label:'研究',pending:true,desc:'研究 · 尚未仿制，当前仅保留本站入口'},
-    calc:{label:'仓位计算',url:'https://calc.onechartlab.com/',desc:'One-Calc：开仓计算、出坑计算、回撤保护、凯利建议与历史记录'},
-    simu:{label:'概率模拟',url:'https://simu.onechartlab.com/',desc:'凯利公式 + 蒙特卡洛：资金增长、回撤、单笔风险上限，可同步到仓位计算器'}
+  // 小太阳研究台 · 本站入口。这里只列本站页面，不加载任何外部网页或第三方图表。
+  const HUB = {
+    market: { label: '市场看板', pending: true, desc: '市场结构观察 · 本站独立版本尚未上线' },
+    cashflow: { label: '资金流', pending: true, desc: '资金流向观察 · 本站独立版本尚未上线' },
+    macro: { label: '离散度', pending: true, desc: '行业离散度研究 · 本站独立版本尚未上线' },
+    amv: { label: '市场活跃度', url: 'amv.html?v=studio-20261227', local: true, desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
+    insights: { label: '板块洞察', url: 'insights.html?v=studio-20261227', local: true, desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
+    research: { label: '研究', pending: true, desc: '研究 · 本站独立版本尚未上线' },
+    calc: { label: '仓位计算', pending: true, desc: '仓位计算 · 本站独立版本尚未上线' },
+    simu: { label: '概率模拟', pending: true, desc: '概率模拟 · 本站独立版本尚未上线' }
   };
+  const gate = $('#ocGate');
+  let current = '';
+  let toastTimer = 0;
 
-  const ocFrame=$('#ocFrame'), ocLoading=$('#ocLoading'), ocGate=$('#ocGate');
-  let ocCurrent='market', ocLoadedKey='', ocTimer=0, toastTimer=0;
+  function tickClock() {
+    const d = new Date();
+    $('#clock').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':');
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
 
-  function tickClock(){
-    const d=new Date();
-    $('#clock').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
-  }
-  tickClock();setInterval(tickClock,1000);
-
-  function toast(msg,ms=3400){
-    const el=$('#toast');el.textContent=msg;el.classList.add('show');
-    clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
-  }
-  function markActive(key){
-    $$('.topbar [data-oc]').forEach(b=>{if(b.dataset.oc===key)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
-  }
-  function ocSetHash(key){
-    try{const base=location.pathname+location.search;history.replaceState(null,'',key==='market'?base:base+'#'+key);}catch(e){}
+  function toast(msg, ms = 3400) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
-  // 需登录的原站模块：优先新标签打开官方真实网页；若浏览器拦截弹窗，则展示可点击的本地入口卡片。
-  function launchExternal(key){
-    const m=OC[key];if(!m||!m.external)return;
-    let w=null;
-    try{w=window.open(m.url,'_blank');}catch(e){}
-    if(w){try{w.opener=null;}catch(e){}toast(`${m.label}已在新标签打开，请使用你的原站账号登录`);return;}
-    openOc(key);
+  function markActive(key) {
+    $$('.topbar [data-oc]').forEach(b => {
+      if (b.dataset.oc === key) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
   }
 
-  function openOc(key,opts={}){
-    const m=OC[key];if(!m)return;
-    if(m.local){location.href=m.url;return;}
-    ocCurrent=key;markActive(key);clearTimeout(ocTimer);
-    $('#ocTitle').textContent=m.label;$('#ocDesc').textContent=m.desc;
-    if(opts.hash!==false)ocSetHash(key);
-    if(m.pending){
-      $('#ocMode').textContent='尚未仿制 · 仅本站占位';$('#ocMode').className='ocMode wall';
-      ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
-      ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>${m.label} · 尚未仿制</h2><p>这个模块还没有本站版本，页面不提供原站跳转。已上线的「活跃度」「板块洞察」可在顶部导航直接打开。</p><div class="ocKv"><span>当前模块</span><span>${m.label}</span><span>开通状态</span><span>待仿制</span><span>可用模块</span><span>AMV 活跃度、板块洞察（本站版）</span><span>数据来源</span><span>本站自有行情快照</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">查看 AMV 活跃度</button><button class="ocBtn" type="button" data-go-local="insights">查看板块洞察</button><button class="ocBtn" type="button" data-oc-back>返回市场看板</button></div></div>`;
+  function setHash(key) {
+    try {
+      const base = location.pathname + location.search;
+      history.replaceState(null, '', base + (key === 'insights' ? '' : '#' + key));
+    } catch (_) {}
+  }
+
+  function openModule(key, opts = {}) {
+    const m = HUB[key];
+    if (!m) return;
+    if (m.local) {
+      location.href = m.url;
       return;
     }
-    if(m.external){
-      $('#ocMode').textContent='原站网页 · 登录后互动';$('#ocMode').className='ocMode wall';
-      ocFrame.hidden=true;ocLoading.hidden=true;ocGate.hidden=false;
-      ocGate.innerHTML=`<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>${m.label} · OneChart 原站网页</h2><p>${m.note}</p><div class="ocKv"><span>对应模块</span><span>${m.label}</span><span>登录方式</span><span>${m.login}</span><span>可见范围</span><span>${m.scope}</span><span>打开方式</span><span>原站真实网页 · 新标签打开 · 登录一次保留会话</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-auth-open="${key}">打开 OneChart ${m.label} ↗</button><button class="ocBtn" type="button" data-oc-back>返回市场看板</button></div></div>`;
-      return;
-    }
-    $('#ocMode').textContent='官方公开页 · 内嵌';$('#ocMode').className='ocMode live';
-    ocFrame.title='OneChart '+m.label+'（官方网页）';
-    ocGate.hidden=true;ocGate.innerHTML='';ocFrame.hidden=false;
-    if(ocLoadedKey!==key){
-      ocLoadedKey=key;ocLoading.hidden=false;$('#ocLoadingText').textContent=`正在载入 OneChart · ${m.label} …`;ocFrame.src=m.url;
-      ocTimer=setTimeout(()=>{if(ocCurrent===key&&!ocLoading.hidden)$('#ocLoadingText').textContent='加载较慢…页面数据还在路上，请稍候';},14000);
-    }else{ocLoading.hidden=true;}
+    current = key;
+    markActive(key);
+    $('#ocTitle').textContent = m.label;
+    $('#ocDesc').textContent = m.desc;
+    $('#ocMode').textContent = '本站占位 · 尚未上线';
+    $('#ocMode').className = 'ocMode wall';
+    if (opts.hash !== false) setHash(key);
+    gate.hidden = false;
+    gate.innerHTML = '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◌</div><h2>' + m.label + ' · 尚未上线</h2><p>小太阳研究台暂未上线这个模块的独立版本。本页只保留入口说明，不加载外部网页、外链或第三方图表。</p><div class="ocKv"><span>当前模块</span><span>' + m.label + '</span><span>开通状态</span><span>本站待上线</span><span>已上线</span><span>市场活跃度、板块洞察（自研互动版）</span><span>数据口径</span><span>2026-12-25 收盘归档</span></div><div class="ocGateBtns"><button class="ocBtn primary" type="button" data-go-local="amv">打开市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">打开板块洞察</button></div></div>';
   }
 
-  ocFrame.addEventListener('load',()=>{
-    if(ocCurrent&&OC[ocCurrent]&&!OC[ocCurrent].external&&!ocLoading.hidden){clearTimeout(ocTimer);ocLoading.hidden=true;}
+  $$('.topbar [data-oc]').forEach(b => b.addEventListener('click', () => openModule(b.dataset.oc)));
+  gate.addEventListener('click', e => {
+    const local = e.target.closest('[data-go-local]');
+    if (local) {
+      const m = HUB[local.dataset.goLocal];
+      if (m && m.local) location.href = m.url;
+    }
   });
-  $$('.topbar [data-oc]').forEach(b=>b.addEventListener('click',()=>{
-    const m=OC[b.dataset.oc];if(m&&m.external)launchExternal(b.dataset.oc);else openOc(b.dataset.oc);
-  }));
-  ocGate.addEventListener('click',e=>{
-    const open=e.target.closest('[data-auth-open]');
-    if(open){launchExternal(open.dataset.authOpen);return;}
-    const local=e.target.closest('[data-go-local]');
-    if(local){location.href=OC[local.dataset.goLocal]?.url||'amv.html';return;}
-    if(e.target.closest('[data-oc-back]'))openOc('market');
+  window.addEventListener('hashchange', () => {
+    const key = (location.hash || '').replace(/^#/, '');
+    if (HUB[key] && key !== current) openModule(key, { hash: false });
   });
-  window.addEventListener('hashchange',()=>{
-    const k=(location.hash||'').replace(/^#/,'');
-    if(OC[k]&&k!==ocCurrent)openOc(k,{hash:false});
-  });
-  window.__onechart={modules:OC,open:openOc,launch:launchExternal,current:()=>ocCurrent,loaded:()=>ocLoadedKey};
+  window.__solarHub = Object.freeze({ modules: Object.keys(HUB), current: () => current });
 
-  // 初始页：公开模块可直接深链；旧的 #amv/#insights/#research 直达原站真实网页。
-  const init=(location.hash||'').replace(/^#/,'');
-  if(OC[init]&&OC[init].external){location.replace(OC[init].url);}
-  else if(OC[init])openOc(init,{hash:false});
-  else openOc('market',{hash:false});
+  const initial = (location.hash || '').replace(/^#/, '');
+  if (HUB[initial]) openModule(initial, { hash: false });
+  else openModule('insights', { hash: false });
 })();
 </script>
 </body>
