@@ -174,7 +174,8 @@ html{scroll-behavior:smooth}
     <button type="button" data-oc="cashflow">资金流</button>
     <button type="button" data-oc="macro">离散度</button>
     <button type="button" data-oc="amv" title="市场活跃度 · 自研深色互动版">活跃度</button>
-    <button type="button" data-oc="insights" title="板块洞察 · 自研深色互动版">板块洞察</button>
+ <button type="button" data-oc="insights" title="板块洞察 · 自研深色互动版">板块洞察</button>
+ <button type="button" data-oc="selfcalc" title="独立行情自算引擎 · 不读取原站响应">自算引擎</button>
     <button type="button" data-oc="research" title="研究 · 本站待上线">研究</button>
     <button type="button" data-oc="calc">仓位计算</button>
     <button type="button" data-oc="simu">概率模拟</button>
@@ -208,6 +209,7 @@ html{scroll-behavior:smooth}
     macro: { label: '离散度', external: true, url: 'https://onechartlab.com/macro/', desc: 'OneChart 原站 · 行业离散度研究' },
     amv: { label: '市场活跃度', url: 'amv.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
     insights: { label: '板块洞察', url: 'insights.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
+    selfcalc: { label: '自算引擎', url: 'selfcalc.html?v=studio-selfcalc-v1-20261227', local: true, desc: '独立原始行情上的本站公式试算 · 已验证分项、历史温度与个股扫描，不读取原站响应' },
     research: { label: '研究', external: true, url: 'https://into.onechartlab.com/', desc: 'OneChart 原站 · 研究模块' },
     calc: { label: '仓位计算', external: true, url: 'https://calc.onechartlab.com/', desc: 'OneChart 原站 · 仓位计算' },
     simu: { label: '概率模拟', external: true, url: 'https://simu.onechartlab.com/', desc: 'OneChart 原站 · 概率模拟' }
@@ -253,7 +255,7 @@ html{scroll-behavior:smooth}
       '<p>' + m.desc + '。已恢复原站独立入口：在新窗口打开，登录与原站账号体系一致，本站不读取或嵌入原站页面。</p>' +
       '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>新窗口直达原站</span><span>本站自研</span><span>市场活跃度、板块洞察（互动版）</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
       '<div class="ocGateBtns"><a class="ocBtn primary" data-open-external="' + key + '" href="' + m.url + '" target="_blank" rel="noopener noreferrer">打开' + m.label + ' ↗</a>' +
-      '<button class="ocBtn" type="button" data-go-local="amv">本站：市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">本站：板块洞察</button></div>' +
+      '<button class="ocBtn" type="button" data-go-local="amv">本站：市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">本站：板块洞察</button><button class="ocBtn" type="button" data-go-local="selfcalc">本站：自算引擎</button></div>' +
       '<p class="ocHint">新窗口没有自动出现时，请点击上方“打开' + m.label + '”。原站页面是否可用取决于其服务与原登录状态。</p></div>';
   }
 
