@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>自算引擎 · 小太阳研究台</title>
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/selfcalc.css?v=studio-selfcalc-v1-20261227">
+</head>
+<body>
+  <a class="skip-link" href="#engine-main">跳到主要内容</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html" aria-current="page">自算引擎</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="independent-pill"><i aria-hidden="true"></i>独立行情直算</span>
+    </div>
+  </header>
+
+  <main class="shell" id="engine-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SOLAR · SELF-CALC ENGINE <span>/</span> V1</p>
+        <h1 id="page-title">自算引擎<span>把能核验的，先算出来。</span></h1>
+        <p class="hero-lead">不读取原站响应。以独立日线为输入，在本站运行公开可复核的指标算术；已核验的先用上，未知的明确留白。</p>
+        <div class="source-strip" aria-label="数据来源与覆盖">
+          <span id="source-label">载入独立行情快照…</span>
+          <span aria-hidden="true">·</span>
+          <span id="coverage-label">—</span>
+        </div>
+      </div>
+      <div class="hero-orbit" aria-hidden="true">
+        <span class="orbit-ring"></span><span class="orbit-ring orbit-b"></span>
+        <span class="orbit-core">Σ</span><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span>
+        <small>PUBLIC BARS IN<br>SELF-CALC OUT</small>
+      </div>
+    </section>
+
+    <section class="boundary-note" aria-label="公式适用边界">
+      <span class="note-mark">!</span>
+      <div><strong>使用边界</strong><span>这些公式在板块级日线上做过对账；下面是独立原始行情上的<strong>个股研究试算</strong>，属于应用外推，不代表原站正式输出。四项分项和不等于完整动能量。</span></div>
+    </section>
+
+    <section class="metric-grid" aria-label="最新截面摘要">
+      <article class="metric-card accent-gold">
+        <div class="metric-head"><span>完整四项可算</span><em>COVERAGE</em></div>
+        <div class="metric-value"><b id="metric-covered">—</b><small id="metric-covered-total">/ — 只</small></div>
+        <p>同时具备 BUFF、ZPEN、JPEN、RPEN 的最新截面</p>
+        <svg class="metric-spark" id="spark-covered" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+      <article class="metric-card accent-pink">
+        <div class="metric-head"><span>量能奖励触发</span><em>BUFF &gt; 0</em></div>
+        <div class="metric-value"><b id="metric-buff">—</b><small>只 · 均值 <span id="metric-buff-avg">—</span></small></div>
+        <p>成交量 / 昨日成交量超过 5 倍的部分，最高 +10</p>
+        <svg class="metric-spark" id="spark-buff" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+      <article class="metric-card accent-amber">
+        <div class="metric-head"><span>风险分项触发</span><em>ZPEN / JPEN / RPEN</em></div>
+        <div class="metric-value"><b id="metric-risk">—</b><small>只 · 至少一项为负</small></div>
+        <p>涨幅、J 值、RSI 三类已验证的原始惩罚项</p>
+        <svg class="metric-spark" id="spark-risk" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+      <article class="metric-card accent-teal">
+        <div class="metric-head"><span>已知四项均值</span><em>PARTIAL RAW SUM</em></div>
+        <div class="metric-value"><b id="metric-known">—</b><small>分 · 全市场等权</small></div>
+        <p>仅四项已核验分项相加，不含 VPEN、BASE、X 与门控</p>
+        <svg class="metric-spark" id="spark-known" viewBox="0 0 260 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+    </section>
+
+    <section class="panel history-panel" aria-labelledby="history-title">
+      <header class="panel-head">
+        <div><p class="panel-kicker">250 SESSIONS · BREADTH PROXY</p><h2 id="history-title">已知分项的历史温度</h2></div>
+        <div class="chart-legend"><span><i class="lg-known"></i>已知四项等权均值</span><span><i class="lg-cover"></i>四项可算占比</span></div>
+      </header>
+      <div class="history-wrap">
+        <canvas id="history-chart" role="img" aria-label="独立行情计算的已知四项等权均值与可算占比历史曲线"></canvas>
+        <div id="history-tip" class="history-tip" hidden></div>
+      </div>
+      <div class="chart-foot"><span id="history-range">—</span><span>等权汇总属于本站研究代理，不是原站指数；全市场覆盖变化会改变均值。</span></div>
+    </section>
+
+    <section aria-labelledby="ledger-title">
+      <header class="section-head">
+        <div><p class="panel-kicker">FORMULA LEDGER</p><h2 id="ledger-title">还原台账</h2></div>
+        <p>成熟度是证据等级，不是宣传语。精确公式也仍需尊重输入口径与预热边界。</p>
+      </header>
+      <div class="formula-grid" id="formula-grid"></div>
+    </section>
+
+    <section class="panel scan-panel" aria-labelledby="scan-title">
+      <header class="panel-head scan-head">
+        <div><p class="panel-kicker">LATEST CROSS-SECTION</p><h2 id="scan-title">个股分项扫描</h2></div>
+        <div class="scan-controls">
+          <label class="search-box"><span class="sr-only">按名称或代码搜索股票</span><input id="stock-search" type="search" placeholder="搜索名称 / 代码，例如 北方稀土、600111" autocomplete="off" spellcheck="false"></label>
+          <label class="sort-box"><span class="sr-only">排序方式</span><select id="stock-sort">
+            <option value="knownAsc">已知和：低 → 高</option><option value="knownDesc">已知和：高 → 低</option>
+            <option value="pctDesc">涨跌幅：高 → 低</option><option value="pctAsc">涨跌幅：低 → 高</option>
+            <option value="buffDesc">BUFF：高 → 低</option><option value="ratioDesc">量比：高 → 低</option>
+            <option value="code">证券代码</option>
+          </select></label>
+        </div>
+      </header>
+      <div class="scan-summary"><span id="scan-count">正在读取截面…</span><span id="scan-asof"></span></div>
+      <div class="table-wrap" tabindex="0" aria-label="可横向滚动的个股分项表">
+        <table class="scan-table">
+          <thead><tr><th>证券</th><th class="num">收盘</th><th class="num">涨跌幅</th><th class="num">量比</th><th class="num">BUFF</th><th class="num">ZPEN</th><th class="num">JPEN</th><th class="num">RPEN</th><th class="num">已知四项和</th></tr></thead>
+          <tbody id="stock-rows"><tr><td colspan="9" class="empty">载入中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="scan-foot"><span id="scan-foot">—</span><button id="stock-more" type="button" hidden>再显示 100 只</button></div>
+    </section>
+
+    <section class="known-unknowns" aria-labelledby="unknown-title">
+      <div>
+        <p class="panel-kicker">WHAT IS STILL UNKNOWN</p>
+        <h2 id="unknown-title">没算完整，就不写成完整。</h2>
+      </div>
+      <div class="unknown-list">
+        <p><b>AMV 绝对值</b>目前是“收益调整成交额的状态递推”候选，多步外推会漂移；本页不把候选估计冒充精确 AMV，因此不给数值 AMV 曲线。</p>
+        <p><b>完整动能总分</b>仍缺 MOM_VPEN 的逐日生成、MOM_BASE 在 RSI3 为正时的分支、MOM_X 与最终展示门控。本页只给四项已知原始分项及其和。</p>
+        <p><b>指数贡献</b>的多数板日近似关系在独立研究报告中核验；复牌、公司行动、涨跌停和维护边界仍有例外，本版未接入自算页面。</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><span>小太阳研究台 · 自算引擎 v1</span><span>独立数据 · 可复算 · 证据分级</span></footer>
+  <noscript><div class="noscript">需要启用 JavaScript 才能运行自算引擎。</div></noscript>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/solar-engine.js?v=studio-selfcalc-v1-20261227"></script>
+  <script defer src="studio-assets/selfcalc-data.js?v=studio-selfcalc-v1-20261227"></script>
+  <script defer src="studio-assets/selfcalc.js?v=studio-selfcalc-v1-20261227"></script>
+</body>
+</html>
