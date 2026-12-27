@@ -152,7 +152,8 @@
   }
   /* ---------- optional individual-stock context (lazy local archive) ---------- */
   const STOCK_FILE = 'stock-kline-data.js';
-  const QUOTE_ENDPOINT = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get';
+  const stockArchiveBase = () => (window.__SOLAR_DATA_RUNTIME__ && window.__SOLAR_DATA_RUNTIME__.stockBase) || 'studio-assets/';
+  const QUOTE_ENDPOINT = 'https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get';
   const liveRequests = new Map();
   const stockLines = {};
   function stockPack() { return PRO.stock && window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks ? window.__SOLAR_STOCK_KLINES__.stocks[PRO.stock] || null : null; }
@@ -278,7 +279,7 @@
     const sym = quoteSymbol(code);
     if (!sym) return Promise.reject(new Error('证券代码格式不支持按需行情'));
     if (liveRequests.has(code)) return liveRequests.get(code);
-    const param = sym + ',day,2025-12-01,2026-12-25,400,qfq';
+    const param = sym + ',day,' + (src.dates && src.dates[0] || '2025-12-01') + ',' + (src.asOf || '2026-12-25') + ',400,qfq';
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? window.setTimeout(() => controller.abort(), 15000) : 0;
     const p = fetch(QUOTE_ENDPOINT + '?param=' + encodeURIComponent(param), { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', signal: controller ? controller.signal : undefined })
@@ -301,12 +302,12 @@
   }
   function loadStockArchive(code) {
     const baseReady = () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks && window.__SOLAR_STOCK_KLINES__.index);
-    return loadStockScript('studio-assets/' + STOCK_FILE, baseReady).then(() => {
+    return loadStockScript(stockArchiveBase() + STOCK_FILE, baseReady).then(() => {
       const src = window.__SOLAR_STOCK_KLINES__, meta = src && src.index ? src.index[code] : null;
       if (src.stocks[code]) return src;
       if (meta) {
         const part = 'stock-kline-part-' + String(meta[0]).padStart(2, '0') + '.js';
-        return loadStockScript('studio-assets/' + part, () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks[code])).then(() => {
+        return loadStockScript(stockArchiveBase() + part, () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks[code])).then(() => {
           if (!window.__SOLAR_STOCK_KLINES__.stocks[code]) throw new Error('个股K线分片缺失该证券');
           return window.__SOLAR_STOCK_KLINES__;
         });
