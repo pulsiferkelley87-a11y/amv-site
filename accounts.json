@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-15 22:20:00",
+  "updated": "2026-12-27 09:56:24",
   "users": [
     {
       "u": "admin",
@@ -10,6 +10,15 @@
       "iter": 120000,
       "note": "站点管理员",
       "created": "2026-11-15 21:40:00"
+    },
+    {
+      "u": "sun",
+      "role": "user",
+      "salt": "1bb1328bc505b3e4898ea6afc05fb1cd",
+      "hash": "e6f204cbbbc18b93f9a51ca49dd5737cc3562a75873d82078aaca4c6c52aee89",
+      "iter": 120000,
+      "note": "",
+      "created": "2026-12-27 09:54:28"
     }
   ]
 }
