@@ -168,7 +168,7 @@
         var parsed = new URL(raw, location.href);
         if (parsed.origin !== location.origin) return fallback;
         var base = location.pathname.replace(/[^/]*$/, '');
-        var allowed = [base + 'amv.html', base + 'insights.html'];
+        var allowed = [base + 'amv.html', base + 'insights.html', base + 'selfcalc.html'];
         if (allowed.indexOf(parsed.pathname) < 0) return fallback;
         return parsed.pathname.slice(base.length) + parsed.search + parsed.hash;
       } catch (_) { return fallback; }
@@ -259,7 +259,7 @@
         var actual = result.user && result.user.u ? result.user.u : name;
         try { localStorage.setItem('amv_last_user', actual); } catch (_) {}
         okTitle.textContent = '验证通过，' + actual;
-        okText.textContent = '正在返回' + (target.indexOf('insights.html') === 0 ? '板块洞察' : '市场活跃度') + '…';
+      okText.textContent = '正在返回' + (target.indexOf('insights.html') === 0 ? '板块洞察' : target.indexOf('selfcalc.html') === 0 ? '自算引擎' : '市场活跃度') + '…';
         okBox.hidden = false;
         setTimeout(function () { location.replace(target); }, 720);
       } catch (err) {
