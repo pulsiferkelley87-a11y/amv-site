@@ -7,7 +7,7 @@
   const NS = Math;
   const COLORS = { gold: '#efb95c', gold2: '#ffd58b', silver: '#cbd5df', up: '#ff5b81', down: '#2dd4b0', sky: '#5ec9ed', grid: '#1b2834', zero: '#304150', text: '#71869a', ink: '#e5edf4', bg: '#0c1219' };
   const SERIES_COLORS = ['#efb95c', '#e58bd9', '#69c9ea', '#b5d66d', '#ff8d7c', '#929cff', '#f0d47c', '#75dcc4', '#d4a0ff', '#ffad72'];
-  const state = { period: '1', selectedKind: 'board', selectedKey: DATA.detailKey, boardSort: 'desc', stockQuery: '', hoverMarket: null, hoverContrib: null, activeSeries: null, showMa: true, showArea: true };
+  const state = { period: '1', selectedKind: 'board', selectedKey: DATA.detailKey, boardSort: 'desc', boardDir: 'all', stockQuery: '', expanded: false, hoverMarket: null, hoverContrib: null, activeSeries: null, showMa: true, showArea: true };
   window.__SOLAR_AMV_STATE__ = state;
   window.__SOLAR_AMV_UI__ = { engine: 'solar-canvas-svg-v1', draws: 0 };
 
@@ -201,10 +201,12 @@
     return sparkSvg(arr, col, 64, 24, { stroke: 1.2 });
   }
   function renderBoardList() {
-    const P = period(), rows = P.boards.slice().sort((a, b) => state.boardSort === 'desc' ? b.net - a.net : a.net - b.net);
+    const P = period(), all = P.boards.slice().sort((a, b) => state.boardSort === 'desc' ? b.net - a.net : a.net - b.net);
+    const rows = all.filter((r) => state.boardDir === 'all' || (state.boardDir === 'positive' ? r.net > 0 : r.net < 0));
     $('board-list').innerHTML = rows.map((r, i) => `<button type="button" class="rank-row" role="option" data-kind="board" data-key="${esc(r.key)}" aria-selected="${state.selectedKind === 'board' && state.selectedKey === r.key}" title="${esc(r.name)} ${esc(r.code)}"><span class="rank-no">${String(r.rank == null ? i + 1 : r.rank).padStart(2, '0')}</span><span class="rank-id"><span class="rank-name">${esc(r.name)}</span><span class="rank-code">${esc(r.code)}</span></span><span class="rank-net ${tone(r.net)}">${pct(r.net, 2)}</span><span class="rank-spark">${sparkFor(r.key)}</span></button>`).join('');
     $('board-sort').textContent = state.boardSort === 'desc' ? '贡献 ↓' : '贡献 ↑'; $('board-sort').setAttribute('aria-pressed', String(state.boardSort === 'desc'));
-    $('board-total').textContent = `申万二级 · ${rows.length}`; $('board-count-foot').textContent = rows.length;
+    $('board-total').textContent = `申万二级 · ${rows.length}${state.boardDir === 'all' ? '' : ' / ' + all.length}`; $('board-count-foot').textContent = rows.length;
+    document.querySelectorAll('[data-board-dir]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.boardDir === state.boardDir)));
   }
   function filteredStocks() {
     const P = period(), q = state.stockQuery.trim().toLowerCase();
@@ -212,11 +214,12 @@
     return { P, q, rows };
   }
   function renderStockList() {
-    const { P, q, rows } = filteredStocks(), shown = rows.slice(0, q ? 80 : 60), list = $('stock-list');
+    const { P, q, rows } = filteredStocks(), limit = state.expanded ? rows.length : (q ? 80 : 60), shown = rows.slice(0, limit), list = $('stock-list');
     $('stock-total').textContent = q ? `匹配 ${rows.length} 只 · 全 A ${P.stockTotal}` : `全 A · ${P.stockTotal}`;
     if (!shown.length) { list.innerHTML = `<div class="rank-empty"><b>没有找到“${esc(state.stockQuery)}”</b>试试股票简称或六位代码，例如「北方稀土」或「600111」。</div>`; $('stock-foot').textContent = '当前归档的贡献榜里没有匹配项'; return; }
     list.innerHTML = shown.map((r, i) => `<button type="button" class="rank-row" role="option" data-kind="stock" data-key="${esc(r.key)}" aria-selected="${state.selectedKind === 'stock' && state.selectedKey === r.key}" title="${esc(r.name)} ${esc(r.code)}"><span class="rank-no">${String(r.rank == null ? i + 1 : r.rank).padStart(2, '0')}</span><span class="rank-id"><span class="rank-name">${esc(r.name)}</span><span class="rank-code">${esc(r.code)}</span></span><span class="rank-net ${tone(r.net)}">${pct(r.net, 2)}</span><span class="rank-spark">${sparkFor(r.key)}</span></button>`).join('');
-    $('stock-foot').textContent = q ? `找到 ${rows.length} 只${rows.length > shown.length ? '，展示前 ' + shown.length + ' 只' : ''} · 按贡献从高到低` : `贡献榜前 ${shown.length} 只 / 全 A ${P.stockTotal} · 输入名称或代码可搜索完整榜单（本周期归档 ${P.stocks.length} 只）`;
+    $('stock-foot').textContent = q ? `找到 ${rows.length} 只${rows.length > shown.length ? '，展示前 ' + shown.length + ' 只' : ''} · 按贡献从高到低` : `${state.expanded ? '完整贡献榜' : '贡献榜前'} ${shown.length} 只 / 全 A ${P.stockTotal} · 归档 ${P.stocks.length} 只，可搜索名称或代码`;
+    const more = $('stock-more'); if (more) { more.hidden = !rows.length || rows.length <= (q ? 80 : 60); more.textContent = state.expanded ? '收起到前 60 只' : `显示完整榜单 · ${rows.length} 只`; more.setAttribute('aria-expanded', String(state.expanded)); }
   }
   function syncSelection() {
     document.querySelectorAll('.rank-row').forEach(el => el.setAttribute('aria-selected', String(el.dataset.kind === state.selectedKind && el.dataset.key === state.selectedKey)));
@@ -240,8 +243,12 @@
     $('detail-name').textContent = row.name; $('detail-code').textContent = row.code || key; $('detail-rank').textContent = row.rank ? `贡献排名 第 ${row.rank} 位` : '归档标的';
     $('detail-net').textContent = pct(row.net, 2); $('detail-net').className = tone(row.net);
     $('detail-card').dataset.kind = kind; $('detail-card').dataset.key = key;
+    const members = kind === 'board' && DATA.boardDetails && DATA.boardDetails[state.period] ? DATA.boardDetails[state.period][key] : null;
+    const memberHtml = members && members.length ? `<section class="detail-members" aria-label="成分贡献明细"><div class="detail-members-head"><h3>成分股贡献</h3><span>${members.length} 只 · ${esc(P.label)}口径</span></div><div class="detail-member-table"><table><thead><tr><th>排名</th><th>名称 / 代码</th><th>贡献 %</th></tr></thead><tbody>${members.map((m) => `<tr><td>${m.rank == null ? '—' : String(m.rank).padStart(2, '0')}</td><td><b>${esc(m.name)}</b><small>${esc(m.code)}</small></td><td class="${tone(m.net)}">${pct(m.net, 2)}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+    const memberships = kind === 'stock' && DATA.boardDetails && DATA.boardDetails[state.period] ? P.boards.filter((b) => (DATA.boardDetails[state.period][b.key] || []).some((s) => s.key === key)) : [];
+    const memberOfHtml = memberships.length ? `<div class="detail-board-tags"><span>出现在 ${memberships.length} 个归档板块：</span>${memberships.map((b) => `<b>${esc(b.name)}</b>`).join('')}</div>` : '';
     if (!comp) {
-      $('detail-body').innerHTML = `<div class="detail-metrics"><div><span>指数贡献</span><strong class="${tone(row.net)}">${pct(row.net, 2)}</strong></div><div><span>贡献排名</span><strong>#${row.rank == null ? '—' : row.rank}</strong></div><div><span>观察日</span><strong>${DATA.asOfDate.slice(5)}</strong></div><div><span>数据覆盖</span><strong>榜单归档</strong></div></div><div class="detail-note"><b>${esc(row.name)}</b> 的贡献与排名已收录。当前归档为它保留了榜单数据，未收录其 30 日走势；可选择带迷你曲线的标的，或查看右侧其他贡献龙头。</div>`;
+      $('detail-body').innerHTML = `<div class="detail-metrics"><div><span>指数贡献</span><strong class="${tone(row.net)}">${pct(row.net, 2)}</strong></div><div><span>贡献排名</span><strong>#${row.rank == null ? '—' : row.rank}</strong></div><div><span>观察日</span><strong>${DATA.asOfDate.slice(5)}</strong></div><div><span>数据覆盖</span><strong>${members && members.length ? '完整成分 + 排名' : '榜单归档'}</strong></div></div><div class="detail-note"><b>${esc(row.name)}</b> 的贡献与排名已收录。${members && members.length ? '该板块在本周期的完整成分贡献如下。' : '当前归档为它保留了榜单数据，未收录其 30 日相对走势；这表示缺少走势样本，不影响榜单与成分查询。'}</div>${memberOfHtml}${memberHtml}`;
       return;
     }
     const hasPrice = comp.price && comp.price.length > 1, hasAmv = comp.amv && comp.amv.length > 1;
@@ -259,7 +266,7 @@
       <div class="detail-charts">
         <section class="mini-chart" aria-label="价格相对走势"><div class="mini-head"><h3>价格相对走势 · 30日</h3><b class="${tone(comp.pricePct)}">${pct(comp.pricePct, 2)}</b></div><div class="mini-svg">${priceSvg || '<span class="no-spark">暂无走势</span>'}</div><div class="mini-foot"><span>${priceRange}</span><span>源归一值</span></div></section>
         <section class="mini-chart" aria-label="AMV相对走势"><div class="mini-head"><h3>AMV 相对走势 · 30日</h3><b class="${tone(comp.amvPct)}">${pct(comp.amvPct, 2)}</b></div><div class="mini-svg">${amvSvg || '<span class="no-spark">暂无走势</span>'}</div><div class="mini-foot"><span>${amvRange}</span><span>源归一值</span></div></section>
-      </div><div class="detail-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
+      </div><div class="detail-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>${memberOfHtml}${memberHtml}`;
   }
 
   /* ---------- period and event wiring ---------- */
@@ -288,9 +295,11 @@
     const key = btn.dataset.toggle, prop = key === 'ma' ? 'showMa' : 'showArea'; state[prop] = !state[prop]; btn.setAttribute('aria-pressed', String(state[prop])); if (key === 'ma') drawMarket();
   }));
   $('board-sort').addEventListener('click', () => { state.boardSort = state.boardSort === 'desc' ? 'asc' : 'desc'; renderBoardList(); });
+  document.querySelectorAll('[data-board-dir]').forEach(btn => btn.addEventListener('click', () => { state.boardDir = btn.dataset.boardDir; renderBoardList(); }));
   $('board-list').addEventListener('click', e => { const b = e.target.closest('.rank-row'); if (b) selectEntity('board', b.dataset.key); });
   $('stock-list').addEventListener('click', e => { const b = e.target.closest('.rank-row'); if (b) selectEntity('stock', b.dataset.key); });
   $('stock-search').addEventListener('input', e => { state.stockQuery = e.target.value || ''; renderStockList(); });
+  const stockMore = $('stock-more'); if (stockMore) stockMore.addEventListener('click', () => { state.expanded = !state.expanded; renderStockList(); });
   document.addEventListener('keydown', e => { if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) { e.preventDefault(); $('stock-search').focus(); } });
 
   function bindPointer(canvasId, kind) {
