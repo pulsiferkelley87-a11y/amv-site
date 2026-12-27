@@ -83,6 +83,13 @@
     document.querySelectorAll('#member-rows tr').forEach((tr) => {
       const code = (tr.querySelector('.stock-code') || {}).textContent; if (!code) return;
       const cell = tr.querySelector('.name-cell'); if (!cell || cell.querySelector('.pro-member-star')) return;
+      if (!cell.querySelector('.pro-member-kline-stock')) {
+        const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'pro-member-kline-stock'; kb.dataset.proKlineStock = code;
+        kb.title = '查看 ' + ((tr.querySelector('.stock-name') || {}).textContent || code) + ' 前复权日K';
+        kb.setAttribute('aria-label', kb.title);
+        const nameEl = cell.querySelector('.stock-name'), codeEl = cell.querySelector('.stock-code');
+        if (nameEl && codeEl) { cell.insertBefore(kb, nameEl); kb.appendChild(nameEl); kb.appendChild(codeEl); }
+      }
       const b = document.createElement('button'); b.type = 'button'; b.className = 'pro-member-star'; b.dataset.proWatchStock = code; b.title = '关注 ' + code; cell.appendChild(b);
     });
     updateWatchUI();
@@ -90,6 +97,15 @@
   $('board-list').addEventListener('click', (e) => { const s = e.target.closest('.pro-star'); if (!s) return; e.preventDefault(); e.stopPropagation(); toggleBoard(s.dataset.proWatchBoard, s.dataset.proWatchName); }, true);
   $('board-list').addEventListener('keydown', (e) => { const s = e.target.closest('.pro-star'); if (!s || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); e.stopPropagation(); toggleBoard(s.dataset.proWatchBoard, s.dataset.proWatchName); }, true);
   $('member-rows').addEventListener('click', (e) => { const s = e.target.closest('.pro-member-star'); if (!s) return; e.preventDefault(); e.stopPropagation(); toggleStock(s.dataset.proWatchStock); }, true);
+  $('member-rows').addEventListener('click', (e) => {
+    const k = e.target.closest('.pro-member-kline-stock'); if (!k) return;
+    e.preventDefault(); e.stopPropagation(); openKline(k.dataset.proKlineStock);
+  }, true);
+  function openKline(code) {
+    const pro = window.__SOLAR_PRO_INSIGHTS__;
+    if (!pro || typeof pro.openStock !== 'function') { toast('个股日K组件尚未就绪，请稍后再试。'); return; }
+    close(); pro.openStock(code);
+  }
   watchBtn.addEventListener('click', () => { const b = board(); toggleBoard(b.key, b.name); });
   const mo = new MutationObserver(() => { decorateBoards(); decorateMembers(); });
   mo.observe($('board-list'), { childList: true }); mo.observe($('member-rows'), { childList: true });
@@ -218,7 +234,7 @@
   function openStock(code) {
     const s = stockMap.get(code); if (!s) { openSearch(code); return; }
     const rows = s.hits.map((h) => '<tr><td><b>' + esc(h.boardName) + '</b><small>' + esc(h.boardCode) + '</small></td><td>' + esc(h.mode === 'industry' ? '申万行业' : '概念') + '</td><td class="' + ((h.values.gain || 0) >= 0 ? 'is-up' : 'is-down') + '">' + num(h.values.gain, 2, '%') + '</td><td>' + num(h.values.contribution, 2, '‰') + '</td><td>' + num(h.values.amv, 2, '%') + '</td><td>' + (typeof h.values.flow === 'number' ? num(h.values.flow / 10000, 2, ' 亿') : '—') + '</td></tr>').join('');
-    open(s.name + ' · 反查', '<div class="pro-stock-head"><div><span class="pro-code">' + esc(s.code) + '</span><h3>' + esc(s.name) + '</h3></div><button type="button" class="pro-action-btn" data-pro-search-back="1">← 继续搜索</button></div><p class="pro-hint">在 ' + s.hits.length + ' 条已归档板块成分记录中出现。下表是它在该板块观察日的截面数据，单位沿用板块原始口径。</p><div class="pro-table-wrap"><table class="pro-table"><thead><tr><th>所属板块</th><th>分类</th><th>涨幅</th><th>AMV贡献</th><th>AMV涨跌</th><th>主动资金</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="pro-footnote">当前归档保存了成分股截面，没有逐只股票的完整历史 K 线；这里提供板块归属与截面强弱反查。</p>');
+    open(s.name + ' · 反查', '<div class="pro-stock-head"><div><span class="pro-code">' + esc(s.code) + '</span><h3>' + esc(s.name) + '</h3></div><div class="pro-stock-head-actions"><button type="button" class="pro-primary pro-open-kline" data-pro-kline="' + esc(s.code) + '">查看前复权日K →</button><button type="button" class="pro-action-btn" data-pro-search-back="1">← 继续搜索</button></div></div><p class="pro-hint">在 ' + s.hits.length + ' 条已归档板块成分记录中出现。下表是它在该板块观察日的截面数据，单位沿用板块原始口径。</p><div class="pro-table-wrap"><table class="pro-table"><thead><tr><th>所属板块</th><th>分类</th><th>涨幅</th><th>AMV贡献</th><th>AMV涨跌</th><th>主动资金</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="pro-footnote">上方「查看前复权日K」可打开该股自选公开日K归档（成交量单位万股）；板块归属与截面强弱仍保留在反查表中。</p>');
     body.querySelector('[data-pro-search-back]').onclick = () => openSearch(s.code);
   }
   tools.querySelector('#pro-open-search').onclick = () => openSearch('');
@@ -229,6 +245,7 @@
     open('我的关注', '<div class="pro-watch-summary"><span>自选板块 <b>' + watch.boards.length + '</b></span><span>自选个股 <b>' + watch.stocks.length + '</b></span><small>保存在当前浏览器，不上传账户信息。</small></div><h3 class="pro-subtitle">板块</h3><div class="pro-results">' + (bh || '<div class="pro-empty">点击榜单左侧的星标，或详情区的「关注本板块」。</div>') + '</div><h3 class="pro-subtitle">个股</h3><div class="pro-results">' + (sh || '<div class="pro-empty">在成分股表格的星标处添加自选。</div>') + '</div>');
   };
   body.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-pro-kline]'); if (k) { openKline(k.dataset.proKline); return; }
     const s = e.target.closest('[data-pro-stock]'); if (s) { openStock(s.dataset.proStock); return; }
     const b = e.target.closest('[data-pro-open-board]'); if (b) {
       const [mode, key] = b.dataset.proOpenBoard.split('|'); close();
@@ -281,5 +298,5 @@
     };
   }
   exportBtn.addEventListener('click', openExport);
-  window.__SOLAR_INSIGHTS_WORKBENCH__ = { watch, stockIndex: stockList, exportOpen: openExport, openStock, openSearch, toggleBoard, toggleStock, globalSearch: { input: globalInput, results: globalResults, render: renderGlobal, choose: chooseGlobal, close: closeGlobal, matches: () => globalMatches.slice() }, factorSelect, factorDir };
+  window.__SOLAR_INSIGHTS_WORKBENCH__ = { watch, stockIndex: stockList, exportOpen: openExport, openStock, openKline, openSearch, toggleBoard, toggleStock, globalSearch: { input: globalInput, results: globalResults, render: renderGlobal, choose: chooseGlobal, close: closeGlobal, matches: () => globalMatches.slice() }, factorSelect, factorDir };
 })();
