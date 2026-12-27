@@ -152,6 +152,8 @@
   }
   /* ---------- optional individual-stock context (lazy local archive) ---------- */
   const STOCK_FILE = 'stock-kline-data.js';
+  const QUOTE_ENDPOINT = 'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get';
+  const liveRequests = new Map();
   const stockLines = {};
   function stockPack() { return PRO.stock && window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks ? window.__SOLAR_STOCK_KLINES__.stocks[PRO.stock] || null : null; }
   function arrayMean(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
@@ -229,17 +231,90 @@
     }).catch((err) => { stockScriptPromises.delete(src); throw err; });
     stockScriptPromises.set(src, p); return p;
   }
+  function quoteSymbol(code) {
+    const m = /^(\d{6})\.(SH|SZ|BJ)$/.exec(String(code || ''));
+    return m ? m[2].toLowerCase() + m[1] : '';
+  }
+  function quoteName(code) {
+    const u = window.__SOLAR_STOCK_UNIVERSE__;
+    if (u && Array.isArray(u.stocks)) {
+      const row = u.stocks.find((x) => Array.isArray(x) && x[0] === code);
+      if (row && row[1]) return String(row[1]);
+    }
+    return code;
+  }
+  function parseTencentQuote(payload, sym, code, src) {
+    const node = payload && payload.data ? payload.data[sym] : null;
+    const series = node && Array.isArray(node.qfqday) && node.qfqday.length ? 'qfqday'
+      : node && Array.isArray(node.day) && node.day.length ? 'day' : '';
+    if (!series) throw new Error('公开行情源暂无该证券日K（可能停牌、尚未上市或该市场暂不支持）');
+    const rows = node[series], dateIndex = new Map(src.dates.map((d, i) => [d, i]));
+    const bars = [], seen = new Set();
+    let prev = null;
+    const isStar = /^68[89]/.test(String(code).slice(0, 6));
+    rows.forEach((p) => {
+      if (!Array.isArray(p) || p.length < 6 || !/^\d{4}-\d{2}-\d{2}$/.test(p[0])) return;
+      const date = p[0], o = Number(p[1]), c = Number(p[2]), h = Number(p[3]), l = Number(p[4]), rawVol = Number(p[5]);
+      if (![o, c, h, l, rawVol].every(Number.isFinite) || Math.min(o, c, h, l) <= 0 || rawVol < 0 || h < Math.max(o, c) - 1e-5 || l > Math.min(o, c) + 1e-5) {
+        if (Number.isFinite(c) && c > 0) prev = c;
+        return;
+      }
+      // Tencent reports STAR-market volume in shares. Convert to lots first,
+      // then to the archive's canonical 10,000-share unit ("万股").
+      const lots = isStar ? rawVol / 100 : rawVol;
+      const pct = prev && prev > 0 ? (c / prev - 1) * 100 : 0;
+      prev = c;
+      const di = dateIndex.get(date);
+      if (di === undefined || seen.has(di)) return;
+      seen.add(di);
+      const r2 = (v) => Number(v.toFixed(2));
+      bars.push([di, r2(o), r2(h), r2(l), r2(c), r2(lots / 100), r2(pct)]);
+    });
+    bars.sort((a, b) => a[0] - b[0]);
+    if (!bars.length) throw new Error('公开行情源返回的日K与当前归档交易日没有重叠');
+    return { bars, series };
+  }
+  function loadLiveStock(code, src) {
+    const sym = quoteSymbol(code);
+    if (!sym) return Promise.reject(new Error('证券代码格式不支持按需行情'));
+    if (liveRequests.has(code)) return liveRequests.get(code);
+    const param = sym + ',day,2025-12-01,2026-12-25,400,qfq';
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 15000) : 0;
+    const p = fetch(QUOTE_ENDPOINT + '?param=' + encodeURIComponent(param), { method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', signal: controller ? controller.signal : undefined })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((payload) => {
+        if (payload && payload.code !== undefined && payload.code !== 0) throw new Error('行情源返回状态 ' + payload.code);
+        const parsed = parseTencentQuote(payload, sym, code, src);
+        const entry = { name: quoteName(code), bars: parsed.bars, live: true, provider: 'tencent', fetchedAt: new Date().toISOString() };
+        if (parsed.series === 'day') entry.adjustment = 'raw';
+        src.stocks[code] = entry;
+        return entry;
+      })
+      .catch((err) => {
+        const reason = err && err.name === 'AbortError' ? '公开行情请求超时，请稍后重试' : (err && err.message ? err.message : '公开行情请求失败');
+        throw new Error(reason);
+      })
+      .finally(() => { if (timer) window.clearTimeout(timer); liveRequests.delete(code); });
+    liveRequests.set(code, p);
+    return p;
+  }
   function loadStockArchive(code) {
     const baseReady = () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks && window.__SOLAR_STOCK_KLINES__.index);
     return loadStockScript('studio-assets/' + STOCK_FILE, baseReady).then(() => {
       const src = window.__SOLAR_STOCK_KLINES__, meta = src && src.index ? src.index[code] : null;
-      if (!meta) throw new Error('该证券暂无日K档案');
       if (src.stocks[code]) return src;
-      const part = 'stock-kline-part-' + String(meta[0]).padStart(2, '0') + '.js';
-      return loadStockScript('studio-assets/' + part, () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks[code])).then(() => {
-        if (!window.__SOLAR_STOCK_KLINES__.stocks[code]) throw new Error('个股K线分片缺失该证券');
-        return window.__SOLAR_STOCK_KLINES__;
-      });
+      if (meta) {
+        const part = 'stock-kline-part-' + String(meta[0]).padStart(2, '0') + '.js';
+        return loadStockScript('studio-assets/' + part, () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks[code])).then(() => {
+          if (!window.__SOLAR_STOCK_KLINES__.stocks[code]) throw new Error('个股K线分片缺失该证券');
+          return window.__SOLAR_STOCK_KLINES__;
+        });
+      }
+      // The lightweight self-hosted archive covers archived constituents only.
+      // Other A-share listings are resolved from the public quote feed on demand
+      // and kept in memory, so browsing the 5,584-name directory stays light.
+      return loadLiveStock(code, src).then(() => src);
     });
   }
   function syncStockContext() {
@@ -250,7 +325,11 @@
     const sn = $('pro-stock-name'), sc = $('pro-stock-code'), sm = $('pro-stock-meta'), sq = $('pro-stock-quote');
     if (sn) sn.textContent = d.name; if (sc) sc.textContent = d.code;
     const adj = d.adjustment === 'raw' ? '未复权' : '前复权';
-    if (sm) { sm.textContent = '公开行情归档 · ' + adj + ' · ' + bars.length + ' 根 · ' + bars[0][0] + ' 至 ' + last[0]; sm.title = src && src.source ? src.source : '公开日K接口'; }
+    const live = !!(src && src.stocks && src.stocks[d.code] && src.stocks[d.code].live);
+    if (sm) {
+      sm.textContent = (live ? '公开行情按需查询（腾讯）' : '公开行情归档') + ' · ' + adj + ' · ' + bars.length + ' 根 · ' + bars[0][0] + ' 至 ' + last[0];
+      sm.title = live ? '腾讯公开日K接口，仅在打开该证券时按需查询；数据截至 ' + last[0] : (src && src.source ? src.source : '公开日K接口');
+    }
     if (sq) {
       const pct = Number(last[5]) || 0;
       sq.textContent = '收盘 ' + last[4].toFixed(2) + '  ' + (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
@@ -258,7 +337,7 @@
     }
     if (stockTitle) stockTitle.textContent = d.name + ' · 个股日K';
     if (stockSub) stockSub.textContent = d.name + ' ' + d.code + ' · 日K · ' + adj + ' · ' + bars.length + ' 个交易日';
-    if (stockNote) stockNote.textContent = '个股日K为自选公开行情归档，与板块指数分别展示；成交量单位万股。';
+    if (stockNote) stockNote.textContent = live ? '个股日K为打开证券时按需读取的公开行情，与板块指数分别展示；成交量单位万股。' : '个股日K为自选公开行情归档，与板块指数分别展示；成交量单位万股。';
   }
   async function openStock(code) {
     if (!code || typeof code !== 'string') return false;
@@ -270,7 +349,8 @@
     if (!switchingStock) { PRO.main = 'ma'; PRO.subs = ['macd', 'vol']; }
     stockBar.hidden = false;
     const sn = $('pro-stock-name'), sc = $('pro-stock-code'), sm = $('pro-stock-meta'), sq = $('pro-stock-quote');
-    if (sn) sn.textContent = code; if (sc) sc.textContent = code; if (sm) sm.textContent = '正在加载个股日K档案…'; if (sq) sq.textContent = '';
+    if (sn) { const initial = quoteName(code); sn.textContent = initial; sc.textContent = code; }
+    if (sm) sm.textContent = '正在读取个股日K（本地归档或公开行情）…'; if (sq) sq.textContent = '';
     if (PRO.mode !== 'pro') enterPro(); else { render(); syncButtons(); }
     try {
       await loadStockArchive(code);
