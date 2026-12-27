@@ -15,8 +15,9 @@
   const HIDDEN_STORE = 'solar.studio.seriesHidden.v1';
   const PRO = {
     mode: 'pro', main: 'ma', subs: ['jrs3', 'amv'], tool: 'select',
-    drawings: {}, hidden: {}, selected: null, draft: null, hover: null, undo: [], geo: null, drag: null,
-    engine: 'solar-pro-canvas-v1', draws: 0, lastBoard: ''
+   drawings: {}, hidden: {}, selected: null, draft: null, hover: null, undo: [], geo: null, drag: null,
+   engine: 'solar-pro-canvas-v1', draws: 0, lastBoard: '',
+   stock: null, view: null, pan: null, pinch: null, pointers: new Map(), boardPrefs: null, stockLoading: ''
   };
   try { PRO.drawings = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (_) { PRO.drawings = {}; }
   try { const h = JSON.parse(localStorage.getItem(HIDDEN_STORE) || '{}'); PRO.hidden = h && typeof h === 'object' && !Array.isArray(h) ? h : {}; } catch (_) { PRO.hidden = {}; }
@@ -66,6 +67,12 @@
   html += '<span class="pro-divider"></span><button type="button" data-pro-action="undo" title="撤销上一条画线">撤销</button>'
     + '<button type="button" data-pro-action="delete" title="删除选中的画线">删除</button>'
     + '<button type="button" data-pro-action="clear" title="清空当前板块的画线">清空</button></div></div>';
+  html += '<div class="pro-row pro-zoom-row"><span class="pro-label">K线缩放</span><div class="pro-btns pro-zoom" role="group" aria-label="K线缩放与平移">'
+    + '<button type="button" data-pro-zoom="out" aria-label="缩小K线，显示更多交易日">− 缩小</button>'
+    + '<output id="pro-zoom-readout" aria-live="polite">—</output>'
+    + '<button type="button" data-pro-zoom="in" aria-label="放大K线，显示更少交易日">＋ 放大</button>'
+    + '<button type="button" data-pro-zoom="reset" title="回到当前板块/个股的默认区间">复位</button>'
+    + '<span class="pro-zoom-hint">滚轮或双指缩放 · 空白处拖动平移</span></div></div>';
   html += '<div id="pro-drawing-settings" class="pro-drawing-settings" hidden></div>';
   toolbar.innerHTML = html;
   const chartTop = stage.closest('.chart-card').querySelector('.chart-top');
@@ -76,6 +83,15 @@
   legend.setAttribute('role', 'group');
   legend.setAttribute('aria-label', '图例显示与隐藏');
   toolbar.insertAdjacentElement('afterend', legend);
+  const stockBar = document.createElement('div');
+  stockBar.id = 'pro-stock-context';
+  stockBar.className = 'pro-stock-context';
+  stockBar.hidden = true;
+  stockBar.innerHTML = '<button type="button" class="pro-stock-back" data-pro-stock-back>← 返回板块</button>'
+    + '<div class="pro-stock-identity"><span class="pro-stock-kicker">个股日K</span><strong id="pro-stock-name"></strong><code id="pro-stock-code"></code></div>'
+    + '<span id="pro-stock-meta" class="pro-stock-meta"></span>'
+    + '<span id="pro-stock-quote" class="pro-stock-quote"></span>';
+  chartTop.insertAdjacentElement('afterend', stockBar);
 
   function isHidden(id) { return PRO.hidden[id] === true; }
   function saveHidden() { try { localStorage.setItem(HIDDEN_STORE, JSON.stringify(PRO.hidden)); } catch (_) {} }
@@ -116,7 +132,10 @@
       b.setAttribute('aria-pressed', String(on)); b.classList.toggle('active', on);
     });
     toolbar.querySelectorAll('[data-pro-sub]').forEach((b) => {
-      const on = PRO.subs.includes(b.dataset.proSub);
+      const disallowed = !!PRO.stock && b.dataset.proSub === 'amv';
+      const on = PRO.subs.includes(b.dataset.proSub) && !disallowed;
+      b.disabled = disallowed;
+      b.title = disallowed ? '个股日K不含板块活跃度 AMV' : '';
       b.setAttribute('aria-pressed', String(on)); b.classList.toggle('active', on && PRO.mode === 'pro');
     });
     toolbar.querySelectorAll('[data-pro-tool]').forEach((b) => {
@@ -131,11 +150,150 @@
     renderLegend();
     renderSettings();
   }
+  /* ---------- optional individual-stock context (lazy local archive) ---------- */
+  const STOCK_FILE = 'stock-kline-data.js';
+  const stockLines = {};
+  function stockPack() { return PRO.stock && window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks ? window.__SOLAR_STOCK_KLINES__.stocks[PRO.stock] || null : null; }
+  function arrayMean(a) { let s = 0; for (let i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+  function calculateStockLines(bars) {
+    const n = bars.length, close = bars.map((b) => b[4]), out = {};
+    const rolling = (N, src) => {
+      const a = new Array(n).fill(null); let sum = 0;
+      for (let i = 0; i < n; i++) { sum += src[i]; if (i >= N) sum -= src[i - N]; if (i >= N - 1) a[i] = sum / N; }
+      return a;
+    };
+    const ema = (N, src) => {
+      const a = new Array(n).fill(null), alpha = 2 / (N + 1); let prev = null;
+      for (let i = 0; i < n; i++) { if (!FINITE(src[i])) continue; prev = prev == null ? src[i] : src[i] * alpha + prev * (1 - alpha); a[i] = prev; }
+      return a;
+    };
+    const ma5 = rolling(5, close), ma10 = rolling(10, close), ma20 = rolling(20, close);
+    out.MA5 = ma5; out.MA10 = ma10; out.MA20 = ma20;
+    out.EMA12 = ema(12, close); out.EMA50 = ema(50, close);
+    const ma3 = rolling(3, close), ma6 = rolling(6, close), ma12 = rolling(12, close), ma24 = rolling(24, close);
+    out.BBI = close.map((_, i) => [ma3[i], ma6[i], ma12[i], ma24[i]].every(FINITE) ? (ma3[i] + ma6[i] + ma12[i] + ma24[i]) / 4 : null);
+    out.BOLL_MID = ma20.slice();
+    out.BOLL_UP = new Array(n).fill(null); out.BOLL_DOWN = new Array(n).fill(null);
+    for (let i = 19; i < n; i++) {
+      let v = 0; for (let j = i - 19; j <= i; j++) v += Math.pow(close[j] - ma20[i], 2);
+      const sd = Math.sqrt(v / 20); out.BOLL_UP[i] = ma20[i] + 2 * sd; out.BOLL_DOWN[i] = ma20[i] - 2 * sd;
+    }
+    const vol = bars.map((b) => FINITE(b[6]) ? b[6] : 0);
+    out.VWMA20 = new Array(n).fill(null);
+    for (let i = 19; i < n; i++) { let pv = 0, vv = 0; for (let j = i - 19; j <= i; j++) { pv += close[j] * vol[j]; vv += vol[j]; } out.VWMA20[i] = vv ? pv / vv : null; }
+    out.VOL_MA5 = rolling(5, vol); out.VOL_MA10 = rolling(10, vol);
+    const e12 = ema(12, close), e26 = ema(26, close);
+    out.DIF = close.map((_, i) => e12[i] == null || e26[i] == null ? null : e12[i] - e26[i]);
+    out.DEA = new Array(n).fill(null);
+    let prevDea = null; for (let i = 0; i < n; i++) { if (!FINITE(out.DIF[i])) continue; prevDea = prevDea == null ? out.DIF[i] : out.DIF[i] * .2 + prevDea * .8; out.DEA[i] = prevDea; }
+    out.MACD = out.DIF.map((v, i) => FINITE(v) && FINITE(out.DEA[i]) ? 2 * (v - out.DEA[i]) : null);
+    out.K = new Array(n).fill(null); out.D = new Array(n).fill(null); out.J = new Array(n).fill(null);
+    let k = 50, d = 50;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 8); let hi = -Infinity, lo = Infinity;
+      for (let j = a; j <= i; j++) { hi = Math.max(hi, bars[j][2]); lo = Math.min(lo, bars[j][3]); }
+      const rsv = hi === lo ? 50 : (close[i] - lo) / (hi - lo) * 100;
+      k = k * 2 / 3 + rsv / 3; d = d * 2 / 3 + k / 3; out.K[i] = k; out.D[i] = d; out.J[i] = 3 * k - 2 * d;
+    }
+    const rsi = (N) => {
+      const a = new Array(n).fill(null); let au = 0, ad = 0;
+      for (let i = 1; i < n; i++) { const delta = close[i] - close[i - 1]; au = (au * (N - 1) + Math.max(delta, 0)) / N; ad = (ad * (N - 1) + Math.max(-delta, 0)) / N; a[i] = au + ad ? au / (au + ad) * 100 : 50; }
+      return a;
+    };
+    out.RSI3 = rsi(3); out.RSI6 = rsi(6); out.RSI12 = rsi(12); out.RSI24 = rsi(24);
+    out.MOM10 = close.map((v, i) => i >= 10 && close[i - 10] ? (v - close[i - 10]) / Math.abs(close[i - 10]) * 100 : null);
+    return out;
+  }
+  function stockDetail() {
+    const pack = stockPack(), src = window.__SOLAR_STOCK_KLINES__; if (!pack || !src) return null;
+    const bars = pack.bars.map((r) => [src.dates[r[0]], r[1], r[2], r[3], r[4], r[6], r[5], 1]);
+    if (!stockLines[PRO.stock]) stockLines[PRO.stock] = calculateStockLines(bars);
+    return { name: pack.name, code: PRO.stock, key: 'stock:' + PRO.stock, stock: true, adjustment: pack.adjustment === 'raw' ? 'raw' : 'qfq', chart: { asof: src.asOf, volumeUnit: '万股', bars, lines: stockLines[PRO.stock] } };
+  }
   function detail() {
+    if (PRO.stock) return stockDetail();
     const m = DATA.modes[S.mode];
     return m && m.details ? m.details[S.boardByMode[S.mode]] || null : null;
   }
-  function boardId() { return S.mode + ':' + S.boardByMode[S.mode]; }
+  const stockTitle = $('chart-title'), stockSub = $('chart-sub'), stockNote = $('chart-note');
+  const boardTitleText = stockTitle ? stockTitle.textContent : '', boardNoteText = stockNote ? stockNote.textContent : '';
+  let stockLoadPromise = null;
+  function loadStockArchive() {
+    if (window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks) return Promise.resolve(window.__SOLAR_STOCK_KLINES__);
+    if (stockLoadPromise) return stockLoadPromise;
+    stockLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'studio-assets/' + STOCK_FILE; s.async = true;
+      s.onload = () => window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks
+        ? resolve(window.__SOLAR_STOCK_KLINES__) : reject(new Error('个股K线档案为空'));
+      s.onerror = () => { s.remove(); stockLoadPromise = null; reject(new Error('个股K线档案加载失败')); };
+      document.head.appendChild(s);
+    });
+    return stockLoadPromise;
+  }
+  function syncStockContext() {
+    const d = stockDetail();
+    if (!PRO.stock || !d) { if (!PRO.stock) stockBar.hidden = true; return; }
+    const bars = d.chart.bars, last = bars[bars.length - 1], src = window.__SOLAR_STOCK_KLINES__;
+    stockBar.hidden = false;
+    const sn = $('pro-stock-name'), sc = $('pro-stock-code'), sm = $('pro-stock-meta'), sq = $('pro-stock-quote');
+    if (sn) sn.textContent = d.name; if (sc) sc.textContent = d.code;
+    const adj = d.adjustment === 'raw' ? '未复权' : '前复权';
+    if (sm) { sm.textContent = '公开行情归档 · ' + adj + ' · ' + bars.length + ' 根 · ' + bars[0][0] + ' 至 ' + last[0]; sm.title = src && src.source ? src.source : '公开日K接口'; }
+    if (sq) {
+      const pct = Number(last[5]) || 0;
+      sq.textContent = '收盘 ' + last[4].toFixed(2) + '  ' + (pct > 0 ? '+' : '') + pct.toFixed(2) + '%';
+      sq.classList.toggle('is-up', pct > 0); sq.classList.toggle('is-down', pct < 0);
+    }
+    if (stockTitle) stockTitle.textContent = d.name + ' · 个股日K';
+    if (stockSub) stockSub.textContent = d.name + ' ' + d.code + ' · 日K · ' + adj + ' · ' + bars.length + ' 个交易日';
+    if (stockNote) stockNote.textContent = '个股日K为自选公开行情归档，与板块指数分别展示；成交量单位万股。';
+  }
+  async function openStock(code) {
+    if (!code || typeof code !== 'string') return false;
+    if (PRO.stock === code && stockPack()) { stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); return true; }
+    const switchingStock = !!PRO.stock;
+    if (!switchingStock) PRO.boardPrefs = { main: PRO.main, subs: PRO.subs.slice() };
+    PRO.stock = code; PRO.stockLoading = code; PRO.view = null; PRO.pan = null; PRO.pinch = null; PRO.pointers.clear();
+    PRO.drag = null; PRO.draft = null; PRO.selected = null; PRO.hover = null; proTip.hidden = true;
+    if (!switchingStock) { PRO.main = 'ma'; PRO.subs = ['macd', 'vol']; }
+    stockBar.hidden = false;
+    const sn = $('pro-stock-name'), sc = $('pro-stock-code'), sm = $('pro-stock-meta'), sq = $('pro-stock-quote');
+    if (sn) sn.textContent = code; if (sc) sc.textContent = code; if (sm) sm.textContent = '正在加载个股日K档案…'; if (sq) sq.textContent = '';
+    if (PRO.mode !== 'pro') enterPro(); else { render(); syncButtons(); }
+    try {
+      await loadStockArchive();
+      if (PRO.stock !== code) return false;
+      const d = stockDetail(); if (!d) throw new Error('该证券暂无日K档案');
+      PRO.stockLoading = ''; PRO.view = null; lastSig = ''; enterPro(); syncStockContext();
+      stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast('已切换至 ' + d.name + ' ' + code + ' · ' + (d.adjustment === 'raw' ? '未复权' : '前复权') + '日K');
+      return true;
+    } catch (err) {
+      if (PRO.stock === code) {
+        PRO.stock = null; PRO.stockLoading = ''; PRO.view = null;
+        PRO.main = PRO.boardPrefs ? PRO.boardPrefs.main : 'ma'; PRO.subs = PRO.boardPrefs ? PRO.boardPrefs.subs.slice() : ['jrs3', 'amv']; PRO.boardPrefs = null;
+        if (stockTitle) stockTitle.textContent = boardTitleText; if (stockNote) stockNote.textContent = boardNoteText;
+        const bd = detail(); if (stockSub) stockSub.textContent = (bd ? bd.name : '当前板块') + ' · 日 K · 前复权板块指数 · 近 ' + S.range + ' 个交易日';
+        syncButtons(); render(); toast('个股K线暂不可用：' + (err && err.message ? err.message : '档案加载失败'));
+      }
+      return false;
+    }
+  }
+  function leaveStock(announce) {
+    if (!PRO.stock) return false;
+    const code = PRO.stock;
+    PRO.stock = null; PRO.stockLoading = ''; PRO.view = null; PRO.pan = null; PRO.pinch = null; PRO.pointers.clear();
+    PRO.drag = null; PRO.draft = null; PRO.selected = null; PRO.hover = null; proTip.hidden = true;
+    if (PRO.boardPrefs) { PRO.main = PRO.boardPrefs.main; PRO.subs = PRO.boardPrefs.subs.slice(); PRO.boardPrefs = null; }
+    stockBar.hidden = true; overlay.classList.remove('is-panning');
+    if (stockTitle) stockTitle.textContent = boardTitleText; if (stockNote) stockNote.textContent = boardNoteText;
+    const bd = detail(); if (stockSub) stockSub.textContent = (bd ? bd.name : '当前板块') + ' · 日 K · 前复权板块指数 · 近 ' + S.range + ' 个交易日';
+    lastSig = ''; syncButtons(); render();
+    if (announce) toast('已返回板块 · ' + (detail() && detail().name || '当前板块'));
+    return true;
+  }
+  function boardId() { return PRO.stock ? 'stock:' + PRO.stock : S.mode + ':' + S.boardByMode[S.mode]; }
   function drawings() { return PRO.drawings[boardId()] || (PRO.drawings[boardId()] = []); }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(PRO.drawings)); } catch (_) {} }
   function colors() {
@@ -149,9 +307,14 @@
   function getView() {
     const d = detail();
     if (!d || !d.chart || !Array.isArray(d.chart.bars)) return null;
-    const n0 = d.chart.bars.length, start = Math.max(0, n0 - S.range);
-    const bars = d.chart.bars.slice(start), lines = {};
-    Object.keys(d.chart.lines || {}).forEach((k) => { lines[k] = (d.chart.lines[k] || []).slice(start); });
+    const n0 = d.chart.bars.length; if (!n0) return null;
+    const key = boardId(), least = Math.min(5, n0);
+    if (!PRO.view || PRO.view.key !== key) PRO.view = { key: key, count: Math.min(S.range, n0), end: n0 };
+    PRO.view.count = clamp(Math.round(PRO.view.count), least, n0);
+    PRO.view.end = clamp(Math.round(PRO.view.end), PRO.view.count, n0);
+    const count = PRO.view.count, start = PRO.view.end - count;
+    const bars = d.chart.bars.slice(start, start + count), lines = {};
+    Object.keys(d.chart.lines || {}).forEach((k) => { lines[k] = (d.chart.lines[k] || []).slice(start, start + count); });
     if (!lines.MOM10) {
       lines.MOM10 = bars.map((b, i) => {
         const j = i - 10;
@@ -160,7 +323,7 @@
         return FINITE(prev) && FINITE(cur) && prev ? (cur - prev) / Math.abs(prev) * 100 : null;
       });
     }
-    return { d, bars, lines, start, total: n0 };
+    return { d, bars, lines, start, total: n0, count, end: PRO.view.end, key };
   }
   function niceScale(min, max, count) {
     if (max - min < 1e-10) { const p = Math.abs(max) * .01 || 1; min -= p; max += p; }
@@ -201,7 +364,7 @@
     if (key === 'vol') return { title: '量能均线', series: [['VOL MA5', c.gold, 'VOL_MA5'], ['VOL MA10', c.sky, 'VOL_MA10']] };
     return { title: '价格动能(自算10日，非原站专有公式)', series: [['MOM10', c.gold, 'MOM10']] };
   }
-  function activeSubs() { return SUBS.map((x) => x[0]).filter((k) => PRO.subs.includes(k)); }
+  function activeSubs() { return SUBS.map((x) => x[0]).filter((k) => PRO.subs.includes(k) && !(PRO.stock && k === 'amv')); }
   function advance(p, q, bounds, both) {
     const dx = q[0] - p[0], dy = q[1] - p[1];
     if (!dx && !dy) return q.slice();
@@ -404,6 +567,7 @@
   function render() {
     const view = getView();
     if (!view || PRO.mode !== 'pro') return;
+    if (PRO.stock) syncStockContext();
     const rect = overlay.getBoundingClientRect();
     if (rect.width < 20 || rect.height < 20) return;
     overlay.hidden = false;
@@ -411,7 +575,7 @@
     if (overlay.width !== bw || overlay.height !== bh) { overlay.width = bw; overlay.height = bh; }
     const W = rect.width, H = rect.height, ctx = overlay.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const c = colors(), bars = view.bars, lines = view.lines, n = bars.length;
+    const c = colors(), bars = view.bars, lines = view.lines, n = bars.length, n0 = view.total, least = Math.min(5, n0);
     const left = W < 420 ? 40 : 50, right = W < 420 ? 7 : 12, top = 8, bottom = 23;
     const plotW = W - left - right, step = plotW / n, x = (i) => left + (i + .5) * step;
     const subs = activeSubs(), gap = 15;
@@ -499,6 +663,17 @@
     });
     if (PRO.draft) drawLineTool(ctx, PRO.draft, PRO.geo, c, false);
     if (PRO.hover != null) drawCrosshair(ctx, PRO.hover, c);
+    const zoomRead = document.getElementById('pro-zoom-readout');
+    if (zoomRead) {
+      zoomRead.textContent = n + ' / ' + n0 + ' 根';
+      zoomRead.title = '当前显示 ' + String(bars[0][0]) + ' 至 ' + String(bars[n - 1][0]);
+      const zin = toolbar.querySelector('[data-pro-zoom="in"]'), zout = toolbar.querySelector('[data-pro-zoom="out"]'), zr = toolbar.querySelector('[data-pro-zoom="reset"]');
+      if (zin) zin.disabled = n <= least;
+      if (zout) zout.disabled = n >= n0;
+      if (zr) zr.disabled = n === Math.min(S.range, n0) && PRO.view.end === n0;
+    }
+    overlay.setAttribute('aria-label', (PRO.stock ? view.d.name + ' ' + view.d.code + ' 个股' + (view.d.adjustment === 'raw' ? '未复权' : '前复权') + '日K' : '专业自研板块图表')
+      + '，显示 ' + n + ' / ' + n0 + ' 根，自 ' + bars[0][0] + ' 至 ' + bars[n - 1][0] + '。滚轮或双指缩放，选择工具下在空白处拖动平移；按加减键缩放，按 0 复位。');
     PRO.draws++; PRO.lastBoard = boardId();
   }
   function fmt(v, d) { return FINITE(v) ? Number(v).toFixed(d == null ? 2 : d) : '—'; }
@@ -604,13 +779,58 @@
       options: { resistance, close: true, current: true, previous: true }
     };
   }
+  /* ---------- viewport: wheel / buttons / pinch / drag panning ---------- */
+  function resetViewport(announce) {
+    const d = detail(); if (!d || !d.chart) return false;
+    const n0 = d.chart.bars.length, count = Math.min(S.range, n0);
+    PRO.view = { key: boardId(), count: count, end: n0 }; PRO.hover = null; proTip.hidden = true;
+    render(); syncButtons();
+    if (announce) toast('K线已复位到默认 ' + count + ' 根');
+    return true;
+  }
+  function zoomViewport(mult, anchorPx) {
+    const g = PRO.geo; if (!g || !FINITE(mult) || mult <= 0) return false;
+    const view = g.view, total = view.total, count = view.bars.length, least = Math.min(5, total);
+    const frac = clamp((anchorPx - g.left) / Math.max(1, g.plotW), 0, 1);
+    let next = mult > 1 ? Math.max(count + 1, Math.round(count * mult)) : Math.min(count - 1, Math.round(count * mult));
+    next = clamp(next, least, total); if (next === count) return false;
+    const anchorIndex = view.start + frac * count - .5;
+    const nextStart = clamp(Math.round(anchorIndex - frac * next + .5), 0, total - next);
+    PRO.view = { key: view.key, count: next, end: nextStart + next };
+    PRO.hover = null; proTip.hidden = true; render(); syncButtons(); return true;
+  }
+  function wheelZoom(ev) {
+    if (PRO.mode !== 'pro' || !PRO.geo) return;
+    ev.preventDefault();
+    const p = pos(ev), g = PRO.geo;
+    // Trackpad wheels emit many small deltas; clamp each event and respond smoothly.
+    const delta = clamp(ev.deltaY, -180, 180), mult = Math.exp(delta * .0022);
+    zoomViewport(mult, p.x >= g.left && p.x <= g.W - g.right ? p.x : g.left + g.plotW * .5);
+  }
+  overlay.addEventListener('wheel', wheelZoom, { passive: false });
+  overlay.addEventListener('dblclick', (ev) => { if (PRO.mode === 'pro') { ev.preventDefault(); resetViewport(false); } });
   overlay.addEventListener('pointerdown', (ev) => {
     if (PRO.mode !== 'pro' || !PRO.geo) return;
     overlay.focus({ preventScroll: true });
     const p = pos(ev), g = PRO.geo;
+    if (ev.pointerType === 'touch') {
+      PRO.pointers.set(ev.pointerId, { x: p.x, y: p.y });
+      if (PRO.pointers.size >= 2) {
+        const pts = Array.from(PRO.pointers.values()).slice(-2);
+        PRO.pinch = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), mid: (pts[0].x + pts[1].x) / 2 };
+        PRO.pan = null; PRO.drag = null; PRO.draft = null; PRO.hover = null; proTip.hidden = true;
+        overlay.classList.remove('is-panning');
+        try { overlay.setPointerCapture(ev.pointerId); } catch (_) {}
+        ev.preventDefault(); return;
+      }
+    }
     if (PRO.tool === 'select') {
       const d = hit(p.x, p.y); PRO.selected = d ? d.id : null; PRO.hover = clamp(Math.round((p.x - g.left) / g.step - .5), 0, g.n - 1);
       if (d && d.tool !== 'keyk') { PRO.drag = { id: d.id, start: p, orig: JSON.parse(JSON.stringify(d.pts)), origOptions: d.options ? JSON.parse(JSON.stringify(d.options)) : null, moved: false }; try { overlay.setPointerCapture(ev.pointerId); } catch (_) {} }
+      else if (!d && (ev.pointerType === 'touch' || ev.button === 0) && p.x >= g.left && p.x <= g.W - g.right && p.y >= g.top && p.y <= g.H - g.bottom) {
+        PRO.pan = { pointerId: ev.pointerId, startX: p.x, startEnd: g.view.end, moved: false };
+        overlay.classList.add('is-panning'); try { overlay.setPointerCapture(ev.pointerId); } catch (_) {}
+      }
       render(); syncButtons(); renderSettings(); return;
     }
     if (p.x < g.left || p.x > g.W - g.right || p.y < g.mainTop || p.y > g.mainBottom) return;
@@ -632,6 +852,25 @@
   overlay.addEventListener('pointermove', (ev) => {
     if (PRO.mode !== 'pro' || !PRO.geo) return;
     const p = pos(ev), g = PRO.geo;
+    if (PRO.pointers.has(ev.pointerId)) PRO.pointers.set(ev.pointerId, { x: p.x, y: p.y });
+    if (PRO.pinch && PRO.pointers.size >= 2) {
+      const pts = Array.from(PRO.pointers.values()).slice(0, 2), dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      const mid = (pts[0].x + pts[1].x) / 2;
+      ev.preventDefault();
+      if (dist > 0 && PRO.pinch.dist > 0 && Math.abs(dist - PRO.pinch.dist) > .5) {
+        if (zoomViewport(PRO.pinch.dist / dist, mid)) { /* pinching apart (dist grows) reduces the bar count */ }
+        PRO.pinch.dist = dist; PRO.pinch.mid = mid;
+      }
+      return;
+    }
+    if (PRO.pan && PRO.pan.pointerId === ev.pointerId) {
+      const dx = p.x - PRO.pan.startX;
+      if (!PRO.pan.moved && Math.abs(dx) < 3) return;
+      PRO.pan.moved = true; PRO.hover = null; proTip.hidden = true;
+      const total = g.view.total, count = g.view.bars.length, movedEnd = clamp(PRO.pan.startEnd - Math.round(dx / g.step), count, total);
+      if (movedEnd !== g.view.end) { PRO.view = { key: g.view.key, count: count, end: movedEnd }; render(); }
+      return;
+    }
     if (PRO.drag) {
       const drag = PRO.drag, dx = p.x - drag.start.x, dy = p.y - drag.start.y;
       if (!drag.moved && Math.hypot(dx, dy) < 2.5) return;
@@ -653,16 +892,41 @@
     } else if (PRO.hover != null) { PRO.hover = null; proTip.hidden = true; render(); }
   });
   overlay.addEventListener('pointerup', (ev) => {
+    if (PRO.pointers.has(ev.pointerId)) {
+      PRO.pointers.delete(ev.pointerId);
+      if (PRO.pinch) {
+        if (PRO.pointers.size < 2) PRO.pinch = null;
+        try { overlay.releasePointerCapture(ev.pointerId); } catch (_) {}
+        render(); syncButtons(); return;
+      }
+    }
+    if (PRO.pan && PRO.pan.pointerId === ev.pointerId) {
+      const moved = PRO.pan.moved; PRO.pan = null; overlay.classList.remove('is-panning');
+      try { overlay.releasePointerCapture(ev.pointerId); } catch (_) {}
+      render(); syncButtons(); if (moved) toast('已平移K线 · ' + PRO.view.count + ' 根窗口'); return;
+    }
     if (PRO.drag) { if (PRO.drag.moved) { save(); syncButtons(); renderSettings(); } PRO.drag = null; render(); return; }
     if (!PRO.draft) return;
     const p = pos(ev), q = PRO.draft.pts[0];
     if (PRO.draft.pts.length < 2 || Math.hypot(p.x - q.px, p.y - q.py) < 4) { PRO.draft.pts = [q]; return; }
     const d = PRO.draft; d.pts = d.pts.map((z) => ({ x: z.x, y: z.y })); finalize(d);
   });
-  overlay.addEventListener('pointerleave', () => { if (!PRO.draft && !PRO.drag) { PRO.hover = null; proTip.hidden = true; render(); } });
-  overlay.addEventListener('pointercancel', () => { PRO.drag = null; PRO.draft = null; render(); });
+  overlay.addEventListener('pointerleave', () => { if (!PRO.draft && !PRO.drag && !PRO.pan && !PRO.pinch && !PRO.pointers.size) { PRO.hover = null; proTip.hidden = true; render(); } });
+  overlay.addEventListener('pointercancel', (ev) => {
+    if (PRO.pointers.has(ev.pointerId)) PRO.pointers.delete(ev.pointerId);
+    if (!PRO.pointers.size) { PRO.pinch = null; PRO.pan = null; overlay.classList.remove('is-panning'); }
+    PRO.drag = null; PRO.draft = null; render();
+  });
   overlay.addEventListener('keydown', (ev) => {
     const g = PRO.geo; if (!g) return;
+    if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && (ev.key === '+' || ev.key === '=' || ev.key === '-' || ev.key === '_' || ev.key === '0')) {
+      ev.preventDefault();
+      const mid = g.left + g.plotW * .5;
+      if (ev.key === '0') resetViewport(true);
+      else if (ev.key === '+' || ev.key === '=') zoomViewport(1 / 1.25, mid);
+      else zoomViewport(1.25, mid);
+      return;
+    }
     if (ev.key === 'Escape') { PRO.drag = null; PRO.draft = null; PRO.selected = null; render(); syncButtons(); renderSettings(); return; }
     if (ev.key === 'Delete' || ev.key === 'Backspace') {
       if (!PRO.selected) return; ev.preventDefault(); const ds = drawings(), j = ds.findIndex((d) => d.id === PRO.selected);
@@ -748,10 +1012,18 @@
   });
   toolbar.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.proZoom) {
+      if (PRO.mode !== 'pro') enterPro();
+      const g = PRO.geo; if (!g) return;
+      if (b.dataset.proZoom === 'reset') resetViewport(true);
+      else zoomViewport(b.dataset.proZoom === 'in' ? 1 / 1.25 : 1.25, g.left + g.plotW * .5);
+      return;
+    }
     if (b.dataset.proBasic) { basic(); return; }
     if (b.dataset.proMain) { PRO.main = b.dataset.proMain; PRO.selected = null; enterPro(); return; }
     if (b.dataset.proSub) {
       const k = b.dataset.proSub;
+      if (PRO.stock && k === 'amv') { toast('个股日K不含板块活跃度 AMV'); return; }
       if (PRO.subs.includes(k)) { PRO.subs = PRO.subs.filter((q) => q !== k); }
       else { if (PRO.subs.length >= 4) { toast('副图最多同时叠加四个指标，先取消一个。'); return; } PRO.subs.push(k); }
       enterPro(); return;
@@ -770,6 +1042,16 @@
     const el = $('toast'); if (!el) return; el.textContent = message; el.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 2400);
   }
+  stockBar.addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-pro-stock-back]')) leaveStock(true);
+  });
+  document.querySelectorAll('.range-switch [data-range]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!PRO.view && !PRO.stock) return;
+      PRO.view = null; PRO.hover = null; proTip.hidden = true;
+      if (PRO.mode === 'pro') { render(); syncButtons(); }
+    });
+  });
   let lastSig = '';
   function sync() {
     const d = detail(), r = stage.getBoundingClientRect();
@@ -783,5 +1065,6 @@
   if (window.MutationObserver) new MutationObserver(() => { if (PRO.mode === 'pro') render(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   // 首次打开即进入专业视图时，先解除叠加层的 hidden 属性；否则隐藏元素量不到尺寸，同步循环也不会自行恢复。
   if (PRO.mode === 'pro') enterPro(); else syncButtons();
+  PRO.openStock = openStock; PRO.leaveStock = leaveStock; PRO.zoom = zoomViewport; PRO.resetViewport = resetViewport;
   window.__SOLAR_PRO_INSIGHTS__ = PRO;
 })();
