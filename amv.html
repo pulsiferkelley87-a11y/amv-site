@@ -8,9 +8,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090d12">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23efb95c'/%3E%3Ccircle cx='24' cy='24' r='7' fill='%23101922'/%3E%3Cg stroke='%23101922' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5'/%3E%3C/g%3E%3C/svg%3E">
-  <link rel="stylesheet" href="studio-assets/amv.css?v=studio-dark-1">
-  <script defer src="studio-assets/amv-data.js?v=studio-dark-1"></script>
-  <script defer src="studio-assets/amv.js?v=studio-dark-1"></script>
+  <link rel="stylesheet" href="studio-assets/amv.css?v=studio-pro-20261227">
+  <link rel="stylesheet" href="studio-assets/studio-pro.css?v=studio-pro-20261227">
+  <script defer src="studio-assets/amv-data.js?v=studio-pro-20261227"></script>
+  <script defer src="studio-assets/amv.js?v=studio-pro-20261227"></script>
+  <script defer src="studio-assets/amv-pro.js?v=studio-pro-20261227"></script>
 </head>
 <body>
   <a class="skip-link" href="#dashboard">跳到主要内容</a>
@@ -53,6 +55,7 @@
       </div>
       <p class="range-copy" id="range-copy">—</p>
       <p class="archive-copy"><span aria-hidden="true">◆</span> 自有图表 · 只读归档 · 非实时行情</p>
+      <div class="amv-pro-actions" aria-label="研究工作台"><button type="button" id="amv-export-open">导出中心</button><button type="button" id="amv-watch-open">我的自选 <b>0</b></button></div>
     </section>
 
     <section class="top-grid" aria-label="市场温度与贡献演变">
@@ -86,6 +89,7 @@
     <section class="bottom-grid" aria-label="贡献榜与详情">
       <article class="card board-card">
         <header class="card-head compact"><div><h2>板块贡献榜</h2><p id="board-total">申万二级 · 130</p></div><button class="head-action" id="board-sort" type="button" aria-pressed="true" title="切换贡献排序">贡献 ↓</button></header>
+        <div class="amv-list-filter" role="group" aria-label="贡献方向"><button type="button" data-board-dir="all" aria-pressed="true">全部</button><button type="button" data-board-dir="positive" aria-pressed="false">正向贡献</button><button type="button" data-board-dir="negative" aria-pressed="false">负向贡献</button><span>点击星标加入自选</span></div>
         <div class="list-head board-cols"><span>#</span><span>板块</span><span>贡献 %</span><span>近30日</span></div>
         <div class="rank-list" id="board-list" role="listbox" aria-label="申万二级板块贡献榜"></div>
         <footer class="card-foot">共 <b id="board-count-foot">130</b> 个板块；默认按指数贡献从高到低。点击查看详情。</footer>
@@ -96,6 +100,7 @@
         <label class="search-box" for="stock-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="stock-search" type="search" placeholder="搜索名称 / 代码" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
         <div class="list-head stock-cols"><span>#</span><span>股票</span><span>贡献 %</span><span>近30日</span></div>
         <div class="rank-list" id="stock-list" role="listbox" aria-label="个股贡献榜"></div>
+        <div class="amv-list-more"><button type="button" id="stock-more">显示完整榜单</button></div>
         <footer class="card-foot" id="stock-foot">—</footer>
       </article>
 
@@ -106,6 +111,7 @@
     </section>
   </main>
 
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <footer class="site-footer"><div><strong>小太阳研究台</strong> · 独立界面与自研图表；数据为 2026-12-25 收盘后的真实归档。</div><div>仅供学习研究 · 历史数据不代表未来表现</div></footer>
   <noscript><p class="noscript">请启用 JavaScript 以查看自研互动图表。</p></noscript>
 </body>
