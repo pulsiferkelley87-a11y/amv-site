@@ -12,12 +12,14 @@
   const FINITE = (v) => typeof v === 'number' && Number.isFinite(v);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const STORE = 'solar.studio.drawings.v1';
+  const HIDDEN_STORE = 'solar.studio.seriesHidden.v1';
   const PRO = {
-    mode: 'basic', main: 'ma', subs: ['jrs3', 'amv'], tool: 'select',
-    drawings: {}, selected: null, draft: null, hover: null, undo: [], geo: null,
+    mode: 'pro', main: 'ma', subs: ['jrs3', 'amv'], tool: 'select',
+    drawings: {}, hidden: {}, selected: null, draft: null, hover: null, undo: [], geo: null, drag: null,
     engine: 'solar-pro-canvas-v1', draws: 0, lastBoard: ''
   };
   try { PRO.drawings = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (_) { PRO.drawings = {}; }
+  try { const h = JSON.parse(localStorage.getItem(HIDDEN_STORE) || '{}'); PRO.hidden = h && typeof h === 'object' && !Array.isArray(h) ? h : {}; } catch (_) { PRO.hidden = {}; }
   window.__SOLAR_PRO_INSIGHTS__ = PRO;
   const baseCanvas = $('main-chart');
   const stage = $('chart-stage');
@@ -42,12 +44,13 @@
   ];
   const SUBS = [
     ['amv', 'AMV'], ['jrs3', 'JRS3'], ['macd', 'MACD'], ['kdj', 'KDJ'],
-    ['rsi', 'RSI'], ['vol', '量能'], ['mom', '动量']
+    ['rsi', 'RSI'], ['vol', 'VOL'], ['mom', '动能(自算)']
   ];
   const TOOLS = [
-    ['select', '光标'], ['trend', '趋势线'], ['ray', '射线'], ['hline', '水平线'],
-    ['vline', '垂直线'], ['rect', '矩形'], ['arrow', '箭头'], ['measure', '测量'],
-    ['fib', '黄金分割'], ['text', '文字标注']
+    ['select', '选择'], ['trend', '趋势线段'], ['ray', '射线'], ['extline', '延伸直线'],
+    ['rayh', '水平射线'], ['hline', '标价横线'], ['vline', '垂直线'], ['rect', '矩形'],
+    ['arrow', '箭头'], ['measure', '测量线'], ['fib', '斐波那契回撤'], ['text', '文字'],
+    ['regression', '回归趋势'], ['pattern', 'K线形态'], ['keyk', '关键K标注'], ['position', '开仓计算']
   ];
   const toolbar = document.createElement('div');
   toolbar.className = 'pro-toolbar';
@@ -63,9 +66,49 @@
   html += '<span class="pro-divider"></span><button type="button" data-pro-action="undo" title="撤销上一条画线">撤销</button>'
     + '<button type="button" data-pro-action="delete" title="删除选中的画线">删除</button>'
     + '<button type="button" data-pro-action="clear" title="清空当前板块的画线">清空</button></div></div>';
+  html += '<div id="pro-drawing-settings" class="pro-drawing-settings" hidden></div>';
   toolbar.innerHTML = html;
   const chartTop = stage.closest('.chart-card').querySelector('.chart-top');
   chartTop.insertAdjacentElement('afterend', toolbar);
+  const legend = document.createElement('div');
+  legend.id = 'pro-legend';
+  legend.className = 'pro-legend';
+  legend.setAttribute('role', 'group');
+  legend.setAttribute('aria-label', '图例显示与隐藏');
+  toolbar.insertAdjacentElement('afterend', legend);
+
+  function isHidden(id) { return PRO.hidden[id] === true; }
+  function saveHidden() { try { localStorage.setItem(HIDDEN_STORE, JSON.stringify(PRO.hidden)); } catch (_) {} }
+  function subPrefix(key) {
+    return ({ amv: 'AMV', jrs3: 'JRS3', macd: 'MACD', kdj: 'KDJ', rsi: 'RSI', vol: '量能均线', mom: '自算动能' })[key] || key;
+  }
+  function legendEntries() {
+    const c = colors(), entries = [];
+    mainDefs().forEach((d) => entries.push({ id: 'main:' + d[0], label: d[0], color: d[1], kind: '主图' }));
+    entries.push({ id: 'vol:BARS', label: '成交量', color: c.up, kind: '成交量' });
+    activeSubs().forEach((key) => {
+      const def = subDefs(key), prefix = subPrefix(key);
+      if (key === 'amv') entries.push({ id: 'sub:amv:hist', label: prefix + ' · 活跃柱', color: c.up, kind: '副图' });
+      if (key === 'macd') entries.push({ id: 'sub:macd:MACD', label: prefix + ' · 柱', color: c.up, kind: '副图' });
+      def.series.forEach((s) => entries.push({ id: 'sub:' + key + ':' + s[0], label: prefix + ' · ' + s[0], color: s[1], kind: '副图' }));
+    });
+    return entries;
+  }
+  function renderLegend() {
+    legend.innerHTML = '';
+    legendEntries().forEach((entry) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.proSeries = entry.id; b.title = (isHidden(entry.id) ? '显示 ' : '隐藏 ') + entry.label;
+      b.setAttribute('aria-pressed', String(!isHidden(entry.id)));
+      b.classList.toggle('is-off', isHidden(entry.id));
+      const dot = document.createElement('i'); dot.style.background = entry.color; b.appendChild(dot);
+      b.appendChild(document.createTextNode(entry.label));
+      legend.appendChild(b);
+    });
+    const reset = document.createElement('button');
+    reset.type = 'button'; reset.className = 'pro-legend-reset'; reset.textContent = '全部显示'; reset.hidden = !legendEntries().some((e) => isHidden(e.id));
+    legend.appendChild(reset);
+  }
 
   function syncButtons() {
     toolbar.querySelectorAll('[data-pro-main]').forEach((b) => {
@@ -85,6 +128,8 @@
     if (basic) basic.classList.toggle('active', PRO.mode === 'basic');
     toolbar.querySelectorAll('[data-pro-action=delete]').forEach((b) => { b.disabled = !PRO.selected; });
     overlay.classList.toggle('drawing', PRO.tool !== 'select');
+    renderLegend();
+    renderSettings();
   }
   function detail() {
     const m = DATA.modes[S.mode];
@@ -149,15 +194,165 @@
   function subDefs(key) {
     const c = colors();
     if (key === 'amv') return { title: 'AMV 活跃总值', series: [['AMV', c.gold], ['MA10', c.sky, 'AMV_LINE10'], ['MA20', c.purple, 'AMV_LINE20']] };
-    if (key === 'jrs3') return { title: 'JRS3', series: [['JRS3', c.purple, 'RSI3']] };
+    if (key === 'jrs3') return { title: 'JRS3', series: [['J', c.purple], ['RSI3', c.sky]], range: [-25, 115] };
     if (key === 'macd') return { title: 'MACD', series: [['DIF', c.gold], ['DEA', c.sky]] };
     if (key === 'kdj') return { title: 'KDJ', series: [['K', c.gold], ['D', c.sky], ['J', c.purple]], range: [0, 100] };
     if (key === 'rsi') return { title: 'RSI', series: [['RSI6', c.gold], ['RSI12', c.sky], ['RSI24', c.purple]], range: [0, 100] };
     if (key === 'vol') return { title: '量能均线', series: [['VOL MA5', c.gold, 'VOL_MA5'], ['VOL MA10', c.sky, 'VOL_MA10']] };
-    return { title: '动量 MOM10', series: [['MOM10', c.gold, 'MOM10']] };
+    return { title: '价格动能(自算10日，非原站专有公式)', series: [['MOM10', c.gold, 'MOM10']] };
   }
   function activeSubs() { return SUBS.map((x) => x[0]).filter((k) => PRO.subs.includes(k)); }
+  function advance(p, q, bounds, both) {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    if (!dx && !dy) return q.slice();
+    let lo = both ? -Infinity : 0, hi = Infinity;
+    if (dx > 0) { hi = Math.min(hi, (bounds.right - p[0]) / dx); lo = both ? Math.max(lo, (bounds.left - p[0]) / dx) : lo; }
+    else if (dx < 0) { hi = Math.min(hi, (bounds.left - p[0]) / dx); lo = both ? Math.max(lo, (bounds.right - p[0]) / dx) : lo; }
+    if (dy > 0) { hi = Math.min(hi, (bounds.bottom - p[1]) / dy); lo = both ? Math.max(lo, (bounds.top - p[1]) / dy) : lo; }
+    else if (dy < 0) { hi = Math.min(hi, (bounds.top - p[1]) / dy); lo = both ? Math.max(lo, (bounds.bottom - p[1]) / dy) : lo; }
+    if (!FINITE(hi)) hi = 1;
+    if (hi < 1 && !both) return q.slice();
+    const k = both ? hi : Math.max(1, hi);
+    if (!FINITE(k)) return q.slice();
+    return [p[0] + dx * k, p[1] + dy * k];
+  }
+  function barPrice(bar, source) {
+    if (!bar) return null;
+    const vals = { open: bar[1], high: bar[2], low: bar[3], close: bar[4] };
+    let v;
+    if (source === 'hl2') v = (bar[2] + bar[3]) / 2;
+    else if (source === 'hlc3') v = (bar[2] + bar[3] + bar[4]) / 3;
+    else if (source === 'ohlc4') v = (bar[1] + bar[2] + bar[3] + bar[4]) / 4;
+    else if (source === 'hlcc4') v = (bar[2] + bar[3] + bar[4] * 2) / 4;
+    else v = vals[source] == null ? bar[4] : vals[source];
+    return FINITE(v) && v > 0 ? v : null;
+  }
+  function regressionFit(d, g) {
+    const p = d.pts.map((q) => [q.x * g.W, q.y * g.H]);
+    if (!p[1]) return null;
+    const idx = (sx) => clamp(Math.round((sx - g.left) / g.step - .5), 0, g.n - 1);
+    const a = idx(p[0][0]), b = idx(p[1][0]), first = Math.min(a, b), last = Math.max(a, b);
+    const opt = d.options || {}, rows = [];
+    for (let i = first; i <= last; i++) {
+      const price = barPrice(g.view.bars[i], opt.source || 'close');
+      if (price != null) rows.push({ i, y: Math.log10(price) });
+    }
+    if (rows.length < 2) return null;
+    const mx = rows.reduce((s, r) => s + r.i, 0) / rows.length, my = rows.reduce((s, r) => s + r.y, 0) / rows.length;
+    let num = 0, den = 0;
+    rows.forEach((r) => { num += (r.i - first - (mx - first)) * (r.y - my); den += Math.pow(r.i - first - (mx - first), 2); });
+    if (!(den > 0)) return null;
+    const slope = num / den, intercept = my - slope * (mx - first);
+    const sigma = Math.sqrt(rows.reduce((s, r) => s + Math.pow(r.y - (intercept + slope * (r.i - first)), 2), 0) / rows.length);
+    const end = opt.extend ? g.n - 1 : last;
+    const at = (i, band) => {
+      const price = Math.pow(10, intercept + slope * (i - first) + (band || 0) * sigma);
+      return [g.x(i), g.y(price)];
+    };
+    return { first, last, end, slope, sigma, at };
+  }
+  function drawAdvancedTool(ctx, d, g, c, selected) {
+    const W = g.W, H = g.H, pts = d.pts.map((p) => [p.x * W, p.y * H]);
+    const col = d.color || c.gold, p0 = pts[0], p1 = pts[1] || p0;
+    const edges = [];
+    ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = selected ? 2.2 : 1.45; ctx.lineJoin = 'round';
+    if (d.tool === 'extline') {
+      const a = advance(p0, p1, g, true), b = advance(p1, p0, g, true);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); edges.push([a, b]);
+    } else if (d.tool === 'rayh') {
+      const end = [W - g.right, p0[1]];
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(end[0], end[1]); ctx.stroke(); edges.push([p0, end]);
+      if (selected) { ctx.font = '10px Consolas,monospace'; ctx.fillStyle = c.gold; ctx.textAlign = 'right'; ctx.fillText(Number(g.invPrice(p0[1])).toFixed(2), W - g.right - 3, p0[1] - 5); }
+    } else if (d.tool === 'regression') {
+      const fit = regressionFit(d, g);
+      if (fit) {
+        const opt = d.options || {}, up = opt.upper == null ? 2 : Number(opt.upper), dn = opt.lower == null ? 2 : Number(opt.lower);
+        const mid = [], hi = [], lo = [];
+        for (let i = fit.first; i <= fit.end; i++) { mid.push(fit.at(i, 0)); hi.push(fit.at(i, up)); lo.push(fit.at(i, -dn)); }
+        const path = (a) => { ctx.beginPath(); a.forEach((p, i) => { if (!i) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); }); };
+        if (opt.fill !== false) {
+          ctx.save(); ctx.beginPath(); hi.forEach((p, i) => { if (!i) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); }); lo.slice().reverse().forEach((p) => ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fillStyle = c.sky + '17'; ctx.fill(); ctx.restore();
+        }
+        ctx.save(); ctx.strokeStyle = c.sky + 'bb'; ctx.setLineDash([5, 4]); path(hi); ctx.stroke(); ctx.strokeStyle = c.purple + 'bb'; path(lo); ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = col; path(mid); ctx.stroke(); edges.push(mid);
+      }
+    } else if (d.tool === 'pattern') {
+      const shape = d.options && d.options.shape;
+      const left = Math.min(p0[0], p1[0]), right = Math.max(p0[0], p1[0]), top = Math.min(p0[1], p1[1]), bottom = Math.max(p0[1], p1[1]);
+      if (Array.isArray(shape) && shape.length) {
+        const opt = d.options, step = (right - left) / shape.length, opacity = clamp(Number(opt.opacity == null ? 80 : opt.opacity), 5, 100) / 100, mono = opt.palette !== 'original';
+        ctx.save(); ctx.globalAlpha = opacity; ctx.lineWidth = 1;
+        let last = null;
+        shape.forEach((row, i) => {
+          if (!row) { last = null; return; }
+          const cx = opt.flipX ? right - (i + .5) * step : left + (i + .5) * step;
+          const vy = (v) => bottom - (opt.flipY ? 1 - v : v) * (bottom - top);
+          const color = mono ? c.sky : row[3] >= row[0] ? c.up : c.down;
+          if (opt.style === 'line') {
+            const yy = vy(row[3]);
+            if (last) { ctx.strokeStyle = color; ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(cx, yy); ctx.stroke(); }
+            last = [cx, yy]; return;
+          }
+          ctx.strokeStyle = color; ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(cx, vy(row[1])); ctx.lineTo(cx, vy(row[2])); ctx.stroke();
+          const y1 = vy(row[0]), y2 = vy(row[3]); ctx.fillRect(cx - Math.max(.7, step * .34), Math.min(y1, y2), Math.max(1.2, step * .68), Math.max(1, Math.abs(y2 - y1)));
+        });
+        ctx.restore(); ctx.save(); ctx.strokeStyle = col + (selected ? 'ee' : '77'); ctx.lineWidth = 1; ctx.setLineDash(selected ? [] : [5, 4]); ctx.strokeRect(left, top, right - left, bottom - top); ctx.restore();
+        edges.push([[left, top], [right, top]], [[right, top], [right, bottom]], [[right, bottom], [left, bottom]], [[left, bottom], [left, top]]);
+      } else if (pts.length > 1) {
+        ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([5, 4]); ctx.strokeRect(left, top, right - left, bottom - top); ctx.restore();
+        edges.push([[left, top], [right, top]], [[right, top], [right, bottom]], [[right, bottom], [left, bottom]], [[left, bottom], [left, top]]);
+      }
+    } else if (d.tool === 'keyk') {
+      const bars = g.view.bars, i0 = bars.findIndex((b) => b[0] === d.date);
+      if (i0 >= 0 && d.k) {
+        const k = d.k, resistance = k.resistance, opt = d.options || {}, dy = resistance ? -1 : 1;
+        const current = resistance ? k.high : k.low, previous = resistance ? k.prevHigh : k.prevLow;
+        const color = resistance ? c.purple : c.gold, x = g.x(i0), y = g.y(current);
+        ctx.strokeStyle = color; ctx.fillStyle = color;
+        [-4, 4].forEach((dx) => { ctx.beginPath(); ctx.moveTo(x + dx, y + dy * 8); ctx.lineTo(x, y + dy * 3); ctx.stroke(); });
+        const levels = [];
+        [[opt.close !== false, k.close, resistance ? '压力' : '支撑', true], [opt.current !== false, current, resistance ? '最高' : '最低', false], [opt.previous !== false, previous, resistance ? '前高' : '前低', false]].forEach((a) => {
+          if (!a[0] || levels.some((l) => Math.abs(l.price - a[1]) < 1e-10)) return;
+          let end = i0;
+          for (let j = i0; j < bars.length; j++) {
+            const close = bars[j][4]; if (!FINITE(close)) break;
+            end = j; const eps = Math.max(1e-10, Number.EPSILON * a[1] * 8);
+            if (resistance ? close > a[1] + eps : close < a[1] - eps) break;
+          }
+          const yy = g.y(a[1]), xx1 = g.x(end); levels.push({ y: yy, x: xx1, price: a[1], name: a[2] });
+          ctx.save(); ctx.globalAlpha = a[3] ? .95 : .68; ctx.setLineDash(a[3] ? [] : [5, 4]); ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(xx1, yy); ctx.stroke(); ctx.restore(); edges.push([[x, yy], [xx1, yy]]);
+        });
+        ctx.font = '10px Consolas, "Microsoft YaHei UI", monospace'; ctx.textAlign = 'left';
+        levels.forEach((l) => { const tx = Math.min(l.x + 5, W - g.right - 88), yy = clamp(l.y - 5, g.mainTop + 8, g.mainBottom - 5); const tw = ctx.measureText(l.name + ' ' + l.price.toFixed(2)).width; ctx.fillStyle = c.tipBg + 'd8'; ctx.fillRect(tx - 2, yy - 7, tw + 4, 12); ctx.fillStyle = color; ctx.fillText(l.name + ' ' + l.price.toFixed(2), tx, yy); });
+      }
+    } else if (d.tool === 'position') {
+      let o = d.options || {};
+      if (!FINITE(Number(o.entry)) && pts.length > 1) { const e = g.invPrice(p0[1]), t = g.invPrice(p1[1]); o = { entry: e, stop: e - (t - e) / 2, target: t }; }
+      const entry = Number(o.entry), stop = Number(o.stop), target = Number(o.target);
+      if ([entry, stop, target].every((v) => FINITE(v) && v > 0)) {
+        const pEnd = pts[3] || p1, x1 = Math.min(p0[0], pEnd[0]), x2 = Math.max(p0[0], pEnd[0]), ye = g.y(entry), ys = g.y(stop), yt = g.y(target);
+        ctx.save(); ctx.fillStyle = c.down + '16'; ctx.fillRect(x1, Math.min(ye, ys), x2 - x1, Math.abs(ys - ye));
+        ctx.fillStyle = c.up + '13'; ctx.fillRect(x1, Math.min(ye, yt), x2 - x1, Math.abs(yt - ye)); ctx.restore();
+        [[entry, ye, c.gold, '入场'], [stop, ys, c.down, '止损'], [target, yt, c.up, '目标']].forEach((a) => {
+          ctx.save(); ctx.strokeStyle = a[2]; ctx.fillStyle = a[2]; ctx.setLineDash(a[3] === '入场' ? [] : [6, 4]); ctx.beginPath(); ctx.moveTo(x1, a[1]); ctx.lineTo(x2 + 40, a[1]); ctx.stroke(); ctx.setLineDash([]);
+          ctx.font = '600 10px Consolas, "Microsoft YaHei UI", monospace'; ctx.textAlign = 'right'; ctx.fillText(a[3] + ' ' + a[0].toFixed(2), Math.min(x2 + 39, W - g.right - 2), a[1] - 5); ctx.restore(); edges.push([[x1, a[1]], [x2 + 40, a[1]]]);
+        });
+        ctx.save(); ctx.strokeStyle = col + 'aa'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x2, g.mainTop); ctx.lineTo(x2, g.mainBottom); ctx.stroke(); ctx.restore();
+        const risk = Math.abs(entry - stop), reward = Math.abs(target - entry);
+        const label = '盈亏比 ' + (risk > 0 ? (reward / risk).toFixed(2) : '—') + (o.account != null && FINITE(Number(o.account)) ? ' · 可买 ' + Math.floor((Number(o.account) * Number(o.riskPercent) / 100) / risk / Math.max(1, Number(o.lotSize))) * Math.max(1, Number(o.lotSize)) + ' 股(按风险上限)' : '');
+        ctx.font = '10px "Microsoft YaHei UI", sans-serif'; ctx.textAlign = 'left'; const tw = ctx.measureText(label).width + 12, lx = clamp(x1 + 5, g.left + 3, W - g.right - tw - 3), ly = clamp(Math.min(yt, ys) + 4, g.mainTop + 2, g.mainBottom - 21);
+        ctx.fillStyle = c.bg + 'e6'; ctx.fillRect(lx, ly, tw, 18); ctx.fillStyle = col; ctx.fillText(label, lx + 6, ly + 13);
+      }
+    }
+    if (selected) {
+      ctx.fillStyle = c.bg; ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      pts.forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+    ctx.restore();
+    return edges;
+  }
   function drawLineTool(ctx, d, g, c, selected) {
+    if (['extline', 'rayh', 'regression', 'pattern', 'keyk', 'position'].includes(d.tool)) return drawAdvancedTool(ctx, d, g, c, selected);
     const W = g.W, H = g.H, pts = d.pts.map((p) => [p.x * W, p.y * H]);
     const col = d.color || c.gold;
     ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = selected ? 2.2 : 1.45; ctx.lineJoin = 'round';
@@ -225,7 +420,7 @@
     const mainH = innerH * mainFrac, volH = innerH * (subs.length ? .12 : .24), subTotal = innerH - mainH - volH;
     const mainTop = top, mainBottom = mainTop + mainH, volTop = mainBottom + gap, volBottom = volTop + volH;
     let subTop = volBottom + gap;
-    const defs = mainDefs();
+    const defs = mainDefs().filter((d) => !isHidden('main:' + d[0]));
     let lo = Infinity, hi = -Infinity;
     bars.forEach((b) => { if (FINITE(b[3])) lo = Math.min(lo, b[3]); if (FINITE(b[2])) hi = Math.max(hi, b[2]); });
     defs.forEach((d) => { const a = lines[d[0]] || []; a.forEach((v) => { if (FINITE(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); });
@@ -251,17 +446,19 @@
     ctx.textAlign = 'left'; ctx.fillStyle = c.txt; ctx.fillText('成交量', left + 3, volTop - 1);
     const vols = bars.map((b) => FINITE(b[6]) ? b[6] : 0), vmax = Math.max(1, ...vols);
     ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(left, volBottom + .5); ctx.lineTo(W - right, volBottom + .5); ctx.stroke();
-    vols.forEach((v, i) => { const h = v / vmax * volH, up = bars[i][4] >= bars[i][1]; ctx.fillStyle = up ? c.up + 'bb' : c.down + 'bb'; ctx.fillRect(x(i) - cw / 2, volBottom - h, cw, Math.max(1, h)); });
+    if (!isHidden('vol:BARS')) vols.forEach((v, i) => { const h = v / vmax * volH, up = bars[i][4] >= bars[i][1]; ctx.fillStyle = up ? c.up + 'bb' : c.down + 'bb'; ctx.fillRect(x(i) - cw / 2, volBottom - h, cw, Math.max(1, h)); });
     if (PRO.subs.includes('vol')) {
-      ['VOL_MA5', 'VOL_MA10'].forEach((k, j) => { const vy = (v) => volBottom - v / vmax * volH; strokeSeries(ctx, lines[k] || [], x, vy, j ? c.sky : c.gold, 1.2); });
+      ['VOL_MA5', 'VOL_MA10'].forEach((k, j) => { if (isHidden('vol:' + k)) return; const vy = (v) => volBottom - v / vmax * volH; strokeSeries(ctx, lines[k] || [], x, vy, j ? c.sky : c.gold, 1.2); });
     }
     // 副图面板
     const subGeo = {};
     const subH = subs.length ? subTotal / subs.length : 0;
     subs.forEach((key, j) => {
       const st = subTop + j * (subH + gap), sb = st + subH, def = subDefs(key), all = [];
-      def.series.forEach((s) => { const arr = lines[s[2] || s[0]] || []; arr.forEach((v) => { if (FINITE(v)) all.push(v); }); });
-      if (key === 'macd') { lines.MACD.forEach((v) => { if (FINITE(v)) all.push(v); }); all.push(0); }
+      const shown = def.series.filter((s) => !isHidden('sub:' + key + ':' + s[0]));
+      shown.forEach((s) => { const arr = lines[s[2] || s[0]] || []; arr.forEach((v) => { if (FINITE(v)) all.push(v); }); });
+      if (key === 'macd' && !isHidden('sub:macd:MACD')) { (lines.MACD || []).forEach((v) => { if (FINITE(v)) all.push(v); }); all.push(0); }
+      if (key === 'amv' && !isHidden('sub:amv:hist')) (lines.AMV || []).forEach((v) => { if (FINITE(v)) all.push(v); });
       let mn = all.length ? Math.min(...all) : 0, mx = all.length ? Math.max(...all) : 1;
       if (def.range) { mn = def.range[0]; mx = def.range[1]; }
       if (key === 'rsi' || key === 'kdj') { mn = 0; mx = 100; }
@@ -275,19 +472,31 @@
       ctx.save(); ctx.strokeStyle = c.grid + '99'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(left, mid); ctx.lineTo(W - right, mid); ctx.stroke(); ctx.restore();
       ctx.fillStyle = c.txt; ctx.textAlign = 'left'; ctx.fillText(def.title, left + 3, st + 8);
       ctx.textAlign = 'right'; ctx.fillText(mx.toFixed(Math.abs(mx) < 5 ? 2 : 0), left - 5, st + 4); ctx.fillText(mn.toFixed(Math.abs(mn) < 5 ? 2 : 0), left - 5, sb - 3);
-      if (key === 'macd') {
+      if (key === 'amv' && !isHidden('sub:amv:hist')) {
+        const a = lines.AMV || [], tones = lines.AMV_CHANGE || [];
+        a.forEach((v, i) => {
+          if (!FINITE(v)) return;
+          const tone = FINITE(tones[i]) ? tones[i] : (FINITE(bars[i][5]) ? bars[i][5] : 0), yy = sy(v);
+          ctx.fillStyle = tone >= 0 ? c.up + '88' : c.down + '88';
+          ctx.fillRect(x(i) - cw / 2, yy, cw, Math.max(1, sb - yy));
+        });
+      }
+      if (key === 'macd' && !isHidden('sub:macd:MACD')) {
         const a = lines.MACD || [];
         a.forEach((v, i) => { if (!FINITE(v)) return; const yy = sy(v), zero = sy(0); ctx.fillStyle = v >= 0 ? c.up + 'cc' : c.down + 'cc'; ctx.fillRect(x(i) - cw / 2, Math.min(yy, zero), cw, Math.max(1, Math.abs(zero - yy))); });
       }
-      def.series.forEach((s) => strokeSeries(ctx, lines[s[2] || s[0]] || [], x, sy, s[1], 1.25));
+      shown.forEach((s) => strokeSeries(ctx, lines[s[2] || s[0]] || [], x, sy, s[1], 1.25));
     });
     // 时间轴
     ctx.fillStyle = c.txt; ctx.textAlign = 'center'; ctx.font = '10px Consolas, "Microsoft YaHei UI", monospace';
     const tickCount = W < 420 ? 4 : 6;
     for (let j = 0; j < tickCount; j++) { const i = Math.round(j * (n - 1) / Math.max(1, tickCount - 1)); ctx.fillText(String(bars[i][0]).slice(5, 10), clamp(x(i), left + 15, W - right - 15), H - 8); }
-    PRO.geo = { W, H, left, right, top, bottom, plotW, step, x, mainTop, mainBottom, volTop, volBottom, subGeo, y, syMain: y, invPrice, yvals: sc.ticks, view, defs, subs, n, mainH };
+    PRO.geo = { W, H, left, right, top, bottom, plotW, step, x, mainTop, mainBottom, volTop, volBottom, subGeo, y, syMain: y, invPrice, yvals: sc.ticks, view, defs, subs, n, mainH, hitPaths: {} };
     // 用户画线，使用归一化坐标保存，窗口变化仍能定位
-    drawings().forEach((d) => drawLineTool(ctx, d, PRO.geo, c, d.id === PRO.selected));
+    drawings().forEach((d) => {
+      const edges = drawLineTool(ctx, d, PRO.geo, c, d.id === PRO.selected);
+      if (edges) PRO.geo.hitPaths[d.id] = edges;
+    });
     if (PRO.draft) drawLineTool(ctx, PRO.draft, PRO.geo, c, false);
     if (PRO.hover != null) drawCrosshair(ctx, PRO.hover, c);
     PRO.draws++; PRO.lastBoard = boardId();
@@ -308,8 +517,12 @@
     g.subs.forEach((key) => {
       const def = subDefs(key);
       const prefix = key === 'macd' || key === 'kdj' ? def.title + ' · ' : '';
-      def.series.forEach((s) => rows.push(row(prefix + s[0], fmt(valAt(v.lines, s[2] || s[0], idx), key === 'vol' ? 1 : 2))));
-      if (key === 'macd') rows.push(row('MACD', fmt(valAt(v.lines, 'MACD', idx), 3)));
+      def.series.forEach((s) => {
+        if (isHidden('sub:' + key + ':' + s[0])) return;
+        rows.push(row(prefix + s[0], fmt(valAt(v.lines, s[2] || s[0], idx), key === 'vol' ? 1 : 2)));
+      });
+      if (key === 'macd' && !isHidden('sub:macd:MACD')) rows.push(row('MACD', fmt(valAt(v.lines, 'MACD', idx), 3)));
+      if (key === 'amv') { const ch = valAt(v.lines, 'AMV_CHANGE', idx); if (FINITE(ch)) rows.push(row('AMV涨跌', (ch > 0 ? '+' : '') + fmt(ch, 2) + '%', ch)); }
     });
     rows.push('<span class="tip-rule"></span>' + row('绘图', drawings().length + ' 条'));
     proTip.innerHTML = rows.join(''); proTip.hidden = false;
@@ -320,14 +533,46 @@
   function row(k, v, tone) { return '<div class="tip-row"><span>' + k + '</span><span' + (FINITE(tone) ? ' style="color:' + (tone >= 0 ? colors().up : colors().down) + '"' : '') + '>' + v + '</span></div>'; }
 
   /* ----- 绘图交互 ----- */
-  const TOOL_COLORS = { trend: 'gold', ray: 'sky', hline: 'purple', vline: 'purple', rect: 'gold', arrow: 'up', measure: 'sky', fib: 'gold', text: 'white' };
+  const TOOL_COLORS = {
+    trend: 'gold', ray: 'sky', extline: 'sky', rayh: 'sky', hline: 'purple', vline: 'purple',
+    rect: 'gold', arrow: 'up', measure: 'sky', fib: 'gold', text: 'white',
+    regression: 'gold', pattern: 'sky', keyk: 'gold', position: 'gold'
+  };
   function pos(ev) { const r = overlay.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top, r }; }
   function snapshot() {
     const k = boardId(); PRO.undo.push({ key: k, data: JSON.stringify(PRO.drawings[k] || []) });
     if (PRO.undo.length > 40) PRO.undo.shift();
   }
+  function prepareDrawing(d) {
+    const g = PRO.geo, H = g.H;
+    if (d.tool === 'regression') d.options = { source: 'close', upper: 2, lower: 2, extend: false, fill: true };
+    if (d.tool === 'pattern') {
+      const ix = (p) => clamp(Math.round((p.x * g.W - g.left) / g.step - .5), 0, g.n - 1);
+      let a = ix(d.pts[0]), b = ix(d.pts[1]); if (a > b) { const t = a; a = b; b = t; }
+      const rows = g.view.bars.slice(a, b + 1).map((bar) => {
+        const vals = bar.slice(1, 5);
+        if (vals.some((v) => !FINITE(v) || v <= 0)) return null;
+        const [o, h, l, cl] = vals; if (h < Math.max(o, cl) || l > Math.min(o, cl)) return null;
+        return vals.map((v) => Math.log10(v));
+      });
+      const prices = rows.flatMap((r) => r || []); if (!prices.length) { toast('所选区间缺少完整日 K。'); return false; }
+      let low = Math.min(...prices), high = Math.max(...prices); if (low === high) { low -= .002; high += .002; }
+      d.options = { shape: rows.map((r) => r && r.map((v) => (v - low) / (high - low))), style: 'candles', palette: 'mono', flipX: false, flipY: false, opacity: 80 };
+      return true;
+    }
+    if (d.tool === 'position') {
+      const p = d.pts, entry = g.invPrice(p[0].y * H), target = g.invPrice(p[1].y * H), stop = entry - (target - entry) / 2;
+      if (![entry, target, stop].every((v) => FINITE(v) && v > 0) || Math.abs(target - entry) < 1e-9) { toast('请拖出有效的入场价与目标价，使止损价为正。'); return false; }
+      d.options = { entry, stop, target, account: null, riskPercent: 1, lotSize: 100 };
+      d.pts = [p[0], { x: p[0].x, y: g.y(stop) / H }, { x: p[0].x, y: g.y(target) / H }, p[1]];
+      d.color = colors().gold;
+      return true;
+    }
+    return true;
+  }
   function finalize(d) {
-    const g = PRO.geo, W = g.W, H = g.H;
+    const g = PRO.geo;
+    if (!prepareDrawing(d)) { PRO.draft = null; render(); return; }
     const colorMap = { gold: colors().gold, sky: colors().sky, purple: colors().purple, up: colors().up, down: colors().down, white: colors().white };
     d.id = 'd' + Date.now() + Math.floor(Math.random() * 1000); d.color = colorMap[d.color] || colors().gold;
     snapshot(); drawings().push(d); save(); PRO.selected = d.id; PRO.draft = null; render(); syncButtons();
@@ -337,20 +582,36 @@
     for (let j = ds.length - 1; j >= 0; j--) {
       const d = ds[j], pts = d.pts.map((p) => [p.x * W, p.y * H]);
       const dist = (a, b, c, e) => { const dx = c - a, dy = e - b, dd = dx * dx + dy * dy; if (!dd) return Math.hypot(px - a, py - b); let t = ((px - a) * dx + (py - b) * dy) / dd; t = clamp(t, 0, 1); return Math.hypot(px - (a + t * dx), py - (b + t * dy)); };
+      const paths = g.hitPaths && g.hitPaths[d.id];
+      if (paths && paths.some((edge) => dist(edge[0][0], edge[0][1], edge[1][0], edge[1][1]) < 7)) return d;
       if (d.tool === 'hline' && Math.abs(py - pts[0][1]) < 6) return d;
       if (d.tool === 'vline' && Math.abs(px - pts[0][0]) < 6) return d;
       if (d.tool === 'text' && Math.abs(px - pts[0][0]) < 48 && Math.abs(py - pts[0][1] + 9) < 14) return d;
-      if (d.tool === 'rect' && pts[1]) { const x = Math.min(pts[0][0], pts[1][0]), q = Math.min(pts[0][1], pts[1][1]); if (px >= x && px <= Math.max(pts[0][0], pts[1][0]) && py >= q && py <= Math.max(pts[0][1], pts[1][1])) return d; }
+      if ((d.tool === 'rect' || d.tool === 'pattern') && pts[1]) { const x = Math.min(pts[0][0], pts[1][0]), q = Math.min(pts[0][1], pts[1][1]); if (px >= x && px <= Math.max(pts[0][0], pts[1][0]) && py >= q && py <= Math.max(pts[0][1], pts[1][1])) return d; }
       if (pts[1] && dist(pts[0][0], pts[0][1], pts[1][0], pts[1][1]) < 7) return d;
     }
     return null;
+  }
+  function keyKAt(px, py) {
+    const g = PRO.geo, idx = clamp(Math.round((px - g.left) / g.step - .5), 0, g.n - 1), bar = g.view.bars[idx];
+    const full = detail().chart.bars, fi = full.findIndex((b) => b[0] === bar[0]), prev = full[fi - 1];
+    if (!prev || ![...bar.slice(1, 5), ...prev.slice(1, 5)].every((v) => FINITE(v) && v > 0)) { toast('关键 K 需要当日与前一日完整、为正的 OHLC。'); return null; }
+    if (fi === 0) { toast('归档首日没有前一日 K，无法计算关键 K 参考位。'); return null; }
+    const resistance = bar[4] < bar[1] && bar[4] < prev[4];
+    return {
+      tool: 'keyk', pts: [{ x: px / g.W, y: py / g.H }], color: resistance ? 'purple' : 'gold', date: bar[0],
+      k: { resistance, open: bar[1], close: bar[4], high: bar[2], low: bar[3], prevHigh: prev[2], prevLow: prev[3], prevClose: prev[4] },
+      options: { resistance, close: true, current: true, previous: true }
+    };
   }
   overlay.addEventListener('pointerdown', (ev) => {
     if (PRO.mode !== 'pro' || !PRO.geo) return;
     overlay.focus({ preventScroll: true });
     const p = pos(ev), g = PRO.geo;
     if (PRO.tool === 'select') {
-      const d = hit(p.x, p.y); PRO.selected = d ? d.id : null; PRO.hover = clamp(Math.round((p.x - g.left) / g.step - .5), 0, g.n - 1); render(); syncButtons(); return;
+      const d = hit(p.x, p.y); PRO.selected = d ? d.id : null; PRO.hover = clamp(Math.round((p.x - g.left) / g.step - .5), 0, g.n - 1);
+      if (d && d.tool !== 'keyk') { PRO.drag = { id: d.id, start: p, orig: JSON.parse(JSON.stringify(d.pts)), origOptions: d.options ? JSON.parse(JSON.stringify(d.options)) : null, moved: false }; try { overlay.setPointerCapture(ev.pointerId); } catch (_) {} }
+      render(); syncButtons(); renderSettings(); return;
     }
     if (p.x < g.left || p.x > g.W - g.right || p.y < g.mainTop || p.y > g.mainBottom) return;
     ev.preventDefault();
@@ -358,7 +619,8 @@
     if (PRO.draft) {
       PRO.draft.pts[1] = { x: nx, y: ny, px: p.x, py: p.y }; return;
     }
-    if (['hline', 'vline', 'text'].includes(PRO.tool)) {
+    if (PRO.tool === 'keyk') { const d = keyKAt(p.x, p.y); if (d) finalize(d); return; }
+    if (['hline', 'vline', 'text', 'rayh'].includes(PRO.tool)) {
       const d = { tool: PRO.tool, pts: [{ x: nx, y: ny }], color: TOOL_COLORS[PRO.tool] };
       if (PRO.tool === 'text') d.text = '标注';
       finalize(d); return;
@@ -370,6 +632,18 @@
   overlay.addEventListener('pointermove', (ev) => {
     if (PRO.mode !== 'pro' || !PRO.geo) return;
     const p = pos(ev), g = PRO.geo;
+    if (PRO.drag) {
+      const drag = PRO.drag, dx = p.x - drag.start.x, dy = p.y - drag.start.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 2.5) return;
+      const d = drawings().find((x) => x.id === drag.id); if (!d) { PRO.drag = null; return; }
+      if (!drag.moved) { snapshot(); drag.moved = true; proTip.hidden = true; PRO.hover = null; }
+      d.pts = drag.orig.map((q) => ({ x: clamp(q.x + dx / g.W, 0, 1), y: clamp(q.y + dy / g.H, 0, 1) }));
+      if (d.tool === 'position' && drag.origOptions) {
+        const prices = ['entry', 'stop', 'target'].map((k, i) => g.invPrice(drag.orig[i].y * g.H + dy));
+        if (prices.every((v) => FINITE(v) && v > 0)) { d.options = Object.assign({}, drag.origOptions); d.options.entry = prices[0]; d.options.stop = prices[1]; d.options.target = prices[2]; }
+      }
+      render(); return;
+    }
     if (PRO.draft) {
       PRO.draft.pts[1] = { x: p.x / g.W, y: p.y / g.H, px: p.x, py: p.y }; PRO.hover = null; proTip.hidden = true; render(); return;
     }
@@ -379,15 +653,17 @@
     } else if (PRO.hover != null) { PRO.hover = null; proTip.hidden = true; render(); }
   });
   overlay.addEventListener('pointerup', (ev) => {
+    if (PRO.drag) { if (PRO.drag.moved) { save(); syncButtons(); renderSettings(); } PRO.drag = null; render(); return; }
     if (!PRO.draft) return;
     const p = pos(ev), q = PRO.draft.pts[0];
     if (PRO.draft.pts.length < 2 || Math.hypot(p.x - q.px, p.y - q.py) < 4) { PRO.draft.pts = [q]; return; }
     const d = PRO.draft; d.pts = d.pts.map((z) => ({ x: z.x, y: z.y })); finalize(d);
   });
-  overlay.addEventListener('pointerleave', () => { if (!PRO.draft) { PRO.hover = null; proTip.hidden = true; render(); } });
+  overlay.addEventListener('pointerleave', () => { if (!PRO.draft && !PRO.drag) { PRO.hover = null; proTip.hidden = true; render(); } });
+  overlay.addEventListener('pointercancel', () => { PRO.drag = null; PRO.draft = null; render(); });
   overlay.addEventListener('keydown', (ev) => {
     const g = PRO.geo; if (!g) return;
-    if (ev.key === 'Escape') { PRO.draft = null; PRO.selected = null; render(); syncButtons(); return; }
+    if (ev.key === 'Escape') { PRO.drag = null; PRO.draft = null; PRO.selected = null; render(); syncButtons(); renderSettings(); return; }
     if (ev.key === 'Delete' || ev.key === 'Backspace') {
       if (!PRO.selected) return; ev.preventDefault(); const ds = drawings(), j = ds.findIndex((d) => d.id === PRO.selected);
       if (j >= 0) { snapshot(); ds.splice(j, 1); PRO.selected = null; save(); render(); syncButtons(); } return;
@@ -399,9 +675,77 @@
       PRO.hover = i; render();
     }
   });
-  function undo() { const a = PRO.undo.pop(); if (!a) return; PRO.drawings[a.key] = JSON.parse(a.data); PRO.selected = null; PRO.draft = null; save(); render(); syncButtons(); }
+  const settings = $('pro-drawing-settings');
+  const TOOL_TITLES = Object.fromEntries(TOOLS.map((x) => [x[0], x[1]]));
+  function ck(name, label, on) { return '<label class="pro-setting-check"><input type="checkbox" data-setting="' + name + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>'; }
+  function renderSettings() {
+    if (!settings) return;
+    const d = drawings().find((x) => x.id === PRO.selected);
+    if (!d || PRO.mode !== 'pro') { settings.hidden = true; settings.innerHTML = ''; return; }
+    let fields = '';
+    if (d.tool === 'text') fields = '<label>文字 <input data-setting="text" type="text" maxlength="40" value="' + String(d.text || '标注').replace(/"/g, '&quot;') + '"></label>';
+    else if (d.tool === 'regression') {
+      const o = Object.assign({ source: 'close', upper: 2, lower: 2, extend: false, fill: true }, d.options);
+      fields = '<label>价格源 <select data-setting="source">' + [['close', '收盘'], ['open', '开盘'], ['high', '最高'], ['low', '最低'], ['hl2', '(高+低)/2'], ['hlc3', '(高+低+收)/3'], ['ohlc4', '四价均值'], ['hlcc4', '加权四价']].map((x) => '<option value="' + x[0] + '"' + (o.source === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></label>'
+        + '<label>上轨 σ <input data-setting="upper" type="number" step="0.1" min="0" value="' + o.upper + '"></label><label>下轨 σ <input data-setting="lower" type="number" step="0.1" min="0" value="' + o.lower + '"></label>'
+        + ck('extend', '向右延伸', o.extend) + ck('fill', '通道填充', o.fill);
+    } else if (d.tool === 'pattern') {
+      const o = Object.assign({ style: 'candles', palette: 'mono', flipX: false, flipY: false, opacity: 80 }, d.options);
+      fields = '<label>副本形态 <select data-setting="style"><option value="candles"' + (o.style === 'candles' ? ' selected' : '') + '>K 线</option><option value="line"' + (o.style === 'line' ? ' selected' : '') + '>收盘折线</option></select></label>'
+        + '<label>配色 <select data-setting="palette"><option value="mono"' + (o.palette === 'mono' ? ' selected' : '') + '>单色</option><option value="original"' + (o.palette === 'original' ? ' selected' : '') + '>原色</option></select></label>'
+        + '<label>不透明度% <input data-setting="opacity" type="number" min="5" max="100" step="1" value="' + o.opacity + '"></label>' + ck('flipX', '水平翻转', o.flipX) + ck('flipY', '垂直翻转', o.flipY);
+    } else if (d.tool === 'keyk') {
+      const o = d.options || {};
+      fields = ck('close', o.resistance ? '收盘下沿' : '收盘上沿', o.close !== false) + ck('current', o.resistance ? '当日最高' : '当日最低', o.current !== false) + ck('previous', o.resistance ? '前高' : '前低', o.previous !== false);
+    } else if (d.tool === 'position') {
+      const o = d.options || {};
+      fields = '<label>入场价 <input data-setting="entry" type="number" step="any" min="0" value="' + Number(o.entry).toFixed(4) + '"></label><label>止损价 <input data-setting="stop" type="number" step="any" min="0" value="' + Number(o.stop).toFixed(4) + '"></label><label>目标价 <input data-setting="target" type="number" step="any" min="0" value="' + Number(o.target).toFixed(4) + '"></label>'
+        + '<label>规划资金(元) <input data-setting="account" type="number" step="any" min="0" placeholder="可留空" value="' + (o.account == null ? '' : o.account) + '"></label><label>风险上限% <input data-setting="riskPercent" type="number" step="any" min="0" max="100" value="' + o.riskPercent + '"></label><label>交易单位(股) <input data-setting="lotSize" type="number" step="1" min="1" value="' + o.lotSize + '"></label>';
+    }
+    const dragHint = d.tool === 'keyk' ? '关键 K 锚定当日，不随图面拖动。' : '在图表空白处拖动已选图形可平移；Esc 取消选择。';
+    settings.innerHTML = '<span class="pro-setting-title">已选 · ' + (TOOL_TITLES[d.tool] || d.tool) + '</span>' + fields + (fields ? '<button type="button" class="pro-apply-settings">应用</button>' : '') + '<span class="pro-setting-hint">' + dragHint + '</span>';
+    settings.hidden = false;
+  }
+  function applySettings() {
+    const d = drawings().find((x) => x.id === PRO.selected); if (!d) return;
+    const value = (name) => { const el = settings.querySelector('[data-setting="' + name + '"]'); return el ? (el.type === 'checkbox' ? el.checked : el.value) : undefined; };
+    let changed = false;
+    if (d.tool === 'text') { const text = String(value('text') || '').trim(); if (!text) { toast('文字标注不能为空。'); return; } snapshot(); d.text = text.slice(0, 40); changed = true; }
+    else if (d.tool === 'regression') {
+      const o = Object.assign({}, d.options), up = Number(value('upper')), dn = Number(value('lower'));
+      if (!FINITE(up) || !FINITE(dn) || up < 0 || dn < 0) { toast('上下轨标准差倍数须为非负数。'); return; }
+      snapshot(); d.options = { source: String(value('source')), upper: up, lower: dn, extend: value('extend'), fill: value('fill') }; changed = true;
+    } else if (d.tool === 'pattern') {
+      const opacity = Number(value('opacity')); if (!FINITE(opacity) || opacity < 5 || opacity > 100) { toast('不透明度须在 5–100 之间。'); return; }
+      const style = value('style'), palette = value('palette'); if (!['candles', 'line'].includes(style) || !['mono', 'original'].includes(palette)) return;
+      snapshot(); d.options = Object.assign({}, d.options, { style, palette, opacity, flipX: value('flipX'), flipY: value('flipY') }); changed = true;
+    } else if (d.tool === 'keyk') { snapshot(); d.options = Object.assign({}, d.options, { close: value('close'), current: value('current'), previous: value('previous') }); changed = true; }
+    else if (d.tool === 'position') {
+      const en = Number(value('entry')), st = Number(value('stop')), ta = Number(value('target')), risk = Number(value('riskPercent')), lot = Number(value('lotSize')), rawAccount = String(value('account') || '').trim(), account = rawAccount === '' ? null : Number(rawAccount);
+      if (![en, st, ta].every((v) => FINITE(v) && v > 0) || !((st < en && en < ta) || (ta < en && en < st))) { toast('止损与目标须在入场价两侧，三价均为正数。'); return; }
+      if (!FINITE(risk) || risk <= 0 || risk > 100) { toast('风险上限须大于 0 且不超过 100%。'); return; }
+      if (!Number.isInteger(lot) || lot < 1 || lot > 1e9) { toast('交易单位须为 1 至 10 亿之间的整数。'); return; }
+      if (account !== null && (!FINITE(account) || account <= 0 || account > 1e15)) { toast('规划资金须为正数或留空。'); return; }
+      snapshot(); d.options = { entry: en, stop: st, target: ta, account, riskPercent: risk, lotSize: lot };
+      d.pts[0] = { x: d.pts[0].x, y: gY(en) }; d.pts[1] = { x: d.pts[0].x, y: gY(st) }; d.pts[2] = { x: d.pts[0].x, y: gY(ta) }; changed = true;
+    }
+    if (changed) { save(); render(); renderSettings(); syncButtons(); toast('已更新画线设置'); }
+  }
+  function gY(price) { const g = PRO.geo; return FINITE(g && g.H) ? g.y(price) / g.H : 0; }
+  if (settings) {
+    settings.addEventListener('click', (ev) => { if (ev.target.closest('.pro-apply-settings')) { ev.preventDefault(); ev.stopPropagation(); applySettings(); } });
+    settings.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); applySettings(); } ev.stopPropagation(); });
+  }
+  function undo() { const a = PRO.undo.pop(); if (!a) return; PRO.drawings[a.key] = JSON.parse(a.data); PRO.selected = null; PRO.draft = null; PRO.drag = null; save(); render(); syncButtons(); renderSettings(); }
   function enterPro() { PRO.mode = 'pro'; overlay.hidden = false; baseCanvas.style.visibility = 'hidden'; syncButtons(); render(); }
   function basic() { PRO.mode = 'basic'; PRO.hover = null; PRO.draft = null; PRO.selected = null; overlay.hidden = true; proTip.hidden = true; baseCanvas.style.visibility = ''; syncButtons(); }
+  legend.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.classList.contains('pro-legend-reset')) { PRO.hidden = {}; }
+    else if (b.dataset.proSeries) { if (isHidden(b.dataset.proSeries)) delete PRO.hidden[b.dataset.proSeries]; else PRO.hidden[b.dataset.proSeries] = true; }
+    else return;
+    saveHidden(); syncButtons(); if (PRO.mode === 'pro') render();
+  });
   toolbar.addEventListener('click', (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.proBasic) { basic(); return; }
@@ -437,6 +781,7 @@
   window.setInterval(sync, 120);
   window.addEventListener('resize', () => { lastSig = ''; });
   if (window.MutationObserver) new MutationObserver(() => { if (PRO.mode === 'pro') render(); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  syncButtons();
+  // 首次打开即进入专业视图时，先解除叠加层的 hidden 属性；否则隐藏元素量不到尺寸，同步循环也不会自行恢复。
+  if (PRO.mode === 'pro') enterPro(); else syncButtons();
   window.__SOLAR_PRO_INSIGHTS__ = PRO;
 })();
