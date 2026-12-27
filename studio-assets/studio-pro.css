@@ -215,3 +215,36 @@ html[data-theme="light"] .pro-factor-control select,html[data-theme="light"] .pr
 @media(max-width:760px){.pro-head-tools{flex-wrap:wrap;flex:1 1 100%;order:2}.pro-global-search{flex:1 1 9rem;width:auto;order:0}.pro-head-tools button{flex:none}.pro-global-results{right:auto;left:0}}
 @media(max-width:420px){.pro-global-search{flex-basis:100%}.pro-global-results{width:calc(100vw - 2rem)}.pro-legend{gap:.16rem}.pro-factor-control{margin-left:0}.board-heading{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.pro-global-search input,.pro-global-option,.pro-legend button{transition:none}}
+
+/* K线视口：缩放、平移、复位与个股上下文 */
+.pro-chart{touch-action:none}
+.pro-chart.is-panning{cursor:grabbing!important}
+.pro-zoom-row{align-items:center}
+.pro-btns.pro-zoom{gap:.28rem;flex-wrap:wrap}
+.pro-zoom output{display:inline-flex;align-items:center;justify-content:center;min-width:4.75rem;height:1.72rem;border:1px solid #26394a;border-radius:.24rem;background:#0c151f;color:#edc47f;font:600 .7rem/1 var(--num,Consolas,monospace);padding:0 .45rem;white-space:nowrap}
+.pro-zoom-hint{margin-left:.18rem;color:#71869a;font:400 .67rem/1.55 var(--sans,"Microsoft YaHei UI",sans-serif);white-space:nowrap}
+.pro-btns button:disabled{opacity:.36;cursor:not-allowed;color:#6f8192;background:transparent;border-color:#22303d}
+.pro-stock-context{display:flex;align-items:center;flex-wrap:wrap;gap:.42rem .7rem;margin:.55rem 0 0;padding:.52rem .62rem;border:1px solid #2b3f50;border-left:3px solid #efb95c;border-radius:.3rem;background:linear-gradient(90deg,#142330,#101a24);color:#c7d4e1;min-width:0}
+.pro-stock-context[hidden]{display:none!important}
+.pro-stock-back{appearance:none;border:1px solid #3a4e61;border-radius:.25rem;background:#101a24;color:#b9c7d6;padding:.3rem .5rem;cursor:pointer;font:500 .7rem/1.35 var(--sans,"Microsoft YaHei UI",sans-serif);white-space:nowrap}
+.pro-stock-back:hover{border-color:#d2a75f;color:#f6d18e}
+.pro-stock-identity{display:flex;align-items:baseline;gap:.42rem;min-width:0;flex-wrap:wrap}
+.pro-stock-kicker{color:#d7ac66;font:700 .62rem/1.4 "Bahnschrift",Consolas,monospace;letter-spacing:.08em}
+.pro-stock-identity strong{color:#f2f5f8;font:600 .9rem/1.4 var(--sans,"Microsoft YaHei UI",sans-serif);overflow-wrap:anywhere}
+.pro-stock-identity code{color:#8da4b9;font:500 .68rem/1.4 var(--num,Consolas,monospace)}
+.pro-stock-meta{flex:1 1 14rem;color:#8094a8;font:400 .66rem/1.5 var(--sans,"Microsoft YaHei UI",sans-serif);min-width:0}
+.pro-stock-quote{margin-left:auto;color:#b8c7d6;font:600 .67rem/1.4 var(--num,Consolas,monospace);white-space:nowrap}
+.pro-stock-quote.is-up{color:#ff7896}.pro-stock-quote.is-down{color:#3edec0}
+.pro-member-kline-stock{appearance:none;display:block;max-width:calc(100% - .12rem);border:0;border-radius:.2rem;background:transparent;color:inherit;padding:.08rem .18rem;margin:-.08rem -.18rem;text-align:left;font:inherit;cursor:pointer}
+.pro-member-kline-stock:hover{background:rgba(239,185,92,.08)}
+.pro-member-kline-stock:hover .stock-name{color:#f4c575}
+.pro-member-kline-stock:focus-visible{outline:2px solid #e4b25c;outline-offset:2px}
+.pro-stock-head-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:.38rem}
+.pro-stock-head-actions .pro-open-kline{width:auto;margin:0;padding:.4rem .62rem;font:600 .72rem/1.35 var(--sans,"Microsoft YaHei UI",sans-serif);cursor:pointer}
+html[data-theme="light"] .pro-zoom output{background:#fffaf0;border-color:#cdbb9e;color:#76521e}
+html[data-theme="light"] .pro-stock-context{background:linear-gradient(90deg,#f9f0db,#fffaf0);border-color:#cdbb9e;border-left-color:#ba7e25;color:#53483a}
+html[data-theme="light"] .pro-stock-back{background:#fffaf0;border-color:#cdbb9e;color:#554b3e}
+html[data-theme="light"] .pro-stock-identity strong{color:#2e352e}
+html[data-theme="light"] .pro-stock-meta{color:#756d5e}
+html[data-theme="light"] .pro-stock-quote.is-up{color:#b52f50}html[data-theme="light"] .pro-stock-quote.is-down{color:#087d68}
+@media(max-width:680px){.pro-zoom-hint{white-space:normal;flex-basis:100%;margin-left:0}.pro-stock-meta{flex-basis:100%;order:4}.pro-stock-quote{order:3}.pro-stock-context{gap:.32rem .5rem}.pro-stock-head{align-items:flex-start;flex-wrap:wrap}}
