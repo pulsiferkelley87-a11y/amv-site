@@ -217,19 +217,30 @@
   }
   const stockTitle = $('chart-title'), stockSub = $('chart-sub'), stockNote = $('chart-note');
   const boardTitleText = stockTitle ? stockTitle.textContent : '', boardNoteText = stockNote ? stockNote.textContent : '';
-  let stockLoadPromise = null;
-  function loadStockArchive() {
-    if (window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks) return Promise.resolve(window.__SOLAR_STOCK_KLINES__);
-    if (stockLoadPromise) return stockLoadPromise;
-    stockLoadPromise = new Promise((resolve, reject) => {
+  const stockScriptPromises = new Map();
+  function loadStockScript(src, ready) {
+    if (stockScriptPromises.has(src)) return stockScriptPromises.get(src);
+    const p = new Promise((resolve, reject) => {
       const s = document.createElement('script');
-      s.src = 'studio-assets/' + STOCK_FILE; s.async = true;
-      s.onload = () => window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks
-        ? resolve(window.__SOLAR_STOCK_KLINES__) : reject(new Error('个股K线档案为空'));
-      s.onerror = () => { s.remove(); stockLoadPromise = null; reject(new Error('个股K线档案加载失败')); };
+      s.src = src; s.async = true;
+      s.onload = () => ready() ? resolve() : reject(new Error('个股K线档案为空'));
+      s.onerror = () => { s.remove(); reject(new Error('个股K线档案加载失败')); };
       document.head.appendChild(s);
+    }).catch((err) => { stockScriptPromises.delete(src); throw err; });
+    stockScriptPromises.set(src, p); return p;
+  }
+  function loadStockArchive(code) {
+    const baseReady = () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks && window.__SOLAR_STOCK_KLINES__.index);
+    return loadStockScript('studio-assets/' + STOCK_FILE, baseReady).then(() => {
+      const src = window.__SOLAR_STOCK_KLINES__, meta = src && src.index ? src.index[code] : null;
+      if (!meta) throw new Error('该证券暂无日K档案');
+      if (src.stocks[code]) return src;
+      const part = 'stock-kline-part-' + String(meta[0]).padStart(2, '0') + '.js';
+      return loadStockScript('studio-assets/' + part, () => !!(window.__SOLAR_STOCK_KLINES__ && window.__SOLAR_STOCK_KLINES__.stocks[code])).then(() => {
+        if (!window.__SOLAR_STOCK_KLINES__.stocks[code]) throw new Error('个股K线分片缺失该证券');
+        return window.__SOLAR_STOCK_KLINES__;
+      });
     });
-    return stockLoadPromise;
   }
   function syncStockContext() {
     const d = stockDetail();
@@ -262,7 +273,7 @@
     if (sn) sn.textContent = code; if (sc) sc.textContent = code; if (sm) sm.textContent = '正在加载个股日K档案…'; if (sq) sq.textContent = '';
     if (PRO.mode !== 'pro') enterPro(); else { render(); syncButtons(); }
     try {
-      await loadStockArchive();
+      await loadStockArchive(code);
       if (PRO.stock !== code) return false;
       const d = stockDetail(); if (!d) throw new Error('该证券暂无日K档案');
       PRO.stockLoading = ''; PRO.view = null; lastSig = ''; enterPro(); syncStockContext();
