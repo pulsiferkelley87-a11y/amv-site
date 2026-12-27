@@ -1,8 +1,0 @@
-/* Extend the accepted AMV theme and shared screenshot shell only. */
-:root{--share-bg:var(--bg);--share-panel:var(--panel);--share-text:var(--text);--share-muted:var(--muted);--share-line:var(--line);--share-selected:var(--control-selected,var(--row-selected));--oc-accent:var(--accent)}
-.share-trigger{color:var(--text)}
-.share-trigger:hover{background:var(--field-surface)}
-#share-dialog{background:var(--bg)}
-#share-dialog .share-preview{background:var(--observation-surface)}
-#share-dialog .share-heading p{max-width:none}
-#share-dialog .share-actions{border:0;padding:0}
