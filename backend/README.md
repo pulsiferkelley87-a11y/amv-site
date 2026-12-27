@@ -33,3 +33,18 @@ python backend/refresh.py --from-raw --raw-dir C:\private\normalized-cache
 
 行情来自公开行情接口和已授权账号可访问的数据，只供研究展示，不构成交易指令，
 也不保证与原站收费终端的所有专有口径一致。
+
+## 独立自算研究快照（V1）
+
+`selfcalc.py` 读取独立 Tushare Pro 日线归档，不读取原站响应，计算已核验的
+AMV 变换及四项动能分子（量能奖励 BUFF、涨幅惩罚 ZPEN、J 惩罚 JPEN、RSI 惩罚
+RPEN）。浏览器端的同一套算术在 `src/solar-engine.js`，通过登录门禁后可访问
+`selfcalc.html`。`verify_selfcalc.mjs` 会从原始日线逐只重建股票因子，并与
+`build/studio-assets/selfcalc-data.js` 的全部最新截面比较；当前 5,577 只证券、
+27,885 个字段逐一相符（舍入后最大差为 0）。
+
+该快照覆盖 250 个交易日（2025-12-16 至 2026-12-25），是独立行情上的研究试算。
+公式先在板块级序列上核验，再外推到个股；它不等同于原站完整动能总分，也不包含
+仍未知的 MOM_VPEN 生成、RSI3 为正时的 MOM_BASE 分支、MOM_X 与最终展示门控。
+AMV 绝对值保留为候选模型，不用统计拟合值冒充原值。V1 为静态快照，尚未把
+Tushare 拉取与自算数据重建接入上面的定时工作流。
