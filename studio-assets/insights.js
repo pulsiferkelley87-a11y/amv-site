@@ -76,6 +76,8 @@
     mode: 'industry',
     filter: 'tracking',
     range: 30,
+    factor: 'pricePower',
+    factorDir: -1,
     sortKey: 'gain',
     sortDir: -1,
     query: '',
@@ -262,25 +264,27 @@
   function renderBoardList() {
     const mode = currentMode();
     const counts = renderFilterButtons(mode);
+    const factorDef = FACTORS.find((pair) => pair[0] === state.factor) || FACTORS[0];
+    if (!FACTORS.some((pair) => pair[0] === state.factor)) state.factor = 'pricePower';
     const rows = mode.boards
       .map((row, index) => ({ row: row, index: index }))
       .filter((item) => state.filter === 'all' || groupOf(item.row) === state.filter);
     rows.sort((a, b) => {
-      const av = a.row.factors && a.row.factors.pricePower;
-      const bv = b.row.factors && b.row.factors.pricePower;
+      const av = a.row.factors && a.row.factors[state.factor];
+      const bv = b.row.factors && b.row.factors[state.factor];
       if (!FINITE(av) && !FINITE(bv)) return a.index - b.index;
       if (!FINITE(av)) return 1;
       if (!FINITE(bv)) return -1;
-      return bv - av || a.index - b.index;
+      return (av - bv) * state.factorDir || a.index - b.index;
     });
     $('board-count').textContent = rows.length + ' 个';
-    $('board-footnote').textContent = mode.label + '共 ' + mode.boards.length + ' 个。默认按领先度（区间涨幅分位）从高到低排列。'
+    $('board-footnote').textContent = mode.label + '共 ' + mode.boards.length + ' 个。按' + factorDef[1] + '（观察截面排名分位）' + (state.factorDir > 0 ? '从低到高' : '从高到低') + '排列。'
       + (counts.excluded ? '样本不足 5 只的 ' + counts.excluded + ' 个板块仅在「全部」中展示。' : '');
-    let html = '<div class="board-cols" aria-hidden="true"><span>名称</span><span>领先度</span></div>';
+    let html = '<div class="board-cols" aria-hidden="true"><span>名称</span><span>' + factorDef[1] + '</span></div>';
     rows.forEach((item) => {
       const row = item.row;
       const tracked = groupOf(row) === 'tracking';
-      const score = row.factors ? row.factors.pricePower : null;
+      const score = row.factors ? row.factors[state.factor] : null;
       const selected = row.key === state.boardByMode[state.mode];
       html += '<button type="button" class="board-row" data-board-key="' + esc(row.key) + '" aria-pressed="' + selected + '">'
         + '<span class="board-top"><span class="board-name">' + esc(row.name) + '</span><span class="status-chip ' + (tracked ? 'is-track' : 'is-exit') + '">' + esc(statusLabel(row)) + '</span></span>'
