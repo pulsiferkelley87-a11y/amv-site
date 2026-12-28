@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#080e16">
+  <title>市场看板 · 小太阳研究台</title>
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/market-mod.css?v=studio-market-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#market-main">跳到市场看板内容</a>
+  <div class="market-atmosphere" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="terminal.html" aria-label="小太阳研究台 · 返回行情终端">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" role="img" aria-hidden="true">
+            <circle cx="22" cy="22" r="8.5" fill="#efb95c"/>
+            <g fill="none" stroke="#efb95c" stroke-width="2.2" stroke-linecap="round">
+              <path d="M22 4.5v5M22 34.5v5M4.5 22h5M34.5 22h5M9.6 9.6l3.6 3.6M30.8 30.8l3.6 3.6M34.4 9.6l-3.6 3.6M13.2 30.8l-3.6 3.6"/>
+            </g>
+            <path d="M8 28c5.5 5 15 8.5 27.5 8.5" fill="none" stroke="#63c8ac" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy"><strong>小太阳研究台</strong><small>SOLAR RESEARCH DESK</small></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="market.html" aria-current="page">市场看板</a>
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="status-pill" id="snapshot-badge"><i aria-hidden="true"></i><span>快照载入中</span></span>
+    </div>
+  </header>
+
+  <main class="shell" id="market-main">
+    <section class="hero" aria-labelledby="market-title">
+      <div class="hero-copy">
+        <p class="kicker"><span>SOLAR / MARKET DESK</span><b>SNAPSHOT 01</b></p>
+        <h1 id="market-title">市场看板<span class="title-dot">。</span></h1>
+        <p class="hero-lead">先看全局，再读结构。把主要指数、日K节奏与全A广度放进同一张桌面。</p>
+        <div class="hero-tags" aria-label="看板特性">
+          <span>六大宽基</span><span>前复权日K</span><span>全A广度</span><span>本地观察池</span>
+        </div>
+      </div>
+      <div class="snapshot-card" aria-label="行情快照说明">
+        <div class="snapshot-card-top">
+          <span class="snapshot-pill" id="session-label">快照</span>
+          <span class="snapshot-local">LOCAL SNAPSHOT</span>
+        </div>
+        <dl class="snapshot-facts">
+          <div><dt>数据截至</dt><dd id="as-of">载入中</dd></div>
+          <div><dt>抓取时间</dt><dd id="captured-at">载入中</dd></div>
+          <div><dt>公开来源</dt><dd id="source-label">载入中</dd></div>
+        </dl>
+        <p class="snapshot-note" id="session-note">正在读取本地行情快照…</p>
+      </div>
+    </section>
+
+    <section class="overview" aria-labelledby="indices-heading">
+      <div class="section-head">
+        <div>
+          <p class="kicker"><span>MARKET OVERVIEW</span><b>01</b></p>
+          <h2 id="indices-heading">主要指数</h2>
+        </div>
+        <div class="color-legend" aria-label="A股涨跌配色说明">
+          <span><i class="legend-up" aria-hidden="true"></i>上涨 / 红</span>
+          <span><i class="legend-down" aria-hidden="true"></i>下跌 / 绿</span>
+          <span><i class="legend-flat" aria-hidden="true"></i>平盘</span>
+        </div>
+      </div>
+      <div class="index-grid" id="index-cards" aria-label="主要指数快照卡片"></div>
+      <p class="fine-print">点击指数切换下方日K；点击星标把指数加入或移出「同屏观察」。成交额由来源原始口径换算为亿元。</p>
+    </section>
+
+    <div class="work-grid">
+      <section class="panel chart-panel" aria-labelledby="chart-index-name">
+        <div class="chart-header">
+          <div class="chart-identity">
+            <p class="kicker"><span>DAILY K-LINE</span><b>02</b></p>
+            <div class="chart-title-line">
+              <span class="chart-dot" id="chart-dot" aria-hidden="true"></span>
+              <h2 id="chart-index-name">选择指数</h2>
+              <span class="code-chip" id="chart-index-code">--</span>
+            </div>
+          </div>
+          <div class="range-group" role="group" aria-label="日K显示根数">
+            <button type="button" class="range-btn" data-range="30" aria-pressed="false">30日</button>
+            <button type="button" class="range-btn" data-range="60" aria-pressed="false">60日</button>
+            <button type="button" class="range-btn" data-range="120" aria-pressed="true">120日</button>
+          </div>
+        </div>
+        <div class="chart-quote-line">
+          <div class="chart-price-group">
+            <span class="chart-point" id="chart-point">--</span>
+            <span class="chart-change is-flat" id="chart-change">--</span>
+          </div>
+          <div class="chart-side-stats">
+            <span>成交额 <b id="chart-amount">--</b></span>
+            <span>日K口径 <b>前复权</b></span>
+          </div>
+        </div>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i class="candle-key candle-up"></i>收涨</span>
+          <span><i class="candle-key candle-down"></i>收跌</span>
+          <span><i class="line-key ma5"></i>MA5</span>
+          <span><i class="line-key ma20"></i>MA20</span>
+          <span class="legend-hint">悬停 / 聚焦后按 ← → 查看逐日数据</span>
+        </div>
+        <div class="chart-wrap" id="kline-wrap">
+          <canvas id="kline-canvas" class="chart-canvas kline-canvas" tabindex="0" role="img" aria-label="指数日K图正在载入">当前浏览器需要支持 Canvas 才能绘制日K。</canvas>
+          <div class="chart-tip" id="kline-tip" hidden></div>
+        </div>
+        <div class="chart-foot">
+          <span id="chart-range-stats">区间表现载入中</span>
+          <span class="chart-source">公开行情 · 前复权日K</span>
+        </div>
+      </section>
+
+      <div class="side-stack">
+        <section class="panel breadth-panel" aria-labelledby="breadth-title">
+          <div class="panel-head">
+            <div>
+              <p class="kicker"><span>MARKET BREADTH</span><b>03</b></p>
+              <h2 id="breadth-title">全A涨跌分布</h2>
+            </div>
+            <span class="mini-badge" id="breadth-tone">--</span>
+          </div>
+          <div class="breadth-summary">
+            <div class="breadth-ratio"><span>涨跌比</span><b id="breadth-ratio">--</b></div>
+            <span class="breadth-universe" id="breadth-universe">有效报价 -- 只</span>
+          </div>
+          <div class="breadth-counts">
+            <div class="breadth-count up"><span>上涨</span><b id="count-up">--</b></div>
+            <div class="breadth-count flat"><span>平盘</span><b id="count-flat">--</b></div>
+            <div class="breadth-count down"><span>下跌</span><b id="count-down">--</b></div>
+          </div>
+          <div class="ratio-bar" id="ratio-bar" aria-hidden="true">
+            <span class="up" id="bar-up"></span><span class="flat" id="bar-flat"></span><span class="down" id="bar-down"></span>
+          </div>
+          <div class="mini-canvas-wrap" id="breadth-wrap">
+            <canvas id="breadth-canvas" class="chart-canvas breadth-canvas" tabindex="0" role="img" aria-label="全A涨跌幅分布直方图正在载入">涨跌分布图</canvas>
+            <div class="chart-tip" id="breadth-tip" hidden></div>
+          </div>
+          <p class="panel-note" id="breadth-note">载入全A分布口径…</p>
+        </section>
+
+        <section class="panel watch-panel" aria-labelledby="watch-title">
+          <div class="panel-head">
+            <div>
+              <p class="kicker"><span>MY WATCHLIST</span><b>04</b></p>
+              <h2 id="watch-title">同屏观察</h2>
+            </div>
+            <span class="mini-badge gold" id="watch-count">0 / 6</span>
+          </div>
+          <div class="watch-meta">
+            <span>近30日归一化走势 · 起点 = 0%</span>
+            <button type="button" class="text-btn" id="watch-reset">恢复默认</button>
+          </div>
+          <div class="mini-canvas-wrap" id="compare-wrap">
+            <canvas id="compare-canvas" class="chart-canvas compare-canvas" tabindex="0" role="img" aria-label="观察池指数近30日归一化走势">观察池对比走势</canvas>
+            <div class="chart-tip" id="compare-tip" hidden></div>
+          </div>
+          <div class="watch-list" id="watch-list"></div>
+          <div class="empty-state" id="watch-empty" hidden>
+            <span class="empty-star" aria-hidden="true">☆</span>
+            <p>观察池还是空的</p>
+            <small>点亮上方指数卡片或下表里的星标，即可同屏比较。</small>
+          </div>
+          <p class="panel-note" id="watch-note">观察池仅保存在当前浏览器，不会上传。</p>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel table-panel" aria-labelledby="table-heading">
+      <div class="table-head">
+        <div>
+          <p class="kicker"><span>INDEX LEDGER</span><b>05</b></p>
+          <h2 id="table-heading">指数明细</h2>
+        </div>
+        <div class="table-tools">
+          <label class="search-box" for="index-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.6 15.6 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="sr-only">搜索指数名称或代码</span>
+            <input id="index-search" type="search" placeholder="搜索名称 / 代码" autocomplete="off" spellcheck="false">
+          </label>
+          <button type="button" class="text-btn" id="clear-search" hidden>清空搜索</button>
+        </div>
+      </div>
+      <div class="table-scroll" role="region" aria-label="主要指数明细表，可横向滚动" tabindex="0">
+        <table class="market-table" id="index-table">
+          <caption class="sr-only">六大主要指数最新快照，可点击表头排序并选择指数查看日K</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="name">指数<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="price">最新点位<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="change">涨跌额<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="pct">涨跌幅<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="amount">成交额（亿元）<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><button type="button" class="sort-btn" data-sort="range30">近30日<span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col"><span class="th-plain">观察</span></th>
+            </tr>
+          </thead>
+          <tbody id="index-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty" id="table-empty" hidden>
+        <span aria-hidden="true">⌕</span>
+        <p>没有匹配的指数</p>
+        <small>换一个名称或代码试试，例如「沪深300」或「399006」。</small>
+      </div>
+      <div class="table-foot">
+        <span id="table-status" role="status" aria-live="polite">等待载入指数…</span>
+        <span>金额单位：亿元 · 点击指数名称选择日K</span>
+      </div>
+    </section>
+
+    <section class="panel pool-panel" aria-labelledby="pool-heading">
+      <div class="pool-head">
+        <div>
+          <p class="kicker"><span>LIMIT WATCH</span><b>06</b></p>
+          <div class="pool-title-line"><h2 id="pool-heading">涨跌停观察池</h2><span class="estimate-tag">阈值估算</span></div>
+        </div>
+        <div class="pool-tools">
+          <div class="pool-tabs" role="group" aria-label="切换观察池">
+            <button type="button" class="pool-tab" data-pool="limitUp" aria-pressed="true">涨停观察 <span id="pool-up-count">--</span></button>
+            <button type="button" class="pool-tab" data-pool="limitDown" aria-pressed="false">跌停观察 <span id="pool-down-count">--</span></button>
+            <button type="button" class="pool-tab" data-pool="active" aria-pressed="false">成交活跃</button>
+          </div>
+          <label class="search-box compact" for="pool-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15.6 15.6 4.3 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span class="sr-only">在观察池中搜索名称或代码</span>
+            <input id="pool-search" type="search" placeholder="池内搜索名称 / 代码" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+      </div>
+      <div class="table-scroll pool-scroll" role="region" aria-label="涨跌停观察池明细，可横向滚动" tabindex="0">
+        <table class="market-table pool-table" id="pool-table">
+          <caption class="sr-only">按估算口径列出的涨停、跌停与成交活跃证券</caption>
+          <thead>
+            <tr><th scope="col">证券</th><th scope="col">现价</th><th scope="col">涨跌幅</th><th scope="col">成交额</th><th scope="col">板块</th><th scope="col">估算口径</th></tr>
+          </thead>
+          <tbody id="pool-tbody"></tbody>
+        </table>
+      </div>
+      <div class="table-empty" id="pool-empty" hidden>
+        <span aria-hidden="true">⌕</span>
+        <p>池内没有匹配的证券</p>
+        <small>调整关键词，或切换其他观察池。</small>
+      </div>
+      <div class="pool-foot">
+        <span id="pool-status" role="status" aria-live="polite">等待载入观察池…</span>
+        <span class="pool-disclaimer">规则估算，不是交易所官方封单池，也不构成投资建议。</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <span class="brand-mark small" aria-hidden="true">
+        <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 4.5v5M22 34.5v5M4.5 22h5M34.5 22h5M9.6 9.6l3.6 3.6M30.8 30.8l3.6 3.6M34.4 9.6l-3.6 3.6M13.2 30.8l-3.6 3.6"/></g></svg>
+      </span>
+      <div><strong>小太阳研究台 · 市场看板</strong><small>把公开数据留在本地，把判断留给自己。</small></div>
+    </div>
+    <div class="footer-copy">
+      <p><b>仅个人研究工具，不构成投资建议。</b>本页为静态公开行情快照，不是实时交易终端，也不保证与任何商业终端口径一致。</p>
+      <p>所有走势由 Canvas 自绘 · 无外部图表库 · 数据与观察池均在本地呈现</p>
+    </div>
+  </footer>
+
+  <noscript><div class="noscript">市场看板需要启用 JavaScript 才能绘制图表和读取本地快照。</div></noscript>
+  <div id="market-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/market-data.js?v=studio-market-v1-20261228"></script>
+  <script defer src="studio-assets/market-mod.js?v=studio-market-v1-20261228"></script>
+</body>
+</html>
