@@ -60,7 +60,7 @@
           <div><dt>抓取时间</dt><dd id="captured-at">载入中</dd></div>
           <div><dt>公开来源</dt><dd id="source-label">载入中</dd></div>
         </dl>
-        <p class="snapshot-note" id="session-note">正在读取本地行情快照…</p>
+        <p class="snapshot-note" id="session-note">先展示本地兜底快照，随后在浏览器直连公开行情。</p>
       </div>
     </section>
 
@@ -267,20 +267,23 @@
       <span class="brand-mark small" aria-hidden="true">
         <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="8.5" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M22 4.5v5M22 34.5v5M4.5 22h5M34.5 22h5M9.6 9.6l3.6 3.6M30.8 30.8l3.6 3.6M34.4 9.6l-3.6 3.6M13.2 30.8l-3.6 3.6"/></g></svg>
       </span>
-      <div><strong>小太阳研究台 · 市场看板</strong><small>把公开数据留在本地，把判断留给自己。</small></div>
+      <div><strong>小太阳研究台 · 市场看板</strong><small>把公开行情带上桌面，把判断留给自己。</small></div>
     </div>
     <div class="footer-copy">
-      <p><b>仅个人研究工具，不构成投资建议。</b>本页为静态公开行情快照，不是实时交易终端，也不保证与任何商业终端口径一致。</p>
-      <p>所有走势由 Canvas 自绘 · 无外部图表库 · 数据与观察池均在本地呈现</p>
+      <p><b>仅个人研究工具，不构成投资建议。</b>页面会在浏览器直接读取腾讯公开行情；交易时段约一分钟更新一次，休市自动降频。直连中断时保留最近一次有效快照；接口或网络不可用时回退到嵌入的公开行情基线。</p>
+      <p>所有走势由 Canvas 自绘 · 无外部图表库 · 公开行情只读、不经过本站中转 · 观察池仅保存在当前浏览器</p>
     </div>
   </footer>
 
-  <noscript><div class="noscript">市场看板需要启用 JavaScript 才能绘制图表和读取本地快照。</div></noscript>
+  <noscript><div class="noscript">市场看板需要启用 JavaScript 才能绘制图表和读取联网行情。</div></noscript>
   <div id="market-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
   <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
   <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/studio-admin.js?v=studio-admin-v1-20261228"></script>
   <script defer src="studio-assets/market-data.js?v=studio-market-v1-20261228"></script>
   <script defer src="studio-assets/market-mod.js?v=studio-market-v1-20261228"></script>
+  <script defer src="studio-assets/stock-universe-data.js?v=studio-live-v2-20261228"></script>
+  <script defer src="studio-assets/studio-live.js?v=studio-live-v2-20261228"></script>
 </body>
 </html>
