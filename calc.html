@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="小太阳研究台 · 仓位计算：以损定仓、出坑测算与利润回撤保护，本地即时计算、公式公开、可复核。">
+  <title>仓位计算 · 小太阳研究台</title>
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/calc-mod.css?v=studio-calc-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#calc-main">跳到主要内容</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="calc.html" aria-current="page">仓位计算</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="local-pill"><i aria-hidden="true"></i>本地计算 · 不上传</span>
+    </div>
+  </header>
+
+  <main class="shell" id="calc-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SOLAR · POSITION RISK LAB <span>/</span> V1</p>
+        <h1 id="page-title">仓位计算<span>先算会亏多少，再谈能赚多少。</span></h1>
+        <p class="hero-lead">把开仓、出坑与利润回撤保护拆成三条可复核的本地算术。输入你的资金、价格与风险假设，结果即时更新。本页仅作<strong>研究与风险管理辅助</strong>，<strong>不构成投资建议，不保证盈利</strong>；计算过程不请求行情、不上传你的输入。</p>
+      </div>
+      <ul class="hero-facts" aria-label="工具特性">
+        <li><b>3</b><span>核心工具</span></li>
+        <li><b>本地</b><span>计算与记录 · 不上传输入</span></li>
+        <li><b>100%</b><span>公式明示 · 可复核</span></li>
+      </ul>
+    </section>
+
+    <section class="boundary-note" aria-label="使用边界">
+      <span class="note-mark" aria-hidden="true">!</span>
+      <div><strong>使用边界</strong><span>所有结果完全取决于你手动输入的假设，未计佣金、印花税、过户费、滑点，也未考虑 T+1、涨跌停、停牌、跳空与流动性限制。公式是研究口径，不是收益承诺，也不替代独立判断。</span></div>
+    </section>
+
+    <section class="calc-workbench" aria-label="仓位计算工具">
+      <div class="tool-tabs" role="tablist" aria-label="选择计算工具" id="calc-tabs">
+        <button type="button" class="tool-tab is-active" id="tab-position" role="tab" aria-selected="true" aria-controls="panel-position" tabindex="0" data-tool="position">
+          <span class="tab-no">01</span><span class="tab-text"><b>开仓定仓</b><small>以损定仓 · 整手向下取整</small></span>
+        </button>
+        <button type="button" class="tool-tab" id="tab-pit" role="tab" aria-selected="false" aria-controls="panel-pit" tabindex="-1" data-tool="pit">
+          <span class="tab-no">02</span><span class="tab-text"><b>出坑计算</b><small>对称价格投影 · 明示公式</small></span>
+        </button>
+        <button type="button" class="tool-tab" id="tab-protect" role="tab" aria-selected="false" aria-controls="panel-protect" tabindex="-1" data-tool="protect">
+          <span class="tab-no">03</span><span class="tab-text"><b>回撤保护</b><small>锁定浮盈 · 触发价测算</small></span>
+        </button>
+      </div>
+
+      <!-- ============ A. 开仓 / 以损定仓 ============ -->
+      <section class="tool-panel" id="panel-position" role="tabpanel" aria-labelledby="tab-position">
+        <div class="tool-grid">
+          <div class="input-card">
+            <header class="card-head">
+              <p class="card-kicker">01 · RISK-BASED SIZING</p>
+              <h2>开仓 / 以损定仓</h2>
+              <p class="card-desc">先确定单笔最多能亏多少，再按入场价与止损价的距离，反推最多可以买多少股。本版按多头口径计算。</p>
+            </header>
+            <div class="field-grid">
+              <div class="field span-2">
+                <label for="a-capital">账户总资金</label>
+                <div class="input-wrap"><input id="a-capital" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="" aria-describedby="a-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field span-2">
+                <span class="field-label" id="a-profile-label">风险偏好（参考起点）</span>
+                <div class="choice-row cols-3" role="group" aria-labelledby="a-profile-label">
+                  <button type="button" class="choice profile-btn" data-profile="steady" aria-pressed="false">稳健 <small>0.5%</small></button>
+                  <button type="button" class="choice profile-btn" data-profile="balanced" aria-pressed="true">平衡 <small>1.0%</small></button>
+                  <button type="button" class="choice profile-btn" data-profile="aggressive" aria-pressed="false">进取 <small>2.0%</small></button>
+                </div>
+                <p class="field-hint profile-hint" id="a-profile-hint">参考起点：单笔风险 1.00%。在回撤与执行空间之间取中。只是粗略的研究起点，不是对个人风险承受能力的测量。</p>
+              </div>
+              <div class="field">
+                <label for="a-risk-pct">单笔风险比例</label>
+                <div class="input-wrap"><input id="a-risk-pct" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">%</span></div>
+              </div>
+              <div class="field">
+                <label for="a-risk-amount">单笔风险金额</label>
+                <div class="input-wrap"><input id="a-risk-amount" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">元</span></div>
+              </div>
+              <p class="field-note">风险比例与风险金额两栏自动联动：修改哪一栏，就以哪一栏作为本次风险预算口径；点击上方偏好会重新填入参考起点。</p>
+              <div class="field span-2">
+                <label for="a-entry">入场价</label>
+                <div class="input-wrap"><input id="a-entry" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="a-stop-price">止损价 <span class="lite">价格口径</span></label>
+                <div class="input-wrap"><input id="a-stop-price" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="a-stop-pct">止损幅度 <span class="lite">比例口径</span></label>
+                <div class="input-wrap"><input id="a-stop-pct" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">%</span></div>
+              </div>
+              <p class="field-note">止损价与止损幅度二选一填写即可，另一栏按当前入场价自动换算；修改哪一栏，就以哪一栏为准。</p>
+              <div class="field">
+                <label for="a-target-price">目标价 <span class="lite">价格口径</span></label>
+                <div class="input-wrap"><input id="a-target-price" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="a-rr-input">预期盈亏比 <span class="lite">倍数口径</span></label>
+                <div class="input-wrap"><input id="a-rr-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="a-errors"><span class="unit">: 1</span></div>
+              </div>
+              <p class="field-note">目标价与预期盈亏比自动联动：编辑目标价会换算盈亏比，编辑盈亏比会按每股风险换算目标价。</p>
+              <div class="field span-2">
+                <label for="a-lot">股数取整规则</label>
+                <div class="select-wrap">
+                  <select id="a-lot">
+                    <option value="100">A 股整手：按 100 股/手向下取整（默认）</option>
+                    <option value="1">按 1 股取整：适用于不设整手限制的标的或模拟</option>
+                  </select>
+                </div>
+                <p class="field-hint">同时也受账户总资金约束：最多买入股数取「风险预算允许股数」与「资金可负担股数」的较小值，再向下取整。</p>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="a-save">保存本次计算</button>
+              <button type="button" class="btn btn-ghost" id="a-reset">重置为示例</button>
+            </div>
+          </div>
+
+          <div class="result-card" aria-label="开仓计算结果">
+            <div class="calc-errors" id="a-errors" role="status" aria-live="polite" hidden></div>
+            <div class="result-head">
+              <div><p class="card-kicker">RESULT · 本地即时计算</p><h3>仓位与风险测算</h3></div>
+              <span class="status-chip" id="a-budget-chip">—</span>
+            </div>
+            <div class="hero-metrics">
+              <div class="metric primary">
+                <span class="metric-label">建议买入</span>
+                <div class="metric-value"><b id="a-shares">—</b><small>股</small></div>
+                <span class="metric-sub" id="a-lots">—</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">建议仓位金额</span>
+                <div class="metric-value"><b id="a-position">—</b></div>
+                <span class="metric-sub">股数 × 入场价</span>
+              </div>
+              <div class="metric">
+                <span class="metric-label">仓位占账户</span>
+                <div class="metric-value"><b id="a-weight">—</b></div>
+                <span class="metric-sub">仓位金额 ÷ 总资金</span>
+              </div>
+            </div>
+            <div class="meters">
+              <div class="meter-row">
+                <div class="meter-head"><span>仓位占账户</span><b id="a-weight-text">—</b></div>
+                <div class="meter" role="progressbar" aria-label="仓位占账户比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="a-weight-bar" class="meter-fill gold"></i></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-head"><span>风险预算占用</span><b id="a-budget-used-text">—</b></div>
+                <div class="meter" role="progressbar" aria-label="风险预算占用比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="a-budget-bar" class="meter-fill rose"></i></div>
+              </div>
+            </div>
+            <div class="detail-grid">
+              <div class="detail"><span>每股风险</span><b id="a-per-risk">—</b></div>
+              <div class="detail"><span>实际总风险额</span><b id="a-actual-risk">—</b></div>
+              <div class="detail"><span>实际风险占账户</span><b id="a-actual-risk-pct">—</b></div>
+              <div class="detail"><span>单笔风险预算</span><b id="a-budget">—</b></div>
+              <div class="detail"><span>收益风险比（潜在收益 : 每股风险）</span><b id="a-out-rr">—</b></div>
+              <div class="detail"><span>目标价 / 每股潜在收益</span><b id="a-target-line">—</b></div>
+              <div class="detail good"><span>目标价潜在收益额</span><b id="a-potential-profit">—</b></div>
+              <div class="detail good"><span>潜在收益率（按仓位成本）</span><b id="a-position-return">—</b></div>
+              <div class="detail good"><span>潜在收益 ÷ 账户总资金</span><b id="a-account-return">—</b></div>
+            </div>
+            <ul class="notes-list" id="a-notes" aria-label="开仓计算提示"></ul>
+            <div class="formula-box">
+              <p class="formula-title">本站口径 · 开仓 / 以损定仓</p>
+              <p><code>每股风险 = 入场价 − 止损价</code>（止损幅度口径下 <code>每股风险 = 入场价 × 止损幅度%</code>）；<code>风险预算 = 总资金 × 风险比例 = 风险金额</code>。</p>
+              <p><code>最多买入股数 = min(风险预算 ÷ 每股风险, 总资金 ÷ 入场价)</code>，再向下取整到整手（默认 100 股/手）；A 股按 100 股整手向下取整。</p>
+              <p><code>实际总风险 = 股数 × 每股风险</code>；<code>目标潜在收益 = 股数 × (目标价 − 入场价)</code>；<code>盈亏比 = (目标价 − 入场价) ÷ 每股风险</code>。多头口径，未计交易费用与税费。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ B. 出坑计算 ============ -->
+      <section class="tool-panel" id="panel-pit" role="tabpanel" aria-labelledby="tab-pit" hidden>
+        <div class="tool-grid">
+          <div class="input-card">
+            <header class="card-head">
+              <p class="card-kicker">02 · PIT RECOVERY PROJECTION</p>
+              <h2>出坑计算</h2>
+              <p class="card-desc">用坑口价、坑底价与现价，测算「对称反弹」口径下的出坑目标价与潜在空间。公式是价格投影示例，不是价格预测。</p>
+            </header>
+            <div class="field-grid">
+              <div class="field span-2">
+                <label for="b-rim">坑口价</label>
+                <div class="input-wrap"><input id="b-rim" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="b-errors"><span class="unit">元</span></div>
+                <p class="field-hint">形态上沿的参考价格，应高于坑底价。</p>
+              </div>
+              <div class="field span-2">
+                <label for="b-bottom">坑底价</label>
+                <div class="input-wrap"><input id="b-bottom" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="b-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field span-2">
+                <label for="b-current">现价</label>
+                <div class="input-wrap"><input id="b-current" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="b-errors"><span class="unit">元</span></div>
+                <p class="field-hint">用于计算从现价到出坑目标价的空间；可高于坑口、位于坑内或低于坑底，结果会相应给出提示。</p>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="b-save">保存本次计算</button>
+              <button type="button" class="btn btn-ghost" id="b-reset">重置为示例</button>
+            </div>
+          </div>
+
+          <div class="result-card" aria-label="出坑计算结果">
+            <div class="calc-errors" id="b-errors" role="status" aria-live="polite" hidden></div>
+            <div class="result-head">
+              <div><p class="card-kicker">RESULT · 对称价格投影</p><h3>出坑目标与空间测算</h3></div>
+              <span class="status-chip">价格投影示例</span>
+            </div>
+            <div class="hero-metrics single">
+              <div class="metric primary big">
+                <span class="metric-label">出坑目标价（对称投影）</span>
+                <div class="metric-value"><b id="b-target">—</b></div>
+                <span class="metric-sub">= 坑口价 × 2 − 坑底价 = 坑口价 + 坑深</span>
+              </div>
+            </div>
+            <div class="detail-grid">
+              <div class="detail"><span>坑深额（坑口 − 坑底）</span><b id="b-depth">—</b></div>
+              <div class="detail"><span>坑深% （相对坑口）</span><b id="b-depth-pct">—</b></div>
+              <div class="detail good"><span>现价至目标潜在利润率</span><b id="b-profit-pct">—</b></div>
+              <div class="detail good"><span>现价至目标每股空间</span><b id="b-upside">—</b></div>
+              <div class="detail"><span>现价回到坑口需涨幅</span><b id="b-rise-rim-pct">—</b></div>
+              <div class="detail"><span>坑底至目标需涨幅</span><b id="b-from-bottom-pct">—</b></div>
+            </div>
+            <div class="zone">
+              <div class="zone-track" aria-hidden="true"><i class="zp zp-a"></i><i class="zp zp-b"></i><i class="zp zp-c"></i></div>
+              <div class="zone-labels">
+                <div><span>坑底</span><b id="b-strip-bottom">—</b></div>
+                <div><span>坑口</span><b id="b-strip-rim">—</b></div>
+                <div><span>出坑目标</span><b id="b-strip-target">—</b></div>
+              </div>
+              <p class="zone-caption">上轨等距为公式关系示意（坑口到目标的距离 = 坑深）。现价位置：<b id="b-zone-text">—</b>。</p>
+            </div>
+            <ul class="notes-list" id="b-notes" aria-label="出坑计算提示"></ul>
+            <div class="formula-box">
+              <p class="formula-title">本站口径 · 出坑计算</p>
+              <p><code>出坑目标价 = 坑口价 × 2 − 坑底价 = 坑口价 + (坑口价 − 坑底价)</code>；<code>坑深% = (坑口价 − 坑底价) ÷ 坑口价 × 100%</code>。</p>
+              <p><code>潜在利润% = (出坑目标价 − 现价) ÷ 现价 × 100%</code>；<code>回到坑口需涨% = (坑口价 − 现价) ÷ 现价 × 100%</code>；<code>坑底至目标需涨% = (出坑目标价 − 坑底价) ÷ 坑底价 × 100%</code>。</p>
+              <p>这是对称反弹的价格投影示例，不保证价格会到达目标价；现价高于坑口或高于目标价时，百分比会相应缩小或为负。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ C. 利润回撤保护 ============ -->
+      <section class="tool-panel" id="panel-protect" role="tabpanel" aria-labelledby="tab-protect" hidden>
+        <div class="tool-grid">
+          <div class="input-card">
+            <header class="card-head">
+              <p class="card-kicker">03 · PROFIT DRAWDOWN PROTECTION</p>
+              <h2>利润回撤保护</h2>
+              <p class="card-desc">用买入价与止损价定义初始风险，选择预期盈亏比档位，再按「允许回吐最高浮盈的比例」计算保护触发价与锁定利润。</p>
+            </header>
+            <div class="field-grid">
+              <div class="field">
+                <label for="c-buy">买入价</label>
+                <div class="input-wrap"><input id="c-buy" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="c-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="c-stop">止损价</label>
+                <div class="input-wrap"><input id="c-stop" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="c-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="c-high">持有期最高价</label>
+                <div class="input-wrap"><input id="c-high" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="c-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field">
+                <label for="c-current">当前价 <span class="lite">可选</span></label>
+                <div class="input-wrap"><input id="c-current" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="留空 = 按最高价评估" aria-describedby="c-errors"><span class="unit">元</span></div>
+              </div>
+              <div class="field span-2">
+                <span class="field-label" id="c-rr-label">预期盈亏比档位</span>
+                <div class="choice-row cols-4" role="group" aria-labelledby="c-rr-label">
+                  <button type="button" class="choice rr-btn" data-rr="10" aria-pressed="false">10 : 1</button>
+                  <button type="button" class="choice rr-btn" data-rr="5" aria-pressed="false">5 : 1</button>
+                  <button type="button" class="choice rr-btn" data-rr="3" aria-pressed="true">3 : 1</button>
+                  <button type="button" class="choice rr-btn" data-rr="custom" aria-pressed="false">自定义</button>
+                </div>
+                <div class="rr-custom-row" id="c-custom-wrap" hidden>
+                  <div class="field">
+                    <label for="c-custom-rr">自定义盈亏比</label>
+                    <div class="input-wrap"><input id="c-custom-rr" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="c-errors"><span class="unit">: 1</span></div>
+                  </div>
+                </div>
+                <p class="field-hint">目标价 T = 买入价 + 档位 × (买入价 − 止损价)。档位只用于测算「达到该盈亏比时的价格」，不代表一定会到达。</p>
+              </div>
+              <div class="field span-2">
+                <label for="c-tol">利润回撤容忍度</label>
+                <div class="input-wrap"><input id="c-tol" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="c-errors"><span class="unit">%</span></div>
+                <p class="field-hint">允许从最高浮盈中回吐的比例：0% = 到最高价即保护，100% = 可回吐全部浮盈至买入价。常见研究起点如 20%–35%，并非精确最优值。</p>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary" id="c-save">保存本次计算</button>
+              <button type="button" class="btn btn-ghost" id="c-reset">重置为示例</button>
+            </div>
+          </div>
+
+          <div class="result-card" aria-label="利润回撤保护计算结果">
+            <div class="calc-errors" id="c-errors" role="status" aria-live="polite" hidden></div>
+            <div class="result-head">
+              <div><p class="card-kicker">RESULT · 本站公开口径</p><h3>保护触发价与锁定利润</h3></div>
+              <span class="status-chip" id="c-status">—</span>
+            </div>
+            <div class="hero-metrics">
+              <div class="metric primary">
+                <span class="metric-label">保护触发价 P</span>
+                <div class="metric-value"><b id="c-protect">—</b></div>
+                <span class="metric-sub">价格触及或低于 P 时视为保护触发</span>
+              </div>
+              <div class="metric good">
+                <span class="metric-label">锁定利润 / 股</span>
+                <div class="metric-value"><b id="c-locked">—</b></div>
+                <span class="metric-sub" id="c-locked-pct">—</span>
+              </div>
+              <div class="metric good">
+                <span class="metric-label">每 100 股锁定利润</span>
+                <div class="metric-value"><b id="c-locked-100">—</b></div>
+                <span class="metric-sub">若在保护价 P 离场（未计费用）</span>
+              </div>
+            </div>
+            <div class="struct">
+              <div class="struct-bar" role="img" aria-label="初始风险、已锁定利润与可能回吐浮盈的结构示意">
+                <i class="seg-risk" id="c-seg-risk"></i><i class="seg-lock" id="c-seg-lock"></i><i class="seg-give" id="c-seg-give"></i>
+              </div>
+              <div class="struct-legend">
+                <span><i class="lg-risk"></i>初始风险（买入−止损）</span>
+                <span><i class="lg-lock"></i>已锁定利润（买入→保护价）</span>
+                <span><i class="lg-give"></i>可能回吐（保护价→最高价）</span>
+              </div>
+            </div>
+            <div class="detail-grid">
+              <div class="detail"><span>每股初始风险（买入 − 止损）</span><b id="c-r">—</b></div>
+              <div class="detail"><span>达到盈亏比档位的目标价</span><b id="c-target">—</b></div>
+              <div class="detail"><span>最高浮盈 / 股</span><b id="c-peak-gain">—</b></div>
+              <div class="detail"><span>最大回吐 / 股（最高 − 保护价）</span><b id="c-giveback">—</b></div>
+              <div class="detail"><span>保护价较最高价回撤</span><b id="c-protect-dd">—</b></div>
+              <div class="detail good"><span>若继续持有至保护价离场</span><b id="c-hold-result">—</b></div>
+              <div class="detail"><span>当前价口径</span><b id="c-current-mode">—</b></div>
+              <div class="detail"><span>当前浮动盈亏 / 股</span><b id="c-current-gain">—</b></div>
+              <div class="detail"><span>当前价距保护价</span><b id="c-current-distance">—</b></div>
+              <div class="detail"><span>当前价自最高价回撤</span><b id="c-current-dd">—</b></div>
+            </div>
+            <div class="subcard">
+              <h4>若价格先到达盈亏比目标价，再按同一容忍度保护</h4>
+              <p class="subcard-note">把目标价 T 视作届时的最高价，代入同一公式，用来预演达到目标后的保护位；不代表价格一定到达。</p>
+              <div class="detail-grid">
+                <div class="detail"><span>盈亏比目标价 T</span><b id="c-target-2">—</b></div>
+                <div class="detail"><span>届时保护价</span><b id="c-target-protect">—</b></div>
+                <div class="detail good"><span>届时锁定利润 / 股</span><b id="c-target-locked">—</b></div>
+                <div class="detail"><span>届时最大回吐 / 股</span><b id="c-target-giveback">—</b></div>
+              </div>
+            </div>
+            <ul class="notes-list" id="c-notes" aria-label="回撤保护计算提示"></ul>
+            <div class="formula-box">
+              <p class="formula-title">本站口径与假设 · 利润回撤保护</p>
+              <p><code>每股初始风险 R = 买入价 − 止损价</code>；<code>盈亏比 k:1 的目标价 T = 买入价 + k × R</code>。</p>
+              <p><code>保护触发价 P = 最高价 H − d × (H − 买入价) = 买入价 + (1 − d) × (H − 买入价)</code>，其中 <code>d = 回撤容忍度% ÷ 100</code>。</p>
+              <p><code>锁定利润 / 股 = P − 买入价</code>；<code>最大回吐 / 股 = H − P = d × (H − 买入价)</code>；<code>锁定收益率 = (P − 买入价) ÷ 买入价 × 100%</code>。当当前价 C ≤ P 时视为保护已触发；未填当前价时按 C = H 评估。</p>
+              <p><strong>假设：</strong>仅多头；买入价为持仓成本；最高价为持有期内最高价；保护价按价格触及即离场，实际成交价可能因跳空、涨跌停或流动性不足而低于 P；未计佣金、印花税、过户费与滑点。这是本站自定的公开可复核规则，不代表任何第三方产品的精确算法。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============ 历史记录 ============ -->
+    <section class="history-panel" id="calc-history" aria-labelledby="history-title">
+      <header class="history-head">
+        <div><p class="panel-kicker">LOCAL HISTORY · 仅当前浏览器</p><h2 id="history-title">计算记录</h2></div>
+        <div class="history-tools">
+          <span class="history-count" id="history-count">0 / 12</span>
+          <button type="button" class="btn btn-ghost btn-small" id="history-clear">清空记录</button>
+        </div>
+      </header>
+      <p class="history-intro">在任一工具里点击「保存本次计算」，只会把输入参数与结果摘要写入当前浏览器的本地存储（localStorage 键名 <code>solar_calc_history_v1</code>），最多保留最近 12 条，不会上传。清理浏览器数据或更换设备后不会保留；加载一条记录会把它填回对应工具并即时重算。</p>
+      <p class="history-status" id="history-status" role="status" aria-live="polite"></p>
+      <div class="history-list" id="history-list"></div>
+      <div class="history-empty" id="history-empty">还没有保存过计算。填好参数后，点任一工具里的「保存本次计算」。</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">小太阳研究台 · 仓位计算 v1 · SOLAR LOCAL CALC</div>
+      <p class="footer-risk">风险声明：本页仅为研究与风险管理辅助工具，全部结果基于用户手动输入的假设，不构成投资建议，不保证盈利。市场有风险，决策需独立判断并自行承担后果。历史计算仅保存在当前浏览器本地，不会上传。</p>
+      <div class="footer-meta">SOLAR · LOCAL CALC · NO MARKET FEED · NO EXTERNAL LIBRARIES</div>
+    </div>
+  </footer>
+  <noscript><div class="noscript">仓位计算需要启用 JavaScript 才能运行；所有计算都在你的浏览器本地完成。</div></noscript>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/calc-mod.js?v=studio-calc-v1-20261228"></script>
+</body>
+</html>
