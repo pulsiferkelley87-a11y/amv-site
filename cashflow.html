@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="小太阳研究台 · 资金雷达：本站自研的板块资金流研究页面，基于本地嵌入的公开行情资金快照，展示行业与概念板块的主力净额排行、筛选与四路资金分项。">
+  <meta name="description" content="小太阳研究台 · 资金雷达：本站自研的板块资金流研究页面，浏览器直连公开资金行情，展示行业与概念板块的主力净额排行、筛选与四路资金分项，并提供本地兜底。">
   <title>资金雷达 · 小太阳研究台</title>
   <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
   <link rel="stylesheet" href="studio-assets/cashflow-mod.css?v=studio-cashflow-v1-20261228">
@@ -27,7 +27,7 @@
         <a href="chan.html">缠论</a>
         <a href="all.html">全能看盘</a>
       </nav>
-      <span class="independent-pill"><i aria-hidden="true"></i>本站自研 · 静态快照</span>
+      <span class="independent-pill" id="cashflow-transport-badge"><i aria-hidden="true"></i><span>公开行情 · 准备直连</span></span>
     </div>
   </header>
 
@@ -36,10 +36,10 @@
       <div class="hero-copy">
         <p class="eyebrow">SOLAR · CAPITAL FLOW RADAR <span>/</span> SECTOR FLOW</p>
         <h1 id="page-title">资金雷达<span class="h1-sub">看清主力，资金往哪里去。</span></h1>
-        <p class="hero-lead">把行业与概念板块的资金截面，搬进<strong>本站自己的研究台</strong>。主力净额、涨跌幅、净占比同台对照，点开任一板块看清<strong>超大单、大单、中单、小单</strong>四路分项；只呈现本地嵌入的真实快照，不伪装实时，也不复刻原站专有口径。</p>
+        <p class="hero-lead">把行业与概念板块的资金截面，搬进<strong>本站自己的研究台</strong>。主力净额、涨跌幅、净占比同台对照，点开任一板块看清<strong>超大单、大单、中单、小单</strong>四路分项；打开页面时由浏览器直接读取公开资金数据，嵌入的本地快照留作断网兜底，不冒充逐笔实时，也不声称复刻原站专有口径。</p>
         <div class="source-strip" role="group" aria-label="数据来源与覆盖">
           <span class="snap-dot" aria-hidden="true"></span>
-          <span id="source-label">正在读取本地快照…</span>
+          <span id="source-label">正在准备公开行情直连…</span>
           <span class="dot-sep" aria-hidden="true">·</span>
           <span id="asof-label">截面 —</span>
           <span class="dot-sep" aria-hidden="true">·</span>
@@ -60,14 +60,14 @@
 
     <section class="boundary-note" aria-label="数据口径提示">
       <span class="note-mark" aria-hidden="true">!</span>
-      <div><strong>口径先写在前面：</strong>本页是<em>本地嵌入的公开行情资金快照</em>，为固定截面而非盘中实时逐笔；<em>正数为净流入（偏红），负数为净流出（偏青）</em>。合计、上涨与下跌数量仅按当前列表的接口字段统计，板块成分存在重叠，不代表全市场。</div>
+        <div><strong>口径先写在前面：</strong>本页优先展示<em>浏览器直连的公开行情资金截面</em>，断网或接口异常时回退到本地快照；均为截面数据而非逐笔成交，<em>正数为净流入（偏红），负数为净流出（偏青）</em>。合计、上涨与下跌数量仅按当前列表的接口字段统计，板块成分存在重叠，不代表全市场。</div>
     </section>
 
     <section class="metric-grid" aria-label="当前市场样本摘要">
       <article class="metric-card accent-gold">
         <div class="metric-head"><span>样本主力净额合计</span><em>NET · f62</em></div>
         <div class="metric-value"><b id="metric-total" class="tone-neutral">—</b><small>算术合计</small></div>
-        <p id="metric-total-note">正在读取本地快照…</p>
+      <p id="metric-total-note">正在读取资金截面…</p>
       </article>
       <article class="metric-card accent-rose">
         <div class="metric-head"><span>净流入 / 净流出</span><em>f62 SIGN</em></div>
@@ -167,7 +167,7 @@
               </tr>
             </thead>
             <tbody id="flow-rows">
-              <tr class="empty-row"><td colspan="6">正在载入本地快照…</td></tr>
+            <tr class="empty-row"><td colspan="6">正在载入资金截面…</td></tr>
             </tbody>
           </table>
         </div>
@@ -187,7 +187,7 @@
         <article class="method-card">
           <span class="method-tag">SNAPSHOT</span>
           <h3>数据截面</h3>
-          <p>本页展示由生成器一次性抓取并嵌入的<strong>公开行情资金快照</strong>（来源见页首），抓取时间 <span class="num" id="method-captured">—</span>（UTC+8），数据截面 <span class="num" id="method-asof">—</span>（UTC+8）。页面运行时不发起外部请求，所有数值均来自本地嵌入文件；要更新截面，需要由维护者重新运行抓取脚本并替换快照。</p>
+          <p>页面打开后，浏览器直接读取<strong>东方财富公开资金列表</strong>（来源见页首），成功后替换为最新截面；最近成功抓取时间 <span class="num" id="method-captured">—</span>（UTC+8），数据截面 <span class="num" id="method-asof">—</span>（UTC+8）。交易时段约每分钟复查一次，休市自动降低频率。网络或接口异常时保留最近一次成功数据；首次直连失败则使用嵌入的公开快照兜底，并在页首明确标注。</p>
         </article>
         <article class="method-card">
           <span class="method-tag">FIELDS</span>
@@ -197,7 +197,7 @@
         <article class="method-card">
           <span class="method-tag">SCOPE</span>
           <h3>使用边界</h3>
-          <p><strong>样本合计不是全市场。</strong>行业与概念板块的层级、成分存在重叠，页首合计与涨跌数量仅是对当前列表的算术统计，不代表全市场资金净额或全市场涨跌家数。快照为固定截面，没有历史序列，因此本页只绘制真实截面横条，不绘制资金曲线。本页数据不等同逐笔成交、盘中实时资金流或原站专有口径。</p>
+          <p><strong>样本合计不是全市场。</strong>行业与概念板块的层级、成分存在重叠，页首合计与涨跌数量仅是对当前列表的算术统计，不代表全市场资金净额或全市场涨跌家数。页面只保留当前截面，没有历史序列，因此只绘制截面横条，不绘制资金曲线。公开接口存在同步延迟或字段修正，不等同逐笔成交、保证实时或原站专有口径。</p>
         </article>
       </div>
     </section>
@@ -270,11 +270,13 @@
     </div>
   </dialog>
 
-  <noscript><div class="noscript">本页的文字与表格需要启用 JavaScript 才能读取本地嵌入的公开行情快照；快照数据本身不依赖网络请求。</div></noscript>
+  <noscript><div class="noscript">本页的文字与表格需要启用 JavaScript 才能读取联网公开行情或本地兜底快照。</div></noscript>
 
   <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
   <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/studio-admin.js?v=studio-admin-v1-20261228"></script>
   <script defer src="studio-assets/cashflow-data.js?v=studio-cashflow-v1-20261228"></script>
   <script defer src="studio-assets/cashflow-mod.js?v=studio-cashflow-v1-20261228"></script>
+  <script defer src="studio-assets/studio-live.js?v=studio-live-v2-20261228"></script>
 </body>
 </html>
