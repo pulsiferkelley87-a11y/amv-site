@@ -208,6 +208,8 @@
     const session = data.session || { label: '快照', note: '静态公开行情快照，并非实时终端。' };
     $('session-label').textContent = session.label;
     $('session-note').textContent = session.note;
+    const local = document.querySelector('.snapshot-local');
+    if (local) local.textContent = data.live ? 'BROWSER LIVE · PUBLIC DATA' : 'LOCAL SNAPSHOT';
     const badge = $('snapshot-badge');
     if (badge) badge.querySelector('span').textContent = session.label;
     $('as-of').textContent = formatAsOfLabel(data);
@@ -1174,30 +1176,52 @@
     const note = $('session-note');
     if (note) note.textContent = '本地行情快照不可用。';
   }
-  function init() {
-    if (!DATA || DATA.schema !== 'solar-market-snapshot/1' || !Array.isArray(DATA.indexes) || !DATA.indexes.length || !DATA.klines || !DATA.breadth || !Array.isArray(DATA.breadth.distribution) || !DATA.pools) {
-      showFatal('页面没有读取到有效的本地行情快照。');
-      return;
-    }
-    state.data = DATA;
-    state.selected = DATA.indexes[0].symbol;
-    loadWatchlist();
+  function validSnapshot(data) {
+    return !!(data && data.schema === 'solar-market-snapshot/1' && Array.isArray(data.indexes) && data.indexes.length &&
+      data.klines && data.breadth && Array.isArray(data.breadth.distribution) && data.breadth.distribution.length && data.pools);
+  }
+  function paintAll() {
     renderSnapshotMeta();
     renderCards();
     renderTableRows();
     updateBreadthUI();
-    bindStaticEvents();
-    bindChartEvents();
     syncWatchControls();
     renderWatchlist();
-    $('pool-up-count').textContent = String(DATA.breadth.limitUpCount);
-    $('pool-down-count').textContent = String(DATA.breadth.limitDownCount);
+    $('pool-up-count').textContent = String(state.data.breadth.limitUpCount);
+    $('pool-down-count').textContent = String(state.data.breadth.limitDownCount);
     renderPool();
     applyTableState();
     updateChartMeta();
     drawKline();
     drawBreadth();
     drawCompare();
+  }
+  function applySnapshot(next) {
+    if (!validSnapshot(next)) throw new Error('联网行情快照结构无效');
+    state.data = next;
+    if (!state.selected || !next.indexes.some(function (item) { return item.symbol === state.selected; })) {
+      state.selected = next.indexes[0].symbol;
+    }
+    loadWatchlist();
+    paintAll();
+    requestAnimationFrame(function () {
+      drawKline();
+      drawBreadth();
+      drawCompare();
+    });
+    return true;
+  }
+  function init() {
+    if (!validSnapshot(DATA)) {
+      showFatal('页面没有读取到有效的本地行情快照。');
+      return;
+    }
+    state.data = DATA;
+    state.selected = DATA.indexes[0].symbol;
+    loadWatchlist();
+    bindStaticEvents();
+    bindChartEvents();
+    paintAll();
     watchResize();
     requestAnimationFrame(function () {
       drawKline();
@@ -1206,6 +1230,7 @@
     });
   }
 
+  window.SOLAR_MARKET_UI = Object.freeze({ applySnapshot: applySnapshot, getSnapshot: function () { return state.data; } });
   try {
     init();
   } catch (error) {
