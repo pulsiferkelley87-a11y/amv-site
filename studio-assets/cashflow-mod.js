@@ -1,5 +1,6 @@
 /* 小太阳研究台 · 资金雷达（cashflow-mod.js）
-   纯本地渲染：只读取 window.__SOLAR_CASHFLOW__，不发起任何网络请求。
+   渲染 window.__SOLAR_CASHFLOW__；可先显示嵌入快照，再由 studio-live.js
+   用浏览器直连结果原子替换。模块自身不发起网络请求。
    所有板块名称、代码等快照字符串一律通过 textContent / 文本节点写入 DOM。 */
 (function () {
   'use strict';
@@ -436,7 +437,7 @@
         : '该行接口未返回有效数值（显示为 —），不参与等式核验与统计。';
     }
     dom['dialog-ts'].textContent = 'f124 · ' + formatEpoch(row.f124) + '（UTC+8）';
-    dom['dialog-source'].textContent = String(DATA.source || '公开行情快照') + ' · 静态截面 ' + String(DATA.asOf || '—');
+    dom['dialog-source'].textContent = String(DATA.source || '公开行情快照') + (DATA.live ? ' · 浏览器直连截面 ' : ' · 静态兜底截面 ') + String(DATA.asOf || '—');
     var dialog = dom['sector-dialog'];
     if (!dialog.open) {
       if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -521,25 +522,25 @@
     });
   }
 
-  function init() {
-    cacheDom();
-    var valid = DATA && DATA.markets && DATA.markets.industry && DATA.markets.concept &&
-      Array.isArray(DATA.markets.industry.rows) && Array.isArray(DATA.markets.concept.rows) &&
-      DATA.markets.industry.rows.length > 0 && DATA.markets.concept.rows.length > 0;
-    if (!valid) { renderFatal(); return; }
+  function validSnapshot(data) {
+    return !!(data && data.markets && data.markets.industry && data.markets.concept &&
+      Array.isArray(data.markets.industry.rows) && Array.isArray(data.markets.concept.rows) &&
+      data.markets.industry.rows.length > 0 && data.markets.concept.rows.length > 0);
+  }
 
-    var ind = DATA.markets.industry.rows;
-    var con = DATA.markets.concept.rows;
-    dom['source-label'].textContent = String(DATA.source || '公开行情快照');
-    dom['asof-label'].textContent = '截面 ' + String(DATA.asOf || '—');
+  function paintMetadata(data) {
+    var ind = data.markets.industry.rows;
+    var con = data.markets.concept.rows;
+    dom['source-label'].textContent = String(data.source || '公开行情快照') + (data.live ? '' : ' · 本地兜底');
+    dom['asof-label'].textContent = '截面 ' + String(data.asOf || '—');
     dom['coverage-label'].textContent = '行业 ' + ind.length + ' · 概念 ' + con.length + ' 个板块';
-    var asOfParts = String(DATA.asOf || '').split(' ');
+    var asOfParts = String(data.asOf || '').split(' ');
     dom['metric-asof-time'].textContent = asOfParts[1] || '—';
     dom['metric-asof-date'].textContent = (asOfParts[0] || '—') + ' · UTC+8';
     dom['tab-count-industry'].textContent = String(ind.length);
     dom['tab-count-concept'].textContent = String(con.length);
-    dom['method-captured'].textContent = String(DATA.capturedAtBeijing || DATA.capturedAt || '—');
-    dom['method-asof'].textContent = String(DATA.asOf || '—');
+    dom['method-captured'].textContent = String(data.capturedAtBeijing || data.capturedAt || '—');
+    dom['method-asof'].textContent = String(data.asOf || '—');
     var si = summarize(ind);
     var sc = summarize(con);
     var identity = '行业 ' + si.decompOk + '/' + si.decompChecked + ' 行、概念 ' + sc.decompOk + '/' + sc.decompChecked + ' 行逐行通过';
@@ -548,6 +549,22 @@
     if (si.decompFailed + sc.decompFailed) identity += '；差异 ' + (si.decompFailed + sc.decompFailed) + ' 行';
     dom['method-identity'].textContent = identity;
     dom['metric-asof-time'].classList.add('tone-gold');
+  }
+
+  function applySnapshot(next) {
+    if (!validSnapshot(next)) throw new Error('联网资金快照结构无效');
+    DATA = next;
+    if (!DATA.markets[state.market]) state.market = 'industry';
+    paintMetadata(DATA);
+    buildRows(state.market);
+    renderAll();
+    return true;
+  }
+
+  function init() {
+    cacheDom();
+    if (!validSnapshot(DATA)) { renderFatal(); return; }
+    paintMetadata(DATA);
     dom['sector-dialog'].addEventListener('close', function () {
       dom.backdropDown = false;
       var opener = dom.lastOpener;
@@ -576,6 +593,8 @@
   }
 
   window.SOLAR_CASHFLOW.openSector = openSector;
+  window.SOLAR_CASHFLOW.applySnapshot = applySnapshot;
+  window.SOLAR_CASHFLOW.getSnapshot = function () { return DATA; };
   window.SOLAR_CASHFLOW.getState = function () {
     return { market: state.market, key: state.key, dir: state.dir, filter: state.filter, query: state.query, rows: state.rows.length };
   };
