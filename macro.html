@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="小太阳研究台行业离散度：以申万二级行业样本与独立归档收盘数据，本站自算透明代理 XSD-MAD，观察行业收益分化与相对强弱。">
+  <title>行业离散度 · 小太阳研究台</title>
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="studio-assets/macro-mod.css?v=macro-mod-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#macro-main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="independent-pill"><i aria-hidden="true"></i>独立自算 · 非原站算法</span>
+    </div>
+  </header>
+
+  <main class="shell" id="macro-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SOLAR · INDUSTRY DISPERSION <span>/</span> XSD-MAD · V1</p>
+        <h1 id="page-title">行业离散度<span>结构温度，从每日横截面算起。</span></h1>
+        <p class="hero-lead">用 124 个申万二级行业样本的当日涨跌幅，衡量它们相对横截面中位数的分化程度。公式公开、数据本地、结果可复算；这是一个透明命名的本站自研代理，不冒充原站专有算法。</p>
+        <div class="source-strip" aria-label="数据来源与覆盖">
+          <span id="source-label">载入本地主快照…</span>
+          <span aria-hidden="true">·</span>
+          <span id="coverage-label">—</span>
+        </div>
+      </div>
+      <div class="hero-orbit" aria-hidden="true">
+        <span class="orbit-ring ring-a"></span><span class="orbit-ring ring-b"></span><span class="orbit-axis"></span>
+        <span class="orbit-core">XSD</span>
+        <span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span><span class="orbit-dot dot-d"></span>
+        <small>124 INDUSTRIES<br>× 250 SESSIONS</small>
+      </div>
+    </section>
+
+    <section class="boundary-note" aria-label="指标使用边界">
+      <span class="note-mark">!</span>
+      <div><strong>使用边界</strong><span>主指标 XSD = 当日行业涨跌幅相对横截面中位数的<strong>绝对偏离均值</strong>，单位为百分点（pp）。数值越高，只说明当日行业表现越分散；它<strong>不是原站 One-SDR</strong>，也不预测后续分化。</span></div>
+    </section>
+
+    <div id="data-error" class="data-error" role="alert" hidden></div>
+
+    <section class="metric-grid" aria-label="最新截面摘要">
+      <article class="metric-card accent-gold">
+        <div class="metric-head"><span>结构离散度 XSD</span><em>MAIN READING</em></div>
+        <div class="metric-value"><b id="metric-dispersion">—</b><small>pp</small></div>
+        <p id="metric-dispersion-note">当日涨跌幅的横截面绝对中位差均值</p>
+        <svg class="metric-spark" id="spark-disp" viewBox="0 0 260 42" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+      <article class="metric-card accent-rose">
+        <div class="metric-head"><span>日变化</span><em>Δ1 · PP</em></div>
+        <div class="metric-value"><b id="metric-change1" class="delta is-flat">—</b><small>pp</small></div>
+        <p id="metric-prev">相对前一交易日 · 前值 —</p>
+        <div class="change-scale" aria-hidden="true"><span>收敛</span><i></i><span>扩散</span></div>
+      </article>
+      <article class="metric-card accent-teal">
+        <div class="metric-head"><span>区间变化</span><em>Δ5 / Δ20 · PP</em></div>
+        <div class="dual-values">
+          <div class="dual-item"><small>5 日</small><b id="metric-change5" class="delta is-flat">—</b><span>pp</span></div>
+          <div class="dual-item"><small>20 日</small><b id="metric-change20" class="delta is-flat">—</b><span>pp</span></div>
+        </div>
+        <p>相对 5 / 20 个交易日前的主指标变化，正为扩散、负为收敛</p>
+      </article>
+      <article class="metric-card accent-pink">
+        <div class="metric-head"><span>全样本分位</span><em>PERCENTILE · 250D</em></div>
+        <div class="metric-value"><b id="metric-percentile">—</b><small>%</small><span id="metric-band" class="band-chip">—</span></div>
+        <div class="mini-gauge" aria-hidden="true"><span id="mini-gauge-fill"></span><i id="mini-gauge-marker"></i></div>
+        <p id="metric-percentile-note">当前值在全部有效交易日中的中秩分位</p>
+      </article>
+    </section>
+
+    <section class="analysis-grid" aria-label="离散度走势与截面温度">
+      <article class="panel chart-panel" aria-labelledby="chart-title">
+        <header class="panel-head chart-head">
+          <div><p class="panel-kicker">XSD PATH · DAILY CROSS-SECTION</p><h2 id="chart-title">离散度历史轨迹</h2></div>
+          <div class="window-group" role="group" aria-label="时间窗口">
+            <button type="button" class="window-btn" data-window="20" aria-pressed="false">20 日</button>
+            <button type="button" class="window-btn" data-window="60" aria-pressed="false">60 日</button>
+            <button type="button" class="window-btn" data-window="120" aria-pressed="false">120 日</button>
+            <button type="button" class="window-btn" data-window="all" aria-pressed="true">全部</button>
+          </div>
+        </header>
+        <div class="chart-legend" aria-label="图例">
+          <span><i class="lg-xsd"></i>XSD（pp）</span>
+          <span><i class="lg-med"></i>全样本中位线</span>
+          <span class="legend-hint">支持方向键 ← → 逐日读数</span>
+        </div>
+        <div class="chart-readout" id="main-readout" aria-hidden="true">
+          <span id="mr-date" class="ro-date">—</span>
+          <span>XSD <b id="mr-value">—</b></span>
+          <span>日变化 <b id="mr-chg">—</b></span>
+          <span>分位 <b id="mr-pct">—</b></span>
+        </div>
+        <div class="chart-wrap" id="main-chart-wrap">
+          <canvas id="main-chart" class="chart-canvas" tabindex="0" role="img" aria-label="结构离散度 XSD 历史折线图，载入中"></canvas>
+          <div id="main-tooltip" class="chart-tip" hidden></div>
+        </div>
+        <div class="chart-foot"><span id="chart-range">—</span><span>窗口按钮切换区间 · 悬停/键盘读取日期与数值</span></div>
+      </article>
+
+      <aside class="panel temp-panel" aria-labelledby="temp-title">
+        <header class="panel-head"><div><p class="panel-kicker">STRUCTURE TEMPERATURE</p><h2 id="temp-title">结构温度</h2></div></header>
+        <div class="temp-primary">
+          <div class="temp-percent"><b id="temp-percent">—</b><small>% 样本分位</small></div>
+          <span id="temp-band" class="temp-chip">—</span>
+        </div>
+        <div class="gauge" id="percentile-gauge" role="progressbar" aria-label="当前 XSD 的全样本历史分位" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="gauge-track"><span id="gauge-fill"></span></div>
+          <div class="gauge-marker" id="gauge-marker" aria-hidden="true"></div>
+          <div class="gauge-scale" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+        </div>
+        <div class="gauge-bands" aria-hidden="true"><span>偏集中</span><span>较集中</span><span>中性</span><span>偏分散</span><span>高分散</span></div>
+        <dl class="temp-stats">
+          <div><dt>横截面中位数 M</dt><dd id="stat-median">—</dd></div>
+          <div><dt>有效行业 N</dt><dd id="stat-n">—</dd></div>
+          <div><dt>上涨行业</dt><dd id="stat-up" class="val-pos">—</dd></div>
+          <div><dt>平盘行业</dt><dd id="stat-flat">—</dd></div>
+          <div><dt>下跌行业</dt><dd id="stat-down" class="val-neg">—</dd></div>
+          <div><dt>截至</dt><dd id="stat-asof">—</dd></div>
+        </dl>
+        <div class="breadth-bar" id="breadth-bar" role="img" aria-label="上涨、平盘、下跌行业占比">
+          <span id="breadth-up" class="b-up"></span><span id="breadth-flat" class="b-flat"></span><span id="breadth-down" class="b-down"></span>
+        </div>
+        <p class="temp-note">参考带只按当前样本的历史分位划分，为本页自定义口径，不是原站高低阈值，也不预测后续走势。</p>
+      </aside>
+    </section>
+
+    <section class="panel selected-panel" aria-labelledby="selected-title">
+      <header class="panel-head selected-head">
+        <div>
+          <p class="panel-kicker">INDUSTRY LENS · RELATIVE STRENGTH</p>
+          <h2 id="selected-title">行业透视 <span id="selected-name">—</span></h2>
+          <p class="selected-meta" id="selected-meta">点击下方任意行业名称，查看相对强弱曲线与当日贡献。</p>
+        </div>
+        <div class="mode-group" role="group" aria-label="行业图指标">
+          <button type="button" class="mode-btn" data-industry-mode="relative" aria-pressed="true">累计相对强弱</button>
+          <button type="button" class="mode-btn" data-industry-mode="contribution" aria-pressed="false">每日贡献</button>
+        </div>
+      </header>
+      <div class="selected-stats" aria-label="选中行业最新截面">
+        <div class="sel-stat"><span>当日涨跌</span><b id="sel-ret" class="delta is-flat">—</b><small>当日归档涨跌幅</small></div>
+        <div class="sel-stat"><span>相对中位偏离</span><b id="sel-dev" class="delta is-flat">—</b><small>r − M，百分点</small></div>
+        <div class="sel-stat"><span>20 日强度</span><b id="sel-ret20" class="delta is-flat">—</b><small>20 日累计涨幅</small></div>
+        <div class="sel-stat"><span>20 日相对强度</span><b id="sel-rel20" class="delta is-flat">—</b><small>近 20 日累计超额 pp</small></div>
+        <div class="sel-stat"><span>当日离散贡献</span><b id="sel-contrib">—</b><small id="sel-share">—</small></div>
+      </div>
+      <div class="chart-legend" aria-label="行业图图例">
+        <span><i id="industry-legend-dot" class="lg-ind-rel"></i><span id="industry-legend-text">累计相对强弱 RS（pp，相对行业中位数）</span></span>
+        <span class="legend-hint">点击表格行业切换 · 方向键逐日读数</span>
+      </div>
+      <div class="chart-readout" id="selected-readout" aria-hidden="true">
+        <span id="sr-date" class="ro-date">—</span>
+        <span id="sr-label">RS <b id="sr-value">—</b></span>
+        <span>当日涨跌 <b id="sr-ret">—</b></span>
+        <span>相对偏离 <b id="sr-dev">—</b></span>
+      </div>
+      <div class="chart-wrap industry-wrap" id="industry-chart-wrap">
+        <canvas id="industry-chart" class="chart-canvas" tabindex="0" role="img" aria-label="选中行业的累计相对强弱曲线，载入中"></canvas>
+        <div id="industry-tooltip" class="chart-tip" hidden></div>
+      </div>
+      <div class="chart-foot"><span id="industry-range">—</span><span>RS 从样本首日前的 0 基线起累计 r − M；贡献 C = |r − M| / N</span></div>
+    </section>
+
+    <section class="panel table-panel" aria-labelledby="industry-title">
+      <header class="panel-head table-head">
+        <div><p class="panel-kicker">LATEST CROSS-SECTION · 124 INDUSTRIES</p><h2 id="industry-title">行业截面与贡献排序</h2></div>
+        <div class="table-controls">
+          <label class="search-box"><span class="sr-only">按行业名称或代码搜索</span><input id="industry-search" type="search" placeholder="搜索行业 / 代码，例如：媒体、801767" autocomplete="off" spellcheck="false"></label>
+          <label class="sort-select"><span class="sr-only">排序方式</span>
+            <select id="industry-sort-select" aria-label="行业排序方式">
+              <option value="contribution:desc">当日贡献：高 → 低</option>
+              <option value="contribution:asc">当日贡献：低 → 高</option>
+              <option value="ret:desc">当日涨跌：高 → 低</option>
+              <option value="ret:asc">当日涨跌：低 → 高</option>
+              <option value="return20:desc">20 日强度：高 → 低</option>
+              <option value="return20:asc">20 日强度：低 → 高</option>
+              <option value="dev:desc">相对偏离：高 → 低</option>
+              <option value="dev:asc">相对偏离：低 → 高</option>
+              <option value="name:asc">行业名称：A → Z</option>
+              <option value="name:desc">行业名称：Z → A</option>
+            </select>
+          </label>
+        </div>
+      </header>
+      <div class="table-summary"><span id="table-count" role="status" aria-live="polite">载入中…</span><span id="table-asof">—</span></div>
+      <p id="table-empty" class="table-empty" hidden>没有匹配的行业，请调整关键词或清空搜索。</p>
+      <div class="table-wrap" id="industry-table-wrap" tabindex="0" role="region" aria-labelledby="industry-caption">
+        <table class="industry-table" id="industry-table">
+          <caption id="industry-caption" class="sr-only">最新截面申万二级行业样本表，可按行业名称、当日涨跌、20 日强度、相对偏离和当日贡献排序；点击行业名称查看相对强弱曲线与贡献。</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-col="name"><button type="button" class="sort-btn" data-sort="name">行业 <span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-col="ret"><button type="button" class="sort-btn" data-sort="ret">当日涨跌 <span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-col="return20"><button type="button" class="sort-btn" data-sort="return20">20 日强度 <span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-col="dev"><button type="button" class="sort-btn" data-sort="dev">相对偏离 <span class="sort-ind" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-col="contribution"><button type="button" class="sort-btn" data-sort="contribution">当日贡献 <span class="sort-ind" aria-hidden="true"></span></button></th>
+            </tr>
+          </thead>
+          <tbody id="industry-rows"><tr><td colspan="5" class="empty">载入本地快照…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="table-foot"><span>单位：当日涨跌 / 20 日强度为 %；相对偏离 / 贡献为百分点（pp）。</span><span>点选行或行业名称可切换下方行业透视；贡献合计等于当日 XSD。</span></div>
+    </section>
+
+    <section class="method-section" aria-labelledby="method-title">
+      <header class="section-head">
+        <div><p class="panel-kicker">FORMULA LEDGER</p><h2 id="method-title">公式与口径</h2></div>
+        <p>先写清怎么算，再展示数值。以下公式均只依赖本地嵌入快照，可在控制台复算。</p>
+      </header>
+      <div class="method-grid">
+        <div class="formula-grid" id="formula-grid"></div>
+        <aside class="panel coverage-card" aria-labelledby="coverage-title">
+          <p class="panel-kicker">DATA LEDGER</p>
+          <h3 id="coverage-title">本地归档口径</h3>
+          <dl class="coverage-list" id="coverage-list"></dl>
+          <div class="recheck" id="recheck-list" aria-label="生成期与加载期复算自检"></div>
+          <p class="coverage-note" id="coverage-note">—</p>
+        </aside>
+      </div>
+    </section>
+
+    <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="footer">
+    <span>小太阳研究台 · 行业离散度 / XSD-MAD 透明代理 v1</span>
+    <span>本站透明代理，不是原站 One-SDR 原算法，不构成投资建议。</span>
+    <span>只读本地嵌入快照 · 不联网 · 不保存访问凭据</span>
+  </footer>
+  <noscript><div class="noscript">需要启用 JavaScript 才能查看本地离散度快照与交互图表。</div></noscript>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/macro-data.js?v=macro-data-v1-20261228"></script>
+  <script defer src="studio-assets/macro-mod.js?v=macro-mod-v1-20261228"></script>
+</body>
+</html>
