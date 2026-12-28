@@ -40,7 +40,7 @@
         <div class="hero-actions">
           <button type="button" class="btn btn-primary" id="hero-new-note">＋ 新建复盘笔记</button>
           <a class="btn btn-ghost" href="#factor-lab">浏览因子观察 <span aria-hidden="true">↓</span></a>
-          <a class="btn btn-quiet" href="#methods">公式速查</a>
+          <a class="btn btn-quiet" data-admin-only hidden href="#methods">公式速查（管理员）</a>
         </div>
         <p class="hero-provenance"><span id="hero-source">独立归档 Tushare 日线</span><i aria-hidden="true"></i><span id="hero-asof">载入截面…</span><i aria-hidden="true"></i><span>纯本地运行</span></p>
       </div>
@@ -218,11 +218,11 @@
 
     <section class="methods" id="methods" aria-labelledby="methods-title">
       <header class="section-head">
-        <div><p class="panel-kicker">04 / METHOD &amp; FORMULA DESK</p><h2 id="methods-title">研究方法与公式速查</h2></div>
-        <p class="section-desc"><span class="legend legend-verified">已验证关系</span><span class="legend legend-candidate">候选 / 未闭合</span>分开标记；候选只作线索，不当精确公式使用。</p>
+        <div><p class="panel-kicker">04 / METHOD &amp; REVIEW DESK</p><h2 id="methods-title">研究方法与复核清单</h2></div>
+        <p class="section-desc">保留你的复查步骤、反证条件与检查进度。</p>
       </header>
       <div class="methods-grid">
-        <div class="formula-stack">
+        <div data-admin-only hidden class="formula-stack">
           <details class="formula-card" open>
             <summary>
               <span class="formula-summary-main"><span class="formula-name">AMV_LINE20 · 趋势线 <span class="maturity verified">已验证关系</span></span><span class="formula-sub">双重 EMA 平滑，核对的是递推关系</span></span>
@@ -378,6 +378,7 @@ RPEN = −30 × clip((RSI3_(t−1) − 29) / 11, 0, 1)</code>
 
   <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
   <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/studio-admin.js?v=studio-admin-v1-20261228"></script>
   <script defer src="studio-assets/selfcalc-data.js?v=studio-selfcalc-v1-20261227"></script>
   <script defer src="studio-assets/research-mod.js?v=studio-research-v1-20261228"></script>
 </body>
