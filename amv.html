@@ -14,7 +14,7 @@
  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
   <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
 <script defer src="studio-assets/data-boot.js?v=studio-data-v5-20261228" data-page="amv"></script>
-<script defer data-solar-app data-src="studio-assets/amv.js?v=studio-data-v4-20261227"></script>
+<script defer data-solar-app data-src="studio-assets/amv.js?v=studio-amv-datebind-v1-20261228"></script>
 <script defer data-solar-app data-src="studio-assets/amv-pro.js?v=studio-data-v4-20261227"></script>
 </head>
 <body>
@@ -33,7 +33,7 @@
         <a href="chan.html">缠论</a>
         <a href="all.html">全能看盘</a>
       </nav>
-      <span class="archive-pill"><i aria-hidden="true"></i>收盘归档 <b>2026-12-25</b></span>
+      <span class="archive-pill"><i aria-hidden="true"></i>收盘归档 <b id="archive-date">载入中</b></span>
     </div>
   </header>
 
@@ -47,7 +47,7 @@
       <div class="headline-stats" aria-label="当前观察">
         <div><span>活跃指数 · <b id="head-period">当日</b></span><strong id="head-change">—</strong></div>
         <div><span>主导贡献板块</span><strong id="head-leader">—</strong></div>
-        <div><span>数据截止</span><strong class="date">2026-12-25 15:00</strong></div>
+        <div><span>数据截止</span><strong class="date" id="data-cutoff">载入中</strong></div>
       </div>
     </header>
 
@@ -116,7 +116,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-  <footer class="site-footer"><div><strong>小太阳研究台</strong> · 独立界面与自研图表；数据为 2026-12-25 收盘后的真实归档。</div><div>仅供学习研究 · 历史数据不代表未来表现</div></footer>
+  <footer class="site-footer"><div><strong>小太阳研究台</strong> · 独立界面与自研图表；<span id="snapshot-footer-note">数据载入中…</span></div><div>仅供学习研究 · 历史数据不代表未来表现</div></footer>
   <noscript><p class="noscript">请启用 JavaScript 以查看自研互动图表。</p></noscript>
 </body>
 </html>

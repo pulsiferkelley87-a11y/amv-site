@@ -9,7 +9,16 @@
   const SERIES_COLORS = ['#efb95c', '#e58bd9', '#69c9ea', '#b5d66d', '#ff8d7c', '#929cff', '#f0d47c', '#75dcc4', '#d4a0ff', '#ffad72'];
   const state = { period: '1', selectedKind: 'board', selectedKey: DATA.detailKey, boardSort: 'desc', boardDir: 'all', stockQuery: '', expanded: false, hoverMarket: null, hoverContrib: null, activeSeries: null, showMa: true, showArea: true };
   window.__SOLAR_AMV_STATE__ = state;
-  window.__SOLAR_AMV_UI__ = { engine: 'solar-canvas-svg-v1', draws: 0 };
+  window.__SOLAR_AMV_UI__ = { engine: 'solar-canvas-svg-v1', draws: 0, asOfDate: DATA.asOfDate || '' };
+
+  /* Visible archive labels follow the immutable release actually loaded. */
+  const snapshotDate = String(DATA.asOfDate || '');
+  const snapshotTime = String(DATA.asOf || '').match(/T(\d{2}:\d{2})/);
+  const snapshotCutoff = snapshotDate ? snapshotDate + (snapshotTime ? ' ' + snapshotTime[1] : '') : '—';
+  const archiveDateEl = $('archive-date'); if (archiveDateEl) archiveDateEl.textContent = snapshotDate || '—';
+  const cutoffEl = $('data-cutoff'); if (cutoffEl) cutoffEl.textContent = snapshotCutoff;
+  const footerNoteEl = $('snapshot-footer-note');
+  if (footerNoteEl) footerNoteEl.textContent = snapshotDate ? `数据为 ${snapshotDate} 收盘后的真实归档。` : '数据日期暂不可用。';
 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
