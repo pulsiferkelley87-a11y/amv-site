@@ -224,6 +224,14 @@
 
   function renderSummary(mode) {
     const market = DATA.market;
+    // The archive date is data, not part of the page template. Keep every
+    // visible "as of" label in step with this mode's immutable snapshot.
+    const observedOn = mode.asOf || DATA.asOf || '';
+    const archiveLabel = document.querySelector('.archive-date strong');
+    if (archiveLabel) archiveLabel.textContent = observedOn ? observedOn + ' 收盘' : '数据载入中';
+    document.querySelectorAll('.summary-strip .date-value').forEach((el) => { el.textContent = observedOn || '—'; });
+    const footerNote = $('snapshot-footer-note');
+    if (footerNote && observedOn) footerNote.textContent = '数据为 ' + observedOn + ' 收盘历史快照 · 仅供学习研究，不构成任何投资建议';
     const dchg = market.dailyChange || [];
     const lastChange = dchg.length ? dchg[dchg.length - 1][1] : null;
     const mChange = $('market-change');
