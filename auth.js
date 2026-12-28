@@ -93,15 +93,19 @@
     return { u: user.u, r: user.role || "user", x: exp, g: sig, m: !!remember };
   }
 
-  async function sessionValid(s, acc) {
-    if (!s || !s.u || !s.x || s.x < Date.now()) return false;
+  // 角色不取信于 localStorage 中可编辑的 s.r；返回由账号表原文核验后的会话。
+  async function resolveSession(s, acc) {
+    if (!s || !s.u || !s.x || s.x < Date.now()) return null;
     const matches = async (u) => {
       if (!u) return false;
       const sig = (await sha256([u.u, s.x, u.hash].join("|"))).slice(0, 24);
       return sig === s.g;
     };
+    const canonical = (u) => ({
+      u: u.u, r: u.role === "admin" ? "admin" : "user", x: s.x, g: s.g, m: !!s.m,
+    });
     const localUser = findUser(acc, s.u);
-    if (await matches(localUser)) return true;
+    if (await matches(localUser)) return canonical(localUser);
 
     // GitHub Pages / COS 的账号表可能晚于管理员刚写入仓库的版本。
     // 本地查不到人或签名不符时，必须用仓库原文再验一次；否则新开通或刚改密的
@@ -111,10 +115,14 @@
       const freshUser = findUser(raw, s.u);
       if (await matches(freshUser)) {
         _cache = raw;
-        return true;
+        return canonical(freshUser);
       }
     } catch (_) { /* 仓库原文暂不可达时维持未通过，业务代码会再次请求登录验证 */ }
-    return false;
+    return null;
+  }
+
+  async function sessionValid(s, acc) {
+    return !!(await resolveSession(s, acc));
   }
 
   /* ---------- 登录 / 登出 ---------- */
@@ -245,6 +253,6 @@
   g.AUTH = {
     guard, login, logout, session: readSession, badge,
     loadAccounts, findUser, grant, saveToGitHub, pbkdf2, sha256, randomHex,
-    clearSession, isValid: sessionValid,
+    clearSession, isValid: sessionValid, resolveSession,
   };
 })(window);
