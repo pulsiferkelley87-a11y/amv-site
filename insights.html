@@ -16,7 +16,7 @@
  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
 <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
 <script defer src="studio-assets/data-boot.js?v=studio-data-v5-20261228" data-page="insights"></script>
-<script defer data-solar-app data-src="studio-assets/insights.js?v=studio-data-v4-20261227"></script>
+<script defer data-solar-app data-src="studio-assets/insights.js?v=studio-datebind-v6-20261228"></script>
 <script defer data-solar-app data-src="studio-assets/insights-pro.js?v=studio-data-v4-20261227"></script>
 <script defer data-solar-app data-src="studio-assets/insights-workbench.js?v=studio-data-v4-20261227"></script>
 </head>
@@ -52,14 +52,14 @@
       </div>
       <div class="archive-date">
         <span class="status-dot" aria-hidden="true"></span>
-        <div><strong>2026-12-25 收盘</strong><span>只读历史快照 · 申万行业 / 概念</span></div>
+        <div><strong>数据载入中</strong><span>只读历史快照 · 申万行业 / 概念</span></div>
       </div>
     </section>
 
     <section class="summary-strip" aria-label="市场概览">
 <div class="summary-item market-change-item"><span>全市场 AMV 日变动</span><strong id="market-change">—</strong><small>全市场口径 · 当日活跃度变化</small></div>
       <div class="summary-item"><span>跟踪中的板块</span><strong id="tracking-count">—</strong><small id="tracking-note">—</small></div>
-      <div class="summary-item"><span>最新观察日</span><strong class="date-value">2026-12-25</strong><small>收盘存档 · 非实时行情</small></div>
+      <div class="summary-item"><span>最新观察日</span><strong class="date-value">—</strong><small>收盘存档 · 非实时行情</small></div>
       <div class="market-spark" id="market-spark" aria-label="全市场 AMV 近期走势"></div>
     </section>
 
@@ -153,7 +153,7 @@
       </div>
     </div>
 
-    <footer class="page-footer"><span>小太阳研究台 · 板块洞察</span><span>数据为 2026-12-25 收盘历史快照 · 仅供学习研究，不构成任何投资建议</span></footer>
+    <footer class="page-footer"><span>小太阳研究台 · 板块洞察</span><span id="snapshot-footer-note">数据为历史收盘快照 · 仅供学习研究，不构成任何投资建议</span></footer>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <noscript><p class="noscript">请启用 JavaScript 查看板块洞察快照。</p></noscript>
