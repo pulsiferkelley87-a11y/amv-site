@@ -100,12 +100,17 @@
     }
     try {
       var accounts = await window.AUTH.loadAccounts(true);
-      var valid = await window.AUTH.isValid(session, accounts);
+      var canonical = typeof window.AUTH.resolveSession === 'function'
+        ? await window.AUTH.resolveSession(session, accounts) : null;
+      var valid = canonical ? true : await window.AUTH.isValid(session, accounts);
       if (!valid) {
         clearSession();
         toLogin('invalid');
         return false;
       }
+      // 一切权限显示都使用经账号表核验的 canonical 角色，而非可编辑的票据字段。
+      session = canonical || Object.assign({}, session, { r: 'user' });
+      root.setAttribute('data-studio-role', session.r === 'admin' ? 'admin' : 'user');
       if (root.getAttribute('data-studio-access') !== 'granted') grant(session);
       else mountChip(session);
       return true;
@@ -126,6 +131,6 @@
     if (event.key === SESSION_KEY && !event.newValue) logout();
   });
 
-  window.STUDIO_GATE = Object.freeze({ verify: verify, logout: logout, loginUrl: loginUrl });
-  verify();
+  var ready = verify();
+  window.STUDIO_GATE = Object.freeze({ verify: verify, logout: logout, loginUrl: loginUrl, ready: ready });
 })();
