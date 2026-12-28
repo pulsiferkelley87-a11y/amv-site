@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>概率模拟器 · 凯利与蒙特卡洛 · 小太阳研究台</title>
+  <link rel="icon" href="data:,">
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/simu-mod.css?v=studio-simu-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#sim-main">跳到主要内容</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="lab-pill"><i aria-hidden="true"></i>本站概率实验室</span>
+    </div>
+  </header>
+
+  <main class="shell" id="sim-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SOLAR · PROBABILITY LAB <span>/</span> KELLY + MONTE CARLO</p>
+        <h1 id="page-title">概率模拟器<span>把运气，算成分布。</span></h1>
+        <p class="hero-lead">先判断一笔“生意”有没有正优势，再用可复现的随机路径观察复利与回撤。模型只回答：如果这些假设成立，结果会长什么样。</p>
+        <div class="hero-tags" aria-label="模型特征">
+          <span>KELLY f*</span><span>MULBERRY32</span><span>COMMON RANDOM NUMBERS</span><span>PURE LOCAL</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 300 150" role="presentation">
+          <g stroke="rgba(148,176,202,.14)" stroke-width="1"><path d="M12 30H288M12 66H288M12 102H288M12 136H288"/></g>
+          <path d="M12 128 C 70 122, 100 90, 136 88 S 210 48, 288 26 L 288 68 C 220 84, 190 106, 136 110 S 64 132, 12 134 Z" fill="rgba(99,200,172,.13)"/>
+          <path d="M12 128 C 80 118, 100 102, 140 92 S 212 62, 288 46 L 288 62 C 214 84, 190 108, 140 106 S 70 126, 12 132 Z" fill="rgba(99,200,172,.18)"/>
+          <path d="M12 128 C 70 118, 112 82, 150 88 S 202 36, 252 44 S 276 34, 288 28" fill="none" stroke="#efb95c" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M12 131 C 84 128, 104 112, 144 110 S 206 88, 252 70 S 278 60, 288 54" fill="none" stroke="#f27a8a" stroke-width="1.2" opacity=".75"/>
+          <path d="M12 126 C 64 108, 102 70, 148 60 S 212 30, 288 12" fill="none" stroke="#63c8ac" stroke-width="1.2" opacity=".7"/>
+          <circle cx="288" cy="28" r="3" fill="#efb95c"/><circle cx="288" cy="54" r="2.4" fill="#f27a8a"/><circle cx="288" cy="12" r="2.4" fill="#63c8ac"/>
+        </svg>
+        <small>SAME SEED · SAME DISTRIBUTION · NO NETWORK</small>
+      </div>
+    </section>
+
+    <section class="boundary-note" aria-label="模型边界">
+      <span class="note-mark">!</span>
+      <div><strong>使用边界</strong><span>每笔交易假设为独立同分布：胜率与盈亏比固定，按当前资金比例下注并复利。未计滑点、手续费、税费、跳空、流动性与相关性；结果是<strong>模型内的概率分布，不是行情预测</strong>。全部计算在浏览器本地完成。</span></div>
+    </section>
+
+    <div class="workspace">
+      <aside class="input-panel panel" aria-labelledby="params-title">
+        <header class="input-head">
+          <div><p class="panel-kicker">ASSUMPTIONS</p><h2 id="params-title">模型参数</h2></div>
+          <button type="button" class="ghost-btn" id="btn-reset">重置参数</button>
+        </header>
+        <div class="presets" role="group" aria-label="参数预设">
+          <button type="button" data-preset="textbook">教科书优势</button>
+          <button type="button" data-preset="lowwin">低胜率高赔率</button>
+          <button type="button" data-preset="stress">无优势压力测试</button>
+        </div>
+        <form id="sim-form" novalidate autocomplete="off">
+          <fieldset class="group">
+            <legend><span>01</span>市场假设</legend>
+            <div class="field">
+              <div class="field-top">
+                <label for="win-rate">胜率</label>
+                <div class="num-wrap"><input id="win-rate" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="45" aria-describedby="win-rate-hint win-rate-err"><span>%</span></div>
+              </div>
+              <input class="range" id="range-win-rate" type="range" data-range-for="winRate" min="0" max="100" step="0.5" value="45" aria-label="胜率滑块（百分比）">
+              <div class="field-foot"><span id="win-rate-hint">每笔交易盈利的概率</span><span class="hint-err" id="win-rate-err" data-error-for="winRate" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="payoff">盈亏比</label>
+                <div class="num-wrap"><input id="payoff" type="number" min="0" max="1000" step="0.01" inputmode="decimal" value="2" aria-describedby="payoff-hint payoff-err"><span>: 1</span></div>
+              </div>
+              <input class="range" id="range-payoff" type="range" data-range-for="payoff" min="0.1" max="10" step="0.05" value="2" aria-label="盈亏比滑块">
+              <div class="field-foot"><span id="payoff-hint">盈利额 ÷ 亏损额，须大于 0</span><span class="hint-err" id="payoff-err" data-error-for="payoff" role="alert"></span></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend><span>02</span>计划与目标</legend>
+            <div class="field">
+              <div class="field-top">
+                <label for="trades">计划交易笔数</label>
+                <div class="num-wrap"><input id="trades" type="number" min="1" max="1000" step="1" inputmode="numeric" value="100" aria-describedby="trades-hint trades-err"><span>笔</span></div>
+              </div>
+              <input class="range" id="range-trades" type="range" data-range-for="trades" min="1" max="1000" step="1" value="100" aria-label="计划交易笔数滑块">
+              <div class="field-foot"><span id="trades-hint">1–1000 的整数</span><span class="hint-err" id="trades-err" data-error-for="trades" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="annual-trades">年均交易笔数</label>
+                <div class="num-wrap"><input id="annual-trades" type="number" min="0.1" max="5000" step="1" inputmode="decimal" value="50" aria-describedby="annual-trades-hint annual-trades-err"><span>笔/年</span></div>
+              </div>
+              <input class="range" id="range-annual-trades" type="range" data-range-for="annualTrades" min="1" max="500" step="1" value="50" aria-label="年均交易笔数滑块">
+              <div class="field-foot"><span id="annual-trades-hint">把目标年化折算到计划期限</span><span class="hint-err" id="annual-trades-err" data-error-for="annualTrades" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="target-annual">目标年化收益（可选）</label>
+                <div class="num-wrap"><input id="target-annual" type="number" step="0.1" inputmode="decimal" value="50" placeholder="留空" aria-describedby="target-annual-hint target-annual-err"><span>%</span></div>
+              </div>
+              <div class="field-foot"><span id="target-annual-hint">留空 = 不评估；可为负（>-100%）</span><span class="hint-err" id="target-annual-err" data-error-for="targetAnnual" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="max-dd">可承受最大回撤阈值（可选）</label>
+                <div class="num-wrap"><input id="max-dd" type="number" step="0.1" inputmode="decimal" value="20" placeholder="留空" aria-describedby="max-dd-hint max-dd-err"><span>%</span></div>
+              </div>
+              <div class="field-foot"><span id="max-dd-hint">留空 = 不评估触及回撤概率</span><span class="hint-err" id="max-dd-err" data-error-for="maxDrawdown" role="alert"></span></div>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend><span>03</span>资金与仓位</legend>
+            <div class="field">
+              <div class="field-top">
+                <label for="initial">初始资金</label>
+                <div class="num-wrap"><input id="initial" type="number" min="1" max="1000000000000" step="1000" inputmode="decimal" value="100000" aria-describedby="initial-hint initial-err"><span>元</span></div>
+              </div>
+              <div class="field-foot"><span id="initial-hint">大于 0，上限 1 万亿元</span><span class="hint-err" id="initial-err" data-error-for="initial" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top"><label id="mode-label">仓位模式</label></div>
+              <div class="mode-seg" role="radiogroup" aria-labelledby="mode-label">
+                <label class="is-on"><input type="radio" name="mode" value="half" checked>半凯利</label>
+                <label><input type="radio" name="mode" value="full">满凯利</label>
+                <label><input type="radio" name="mode" value="fixed">固定风险</label>
+              </div>
+              <div class="field" id="fixed-risk-field" hidden>
+                <div class="field-top">
+                  <label for="fixed-risk">固定单笔风险</label>
+                  <div class="num-wrap"><input id="fixed-risk" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="5" disabled aria-describedby="fixed-risk-hint fixed-risk-err"><span>%</span></div>
+                </div>
+                <input class="range" id="range-fixed-risk" type="range" data-range-for="fixedRisk" min="0" max="100" step="0.5" value="5" aria-label="固定单笔风险滑块（百分比）" disabled>
+                <div class="field-foot"><span id="fixed-risk-hint">每笔最多亏当前资金的该比例</span><span class="hint-err" id="fixed-risk-err" data-error-for="fixedRisk" role="alert"></span></div>
+              </div>
+            </div>
+            <div class="active-risk" role="status">
+              <span>本轮采用单笔风险</span><b id="active-risk">—</b>
+              <small id="active-risk-note">—</small>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend><span>04</span>随机路径</legend>
+            <div class="field">
+              <div class="field-top">
+                <label for="paths">模拟路径数</label>
+                <div class="num-wrap"><input id="paths" type="number" min="200" max="5000" step="100" inputmode="numeric" value="2000" aria-describedby="paths-hint paths-err"><span>条</span></div>
+              </div>
+              <input class="range" id="range-paths" type="range" data-range-for="paths" min="200" max="5000" step="100" value="2000" aria-label="模拟路径数滑块">
+              <div class="field-foot"><span id="paths-hint">200–5000 的整数；默认 2000</span><span class="hint-err" id="paths-err" data-error-for="paths" role="alert"></span></div>
+            </div>
+            <div class="field">
+              <div class="field-top">
+                <label for="seed">随机种子（seed）</label>
+                <div class="num-wrap"><input id="seed" type="number" min="0" max="4294967295" step="1" inputmode="numeric" value="20261228" aria-describedby="seed-hint seed-err"><span>#</span></div>
+              </div>
+              <div class="field-foot"><span id="seed-hint">0–4294967295 的整数</span><span class="hint-err" id="seed-err" data-error-for="seed" role="alert"></span></div>
+              <p class="seed-note">mulberry32 伪随机数，不调用 Math.random。相同 seed 与参数必得同一批路径；改 seed 可观察抽样波动。</p>
+            </div>
+          </fieldset>
+          <div class="invalid-box" id="form-error" role="alert" hidden></div>
+          <div class="actions">
+            <button type="button" class="primary-btn" id="btn-resample">重新抽样</button>
+            <button type="button" class="ghost-btn" id="btn-rerun">按当前种子重算</button>
+          </div>
+        </form>
+      </aside>
+
+      <div class="results">
+        <section class="kpi-grid" aria-label="单笔优势与凯利指标">
+          <article class="kpi-card" id="kpi-expected-card">
+            <div class="kpi-head"><span class="kpi-label">单笔数学期望</span><em>EDGE · R</em></div>
+            <div class="kpi-value"><b id="kpi-expected">—</b></div>
+            <p class="kpi-sub" id="kpi-expected-sub">—</p>
+            <span class="kpi-tag" id="kpi-expected-tag">—</span>
+          </article>
+          <article class="kpi-card" id="kpi-kelly-card">
+            <div class="kpi-head"><span class="kpi-label">凯利最优风险 f*</span><em>KELLY</em></div>
+            <div class="kpi-value"><b id="kpi-kelly">—</b></div>
+            <p class="kpi-sub" id="kpi-kelly-sub">—</p>
+            <span class="kpi-tag" id="kpi-kelly-tag">—</span>
+          </article>
+          <article class="kpi-card" id="kpi-suggested-card">
+            <div class="kpi-head"><span class="kpi-label">建议单笔风险</span><em>SUGGESTED</em></div>
+            <div class="kpi-value"><b id="kpi-suggested">—</b></div>
+            <p class="kpi-sub" id="kpi-suggested-sub">—</p>
+            <span class="kpi-tag" id="kpi-suggested-tag">—</span>
+          </article>
+          <article class="kpi-card" id="kpi-breakeven-card">
+            <div class="kpi-head"><span class="kpi-label">盈亏平衡胜率</span><em>BREAKEVEN</em></div>
+            <div class="kpi-value"><b id="kpi-breakeven">—</b></div>
+            <p class="kpi-sub" id="kpi-breakeven-sub">—</p>
+            <span class="kpi-tag" id="kpi-breakeven-tag">—</span>
+          </article>
+        </section>
+
+        <section class="panel outcome-panel" aria-labelledby="outcome-title">
+          <header class="panel-head">
+            <div><p class="panel-kicker">MONTE CARLO OUTCOME</p><h2 id="outcome-title">模拟结果</h2></div>
+            <span class="status-badge" id="run-status">等待计算</span>
+          </header>
+          <div class="outcome-grid">
+            <div class="out-item"><span>期末资金中位数<em>P50</em></span><b id="out-median">—</b><small id="out-median-sub">—</small></div>
+            <div class="out-item"><span>亏损概率<em>期末 &lt; 初始</em></span><b id="out-loss">—</b><small id="out-loss-sub">—</small></div>
+            <div class="out-item"><span>达到目标概率<em>期末 ≥ 目标</em></span><b id="out-goal">—</b><small id="out-goal-sub">—</small></div>
+            <div class="out-item"><span>触及回撤阈值概率<em>最大回撤 ≥ 阈值</em></span><b id="out-dd">—</b><small id="out-dd-sub">—</small></div>
+            <div class="out-item"><span>破产概率<em>期末资金 ≤ 0</em></span><b id="out-ruin">—</b><small id="out-ruin-sub">—</small></div>
+          </div>
+          <p class="run-meta" id="run-meta">—</p>
+        </section>
+
+        <section class="panel chart-panel" aria-labelledby="path-title">
+          <header class="panel-head chart-head">
+            <div><p class="panel-kicker">EQUITY PATHS</p><h2 id="path-title">资金路径与分位带</h2></div>
+            <div class="seg" role="group" aria-label="路径图纵轴尺度">
+              <button type="button" class="seg-btn is-active" data-scale="linear" aria-pressed="true">线性</button>
+              <button type="button" class="seg-btn" data-scale="log" aria-pressed="false">对数</button>
+              <button type="button" class="seg-btn" data-scale="focus" aria-pressed="false">聚焦</button>
+            </div>
+          </header>
+          <div class="legend" aria-label="图例">
+            <span><i class="lg-outer"></i>P5–P95</span>
+            <span><i class="lg-inner"></i>P25–P75</span>
+            <span><i class="lg-median"></i>P50 分位</span>
+            <span><i class="lg-sample"></i>P5 / P50 / P95 邻近样本路径</span>
+            <span><i class="lg-base"></i>初始资金</span>
+          </div>
+          <div class="chart-wrap" id="path-wrap" tabindex="0" role="img" aria-label="资金路径图，等待有效参数" aria-describedby="path-caption">
+            <canvas id="path-canvas"></canvas>
+            <div class="chart-tip" id="path-tip" hidden></div>
+          </div>
+          <p class="chart-caption" id="path-caption">—</p>
+        </section>
+
+        <div class="duo-grid">
+          <section class="panel chart-panel" aria-labelledby="dist-title">
+            <header class="panel-head"><div><p class="panel-kicker">TERMINAL WEALTH</p><h2 id="dist-title">期末资金分布</h2></div></header>
+            <div class="chart-wrap" id="hist-wrap" role="img" aria-label="期末资金分布直方图，等待有效参数" aria-describedby="hist-caption">
+              <canvas id="hist-canvas"></canvas>
+            </div>
+            <div class="qstrip" id="qstrip" role="img" aria-label="期末资金分位数条，等待有效参数">
+              <div class="qstrip-track" aria-hidden="true">
+                <span class="qstrip-span" id="qstrip-span"></span><span class="qstrip-iqr" id="qstrip-iqr"></span>
+                <span class="qstrip-mark" id="qstrip-p25"></span><span class="qstrip-mark" id="qstrip-p75"></span>
+                <span class="qstrip-med" id="qstrip-med"></span><span class="qstrip-target" id="qstrip-target" hidden></span>
+              </div>
+              <div class="qstrip-labels" id="qstrip-labels">—</div>
+            </div>
+            <p class="chart-caption" id="hist-caption">—</p>
+          </section>
+          <section class="panel stats-panel" aria-labelledby="stats-title">
+            <header class="panel-head"><div><p class="panel-kicker">QUANTILES</p><h2 id="stats-title">分位数与回撤</h2></div></header>
+            <div class="table-wrap" tabindex="0" aria-label="期末资金与最大回撤分位数表">
+              <table class="stats-table">
+                <thead><tr><th>统计量</th><th class="num">期末资金</th><th class="num">最大回撤</th></tr></thead>
+                <tbody id="stats-body"><tr><td colspan="3" class="empty">等待有效参数</td></tr></tbody>
+              </table>
+            </div>
+            <p class="chart-caption" id="stats-caption">—</p>
+          </section>
+        </div>
+
+        <section class="panel constraint-panel" aria-labelledby="constraint-title">
+          <header class="panel-head">
+            <div><p class="panel-kicker">TARGET FEASIBILITY</p><h2 id="constraint-title">目标可行性与风险约束</h2></div>
+            <span class="verdict neutral" id="verdict-pill">未评估</span>
+          </header>
+          <div class="constraint-grid">
+            <div><span>投资期限</span><b id="c-years">—</b><small id="c-years-sub">—</small></div>
+            <div><span>目标期末资金</span><b id="c-target">—</b><small id="c-target-sub">—</small></div>
+            <div><span>目标隐含每笔收益</span><b id="c-req-return">—</b><small id="c-req-return-sub">—</small></div>
+            <div><span>目标隐含所需期望 R</span><b id="c-req-edge">—</b><small id="c-req-edge-sub">—</small></div>
+            <div><span>模型每笔期望对数增长</span><b id="c-mu">—</b><small id="c-mu-sub">—</small></div>
+            <div><span>模型几何年化（假设内）</span><b id="c-annual">—</b><small id="c-annual-sub">—</small></div>
+            <div><span>按模型达到目标约需</span><b id="c-needed">—</b><small id="c-needed-sub">—</small></div>
+            <div><span>当前每笔期望收益（算术）</span><b id="c-expect">—</b><small id="c-expect-sub">—</small></div>
+          </div>
+          <div class="compare" id="compare-box" hidden>
+            <div class="compare-row"><span>目标要求速度</span><div class="compare-track"><i id="bar-need"></i></div><b id="bar-need-val">—</b></div>
+            <div class="compare-row"><span>模型中枢速度</span><div class="compare-track"><i id="bar-mu"></i></div><b id="bar-mu-val">—</b></div>
+          </div>
+          <p class="constraint-copy" id="constraint-copy">—</p>
+        </section>
+
+        <section class="panel assumptions" aria-labelledby="assume-title">
+          <header class="panel-head"><div><p class="panel-kicker">ASSUMPTIONS &amp; BOUNDARIES</p><h2 id="assume-title">模型假设、口径与局限</h2></div></header>
+          <div class="assume-grid">
+            <article>
+              <h3><i>01</i>计算口径</h3>
+              <ul>
+                <li>以 R 为单位：赢一笔 +b·R，亏一笔 −1·R；单笔期望 E[R] = p·b − (1−p)，盈亏平衡胜率 p* = 1/(1+b)，凯利 f* = p − (1−p)/b = E[R]/b。</li>
+                <li>f* ≤ 0 视为无正优势：建议仓位为 0%，半凯利 / 满凯利模式按 0% 风险（不下注）模拟。单笔风险上限 100%，不引入杠杆或追加资金。</li>
+                <li>每笔风险 f 以“当前资金”为基数：赢则资金 ×(1+f·b)，亏则 ×(1−f)；f=100% 且亏损时资金归零。最大回撤按每笔结束时资金相对历史峰值计算；资金 ≤ 0 记 0 并保持，不再恢复。</li>
+              </ul>
+            </article>
+            <article>
+              <h3><i>02</i>随机模拟</h3>
+              <ul>
+                <li>mulberry32 种子 PRNG，不调用 Math.random：按路径顺序为每笔交易抽一个 [0,1) 均匀数，u &lt; p 记赢，否则记亏。同 seed、同参数得到逐位相同的结果。</li>
+                <li>默认 2,000 条路径 × 计划笔数；同一 seed 下各仓位模式共享同一串均匀数（共同随机数），切换风险比例仍比较同一组输赢序列。重新抽样只换 seed。</li>
+                <li>分位数用线性插值（R-7 / NumPy 默认）。亏损概率 = 期末资金 &lt; 初始资金；达到目标 = 期末 ≥ 初始 ×(1+目标年化)^(笔数÷年均笔数)；触及回撤阈值 = 路径最大回撤 ≥ 阈值；破产 = 期末资金 ≤ 0。</li>
+                <li>模型每笔期望对数增长 p·ln(1+f·b)+q·ln(1−f) 用于目标速度比较；抽样误差随路径数减少，模型误差不会。</li>
+              </ul>
+            </article>
+            <article>
+              <h3><i>03</i>不适用与局限</h3>
+              <ul>
+                <li>独立同分布假设在真实交易中通常不成立：连胜 / 连亏聚集、波动率状态、相关性、策略容量变化都会改变分布；固定胜率与盈亏比只是简化。</li>
+                <li>未计佣金、印花税、滑点、冲击成本、融资利息、税费、涨跌停与跳空导致的成交价偏离；真实亏损可能超过单笔风险预算。</li>
+                <li>仓位按当前资金连续可分、即时成交；不含整数手、最小交易单位、流动性约束、追加资金、出入金、杠杆强平与多策略相关性。</li>
+                <li>“达到目标概率”只是模型内路径占比；“模型几何年化”是假设内中枢，均不构成收益预测、收益保证或投资建议。</li>
+              </ul>
+            </article>
+          </div>
+          <div class="formula-row" aria-label="核心公式">
+            <code>E[R] = p·b − q</code><code>p* = 1 / (1 + b)</code><code>f* = p − q / b</code><code>赢：× (1 + f·b)</code><code>亏：× (1 − f)</code><code>mulberry32(seed)</code>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-note"><strong>风险声明</strong><span>模拟用于理解概率与风险，不构成收益预测或投资建议。</span></div>
+    <div class="footer-meta"><span>小太阳研究台 · 概率模拟器 v1</span><span>纯本地计算 · 无行情依赖 · 无网络请求</span></div>
+  </footer>
+  <noscript><div class="noscript">需要启用 JavaScript 才能运行概率模拟器。</div></noscript>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/simu-mod.js?v=studio-simu-v1-20261228"></script>
+</body>
+</html>
