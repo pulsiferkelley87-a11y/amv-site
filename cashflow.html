@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="小太阳研究台 · 资金雷达：本站自研的板块资金流研究页面，基于本地嵌入的公开行情资金快照，展示行业与概念板块的主力净额排行、筛选与四路资金分项。">
+  <title>资金雷达 · 小太阳研究台</title>
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/cashflow-mod.css?v=studio-cashflow-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#cashflow-main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="cashflow.html" aria-label="小太阳研究台 · 资金雷达">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><span class="brand-cn">小太阳研究台</span><span class="brand-en">SOLAR MARKET NOTES</span></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="cashflow.html" aria-current="page">资金雷达</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+      </nav>
+      <span class="independent-pill"><i aria-hidden="true"></i>本站自研 · 静态快照</span>
+    </div>
+  </header>
+
+  <main class="shell" id="cashflow-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">SOLAR · CAPITAL FLOW RADAR <span>/</span> SECTOR FLOW</p>
+        <h1 id="page-title">资金雷达<span class="h1-sub">看清主力，资金往哪里去。</span></h1>
+        <p class="hero-lead">把行业与概念板块的资金截面，搬进<strong>本站自己的研究台</strong>。主力净额、涨跌幅、净占比同台对照，点开任一板块看清<strong>超大单、大单、中单、小单</strong>四路分项；只呈现本地嵌入的真实快照，不伪装实时，也不复刻原站专有口径。</p>
+        <div class="source-strip" role="group" aria-label="数据来源与覆盖">
+          <span class="snap-dot" aria-hidden="true"></span>
+          <span id="source-label">正在读取本地快照…</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span id="asof-label">截面 —</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span id="coverage-label">覆盖 —</span>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="radar">
+          <span class="radar-ring ring-1"></span><span class="radar-ring ring-2"></span><span class="radar-ring ring-3"></span>
+          <span class="radar-cross cross-h"></span><span class="radar-cross cross-v"></span>
+          <span class="radar-sweep"></span>
+          <span class="radar-blip blip-a"></span><span class="radar-blip blip-b"></span><span class="radar-blip blip-c"></span>
+          <span class="radar-core"></span>
+        </div>
+        <div class="radar-caption"><span>CAPITAL RADAR</span><em>截面扫描 · 主力流向</em></div>
+      </div>
+    </section>
+
+    <section class="boundary-note" aria-label="数据口径提示">
+      <span class="note-mark" aria-hidden="true">!</span>
+      <div><strong>口径先写在前面：</strong>本页是<em>本地嵌入的公开行情资金快照</em>，为固定截面而非盘中实时逐笔；<em>正数为净流入（偏红），负数为净流出（偏青）</em>。合计、上涨与下跌数量仅按当前列表的接口字段统计，板块成分存在重叠，不代表全市场。</div>
+    </section>
+
+    <section class="metric-grid" aria-label="当前市场样本摘要">
+      <article class="metric-card accent-gold">
+        <div class="metric-head"><span>样本主力净额合计</span><em>NET · f62</em></div>
+        <div class="metric-value"><b id="metric-total" class="tone-neutral">—</b><small>算术合计</small></div>
+        <p id="metric-total-note">正在读取本地快照…</p>
+      </article>
+      <article class="metric-card accent-rose">
+        <div class="metric-head"><span>净流入 / 净流出</span><em>f62 SIGN</em></div>
+        <div class="metric-value"><b id="metric-inflow" class="tone-up">—</b><i class="vs">/</i><b id="metric-outflow" class="tone-down">—</b><small>个</small></div>
+        <div class="mini-split" aria-hidden="true"><i class="seg-up" id="split-inflow"></i><i class="seg-down" id="split-outflow"></i></div>
+        <p id="metric-flow-note">—</p>
+      </article>
+      <article class="metric-card accent-teal">
+        <div class="metric-head"><span>上涨 / 下跌</span><em>f3 SIGN</em></div>
+        <div class="metric-value"><b id="metric-up" class="tone-up">—</b><i class="vs">/</i><b id="metric-down" class="tone-down">—</b><small>个</small></div>
+        <div class="mini-split" aria-hidden="true"><i class="seg-up" id="split-up"></i><i class="seg-down" id="split-down"></i></div>
+        <p id="metric-breadth-note">—</p>
+      </article>
+      <article class="metric-card accent-slate">
+        <div class="metric-head"><span>数据截面</span><em>AS OF · UTC+8</em></div>
+        <div class="metric-value"><b id="metric-asof-time">—</b><small id="metric-asof-date">—</small></div>
+        <p id="metric-coverage-note">—</p>
+      </article>
+    </section>
+
+    <section class="flow-board" aria-labelledby="board-title">
+      <div class="control-panel">
+        <div class="board-head">
+          <div>
+            <p class="kicker">SECTOR CAPITAL FLOW</p>
+            <h2 id="board-title">板块资金动向</h2>
+          </div>
+          <div class="market-tabs" role="group" aria-label="板块类型切换">
+            <button type="button" class="market-tab" data-market="industry" aria-pressed="true">行业板块<span class="tab-count" id="tab-count-industry">—</span></button>
+            <button type="button" class="market-tab" data-market="concept" aria-pressed="false">概念板块<span class="tab-count" id="tab-count-concept">—</span></button>
+          </div>
+        </div>
+        <div class="toolbar" role="group" aria-label="搜索、排序与筛选">
+          <label class="search-box" for="flow-search">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span class="sr-only">按板块名称或代码搜索</span>
+            <input id="flow-search" type="search" placeholder="搜索板块名称 / 代码，例如 通信设备、BK" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="sort-box" for="flow-sort">
+            <span aria-hidden="true">排序</span>
+            <span class="sr-only">排序指标</span>
+            <select id="flow-sort">
+              <option value="f62">主力净额</option>
+              <option value="f3">涨跌幅</option>
+              <option value="f184">主力净占比</option>
+              <option value="f2">最新价</option>
+            </select>
+          </label>
+          <button type="button" id="flow-dir" class="dir-btn" aria-label="当前降序，点击切换为升序" title="切换升序 / 降序"><span class="dir-icon" id="flow-dir-icon" aria-hidden="true">↓</span><span id="flow-dir-label">降序</span></button>
+          <div class="filter-chips" role="group" aria-label="按主力净额方向筛选">
+            <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" class="filter-chip" data-filter="in" aria-pressed="false">净流入</button>
+            <button type="button" class="filter-chip" data-filter="out" aria-pressed="false">净流出</button>
+          </div>
+        </div>
+        <p class="board-hint">点击「主力净额 / 涨跌幅 / 主力净占比 / 最新价」表头或上方排序框调整顺序；点开任一板块名称，可查看超大单、大单、中单、小单四路分项与口径核验。数值缺失的板块始终排在末尾。</p>
+      </div>
+
+      <div class="rank-grid">
+        <section class="rank-card inflow" aria-labelledby="rank-in-title">
+          <header class="rank-head">
+            <div class="rank-title"><span class="rank-dot up" aria-hidden="true"></span><h3 id="rank-in-title">流入榜 <em>TOP 8</em></h3></div>
+            <span class="rank-note">主力净额 · 全样本截面</span>
+          </header>
+          <ol class="rank-list" id="rank-in" aria-label="主力净流入前八板块"><li class="rank-empty">载入中…</li></ol>
+          <footer class="rank-foot">条长按榜内最大净流入额归一 · 红条为正数，代表主力净流入</footer>
+        </section>
+        <section class="rank-card outflow" aria-labelledby="rank-out-title">
+          <header class="rank-head">
+            <div class="rank-title"><span class="rank-dot down" aria-hidden="true"></span><h3 id="rank-out-title">流出榜 <em>TOP 8</em></h3></div>
+            <span class="rank-note">主力净额 · 全样本截面</span>
+          </header>
+          <ol class="rank-list" id="rank-out" aria-label="主力净流出前八板块"><li class="rank-empty">载入中…</li></ol>
+          <footer class="rank-foot">条长按榜内最大净流出绝对值归一 · 青条为负数，代表主力净流出</footer>
+        </section>
+      </div>
+
+      <section class="table-panel" aria-labelledby="table-title">
+        <header class="table-head">
+          <div>
+            <p class="kicker">FULL LEDGER</p>
+            <h3 id="table-title">板块资金明细</h3>
+          </div>
+          <p class="table-count" id="table-count" role="status" aria-live="polite">正在载入快照…</p>
+        </header>
+        <div class="table-wrap">
+          <table class="flow-table" id="flow-table">
+            <caption class="sr-only">当前市场板块资金流截面，可按表头排序，点击板块名称查看四路资金分项</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="col-idx"><span class="sr-only">序号</span><span aria-hidden="true">#</span></th>
+                <th scope="col" class="col-name">板块</th>
+                <th scope="col" class="num" data-key="f2"><button type="button" class="sort-btn" data-key="f2">最新价<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" class="num" data-key="f3"><button type="button" class="sort-btn" data-key="f3">涨跌幅<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+                <th scope="col" class="num" data-key="f62" aria-sort="descending"><button type="button" class="sort-btn" data-key="f62">主力净额<span class="sort-mark" aria-hidden="true">↓</span></button></th>
+                <th scope="col" class="num" data-key="f184"><button type="button" class="sort-btn" data-key="f184">主力净占比<span class="sort-mark" aria-hidden="true">↕</span></button></th>
+              </tr>
+            </thead>
+            <tbody id="flow-rows">
+              <tr class="empty-row"><td colspan="6">正在载入本地快照…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-foot">
+          <span id="table-foot-note">—</span>
+          <span class="legend"><i class="lg-up" aria-hidden="true"></i>净流入 / 上涨<i class="lg-down" aria-hidden="true"></i>净流出 / 下跌</span>
+        </div>
+      </section>
+    </section>
+
+    <section class="method" aria-labelledby="method-title">
+      <header class="method-head">
+        <p class="kicker">HOW TO READ · 口径与边界</p>
+        <h2 id="method-title">先理解口径，再读资金。</h2>
+      </header>
+      <div class="method-grid">
+        <article class="method-card">
+          <span class="method-tag">SNAPSHOT</span>
+          <h3>数据截面</h3>
+          <p>本页展示由生成器一次性抓取并嵌入的<strong>公开行情资金快照</strong>（来源见页首），抓取时间 <span class="num" id="method-captured">—</span>（UTC+8），数据截面 <span class="num" id="method-asof">—</span>（UTC+8）。页面运行时不发起外部请求，所有数值均来自本地嵌入文件；要更新截面，需要由维护者重新运行抓取脚本并替换快照。</p>
+        </article>
+        <article class="method-card">
+          <span class="method-tag">FIELDS</span>
+          <h3>字段口径</h3>
+          <p><strong>主力净额 f62（元）= 超大单 f66 + 大单 f72</strong>，本页快照逐行核验 <span class="num" id="method-identity">—</span>。主力净占比 f184 为接口原值，仅做同号校验，未独立复算；中单 f78、小单 f84 为接口独立字段，四项相加不保证为零，本页不强行配平。所有分项保留原始数值，展示时自动换算为亿 / 万。</p>
+        </article>
+        <article class="method-card">
+          <span class="method-tag">SCOPE</span>
+          <h3>使用边界</h3>
+          <p><strong>样本合计不是全市场。</strong>行业与概念板块的层级、成分存在重叠，页首合计与涨跌数量仅是对当前列表的算术统计，不代表全市场资金净额或全市场涨跌家数。快照为固定截面，没有历史序列，因此本页只绘制真实截面横条，不绘制资金曲线。本页数据不等同逐笔成交、盘中实时资金流或原站专有口径。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand"><strong>小太阳研究台 · 资金雷达</strong><span>SECTOR CAPITAL RADAR · V1</span></div>
+      <p class="disclaimer">本页为研究工具，不构成投资建议。数据口径为本页公开行情资金快照，不等同逐笔成交、盘中实时资金流或原站专有口径。市场有风险，决策需独立判断。</p>
+    </div>
+  </footer>
+
+  <dialog id="sector-dialog" class="flow-dialog" closedby="any" aria-labelledby="dialog-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <div>
+          <p class="kicker" id="dialog-kicker">SECTOR DETAIL · 资金分项</p>
+          <h2 id="dialog-title">板块详情</h2>
+          <p class="dialog-sub"><span class="code-pill" id="dialog-code">—</span><span class="market-pill" id="dialog-market">—</span></p>
+        </div>
+        <button type="button" class="dialog-close" id="dialog-close" autofocus aria-label="关闭板块详情">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <div class="dialog-stats">
+          <div class="d-stat d-stat-main"><span>主力净额</span><b id="dialog-f62">—</b><small>f62 · 超大单 + 大单</small></div>
+          <div class="d-stat"><span>涨跌幅</span><b id="dialog-f3">—</b><small>f3 · 当日截面</small></div>
+          <div class="d-stat"><span>主力净占比</span><b id="dialog-f184">—</b><small>f184 · 接口原值</small></div>
+          <div class="d-stat"><span>最新价</span><b id="dialog-f2">—</b><small>f2 · 板块最新价</small></div>
+        </div>
+        <p class="dialog-empty" id="dialog-empty" hidden>该板块在当前公开接口中未返回有效数值，分项显示为 —，不参与排序、排行与统计。</p>
+        <section class="breakdown" aria-labelledby="breakdown-title">
+          <header class="breakdown-head">
+            <h3 id="breakdown-title">四路资金分项</h3>
+            <span class="unit-note">单位：元，自动换算 · 零轴居中，左流出 / 右流入</span>
+          </header>
+          <div class="breakdown-list">
+            <div class="breakdown-row is-core" data-part="f66">
+              <div class="part-head"><span class="part-name">超大单净额<em>f66</em><span class="part-tag">主力构成</span></span><b class="part-value tone-neutral" id="part-f66">—</b></div>
+              <div class="part-track" aria-hidden="true"><span class="part-fill" id="bar-f66"></span></div>
+            </div>
+            <div class="breakdown-row is-core" data-part="f72">
+              <div class="part-head"><span class="part-name">大单净额<em>f72</em><span class="part-tag">主力构成</span></span><b class="part-value tone-neutral" id="part-f72">—</b></div>
+              <div class="part-track" aria-hidden="true"><span class="part-fill" id="bar-f72"></span></div>
+            </div>
+            <div class="breakdown-row" data-part="f78">
+              <div class="part-head"><span class="part-name">中单净额<em>f78</em><span class="part-tag is-muted">独立口径</span></span><b class="part-value tone-neutral" id="part-f78">—</b></div>
+              <div class="part-track" aria-hidden="true"><span class="part-fill" id="bar-f78"></span></div>
+            </div>
+            <div class="breakdown-row" data-part="f84">
+              <div class="part-head"><span class="part-name">小单净额<em>f84</em><span class="part-tag is-muted">独立口径</span></span><b class="part-value tone-neutral" id="part-f84">—</b></div>
+              <div class="part-track" aria-hidden="true"><span class="part-fill" id="bar-f84"></span></div>
+            </div>
+          </div>
+        </section>
+        <section class="identity" aria-labelledby="identity-title">
+          <h3 id="identity-title">口径核验</h3>
+          <div class="identity-row">
+            <span class="identity-tag" id="identity-tag">—</span>
+            <p id="identity-text">—</p>
+          </div>
+          <p class="identity-note">超大单 + 大单构成主力净额；中单、小单为接口独立字段，四项之和不保证为零，本页不强行配平。等值核验容差与生成脚本一致（max(2 元, |f62| × 1e-9)）。</p>
+        </section>
+        <div class="dialog-meta">
+          <span id="dialog-ts">—</span>
+          <span id="dialog-source">—</span>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript><div class="noscript">本页的文字与表格需要启用 JavaScript 才能读取本地嵌入的公开行情快照；快照数据本身不依赖网络请求。</div></noscript>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/cashflow-data.js?v=studio-cashflow-v1-20261228"></script>
+  <script defer src="studio-assets/cashflow-mod.js?v=studio-cashflow-v1-20261228"></script>
+</body>
+</html>
