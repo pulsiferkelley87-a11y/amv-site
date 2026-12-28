@@ -168,7 +168,7 @@
         var parsed = new URL(raw, location.href);
         if (parsed.origin !== location.origin) return fallback;
         var base = location.pathname.replace(/[^/]*$/, '');
-        var allowed = [base + 'amv.html', base + 'insights.html', base + 'selfcalc.html'];
+        var allowed = [base + 'amv.html', base + 'insights.html', base + 'selfcalc.html', base + 'terminal.html', base + 'market.html', base + 'cashflow.html', base + 'macro.html', base + 'research.html', base + 'calc.html', base + 'simu.html'];
         if (allowed.indexOf(parsed.pathname) < 0) return fallback;
         return parsed.pathname.slice(base.length) + parsed.search + parsed.hash;
       } catch (_) { return fallback; }
@@ -259,7 +259,9 @@
         var actual = result.user && result.user.u ? result.user.u : name;
         try { localStorage.setItem('amv_last_user', actual); } catch (_) {}
         okTitle.textContent = '验证通过，' + actual;
-      okText.textContent = '正在返回' + (target.indexOf('insights.html') === 0 ? '板块洞察' : target.indexOf('selfcalc.html') === 0 ? '自算引擎' : '市场活跃度') + '…';
+      var targetNames = {'amv.html':'市场活跃度','insights.html':'板块洞察','selfcalc.html':'自算引擎','terminal.html':'行情终端','market.html':'市场看板','cashflow.html':'资金流雷达','macro.html':'离散度','research.html':'研究工作台','calc.html':'仓位计算','simu.html':'概率模拟'};
+      var targetName = target.replace(/^\/+/, '').split(/[?#]/)[0];
+      okText.textContent = '正在返回' + (targetNames[targetName] || '小太阳研究台') + '…';
         okBox.hidden = false;
         setTimeout(function () { location.replace(target); }, 720);
       } catch (err) {
