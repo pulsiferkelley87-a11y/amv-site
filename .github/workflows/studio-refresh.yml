@@ -5,7 +5,7 @@ on:
     # Four weekday-afternoon attempts in Asia/Shanghai (16:17, 16:43, 17:11,
     # 17:47). GitHub does not guarantee a scheduled event fires; a later slot
     # retries a missed or failed slot, and the guard below makes later slots
-    # no-ops once today's archive is published.
+    # no-ops once all three dated sections are current.
     - cron: "17 8 * * 1-5"
     - cron: "43 8 * * 1-5"
     - cron: "11 9 * * 1-5"
@@ -39,10 +39,10 @@ jobs:
         id: published
         shell: bash
         run: |
-          asof="$(jq -r .asOf studio-data/manifest.json)"
           today="$(TZ=Asia/Shanghai date +%F)"
-          echo "Published archive asOf=${asof}; Shanghai today=${today}"
-          if [ "$asof" = "$today" ]; then
+          complete="$(jq -r --arg today "$today" '(.asOfBySection // {amv: .asOf, insights: .asOf, stocks: .asOf}) as $s | ($s.amv == $today and $s.insights == $today and $s.stocks == $today)' studio-data/manifest.json)"
+          echo "Published sections=$(jq -c '.asOfBySection // {all: .asOf}' studio-data/manifest.json); Shanghai today=${today}; complete=${complete}"
+          if [ "$complete" = "true" ]; then
             echo "already=true" >> "$GITHUB_OUTPUT"
           else
             echo "already=false" >> "$GITHUB_OUTPUT"

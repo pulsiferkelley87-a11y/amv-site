@@ -79,8 +79,10 @@
           });
         }
       }).then(function () {
+        var sections = m.asOfBySection || {};
         window.__SOLAR_DATA_RUNTIME__ = {
-          source: 'release', manifest: m, asOf: m.asOf, release: m.release,
+          source: 'release', manifest: m, asOf: sections[page] || m.asOf, asOfBySection: m.asOfBySection || null,
+          release: m.release,
           stockBase: new URL('releases/' + encodeURIComponent(m.release) + '/', manifestUrl).href
         };
       }).catch(function (err) {
