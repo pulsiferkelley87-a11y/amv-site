@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="小太阳研究台 · 仓位计算：以损定仓、出坑测算与利润回撤保护，本地即时计算、公式公开、可复核。">
+ <meta name="description" content="小太阳研究台 · 仓位计算：以损定仓、出坑测算与利润回撤保护，本地即时测算、输入不上传。">
   <title>仓位计算 · 小太阳研究台</title>
   <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
   <link rel="stylesheet" href="studio-assets/calc-mod.css?v=studio-calc-v1-20261228">
@@ -40,7 +40,7 @@
       <ul class="hero-facts" aria-label="工具特性">
         <li><b>3</b><span>核心工具</span></li>
         <li><b>本地</b><span>计算与记录 · 不上传输入</span></li>
-        <li><b>100%</b><span>公式明示 · 可复核</span></li>
+        <li><b>100%</b><span>本地计算 · 输入不上传</span></li>
       </ul>
     </section>
 
@@ -55,7 +55,7 @@
           <span class="tab-no">01</span><span class="tab-text"><b>开仓定仓</b><small>以损定仓 · 整手向下取整</small></span>
         </button>
         <button type="button" class="tool-tab" id="tab-pit" role="tab" aria-selected="false" aria-controls="panel-pit" tabindex="-1" data-tool="pit">
-          <span class="tab-no">02</span><span class="tab-text"><b>出坑计算</b><small>对称价格投影 · 明示公式</small></span>
+          <span class="tab-no">02</span><span class="tab-text"><b>出坑计算</b><small>对称价格投影 · 空间测算</small></span>
         </button>
         <button type="button" class="tool-tab" id="tab-protect" role="tab" aria-selected="false" aria-controls="panel-protect" tabindex="-1" data-tool="protect">
           <span class="tab-no">03</span><span class="tab-text"><b>回撤保护</b><small>锁定浮盈 · 触发价测算</small></span>
@@ -178,7 +178,7 @@
               <div class="detail good"><span>潜在收益 ÷ 账户总资金</span><b id="a-account-return">—</b></div>
             </div>
             <ul class="notes-list" id="a-notes" aria-label="开仓计算提示"></ul>
-            <div class="formula-box">
+            <div data-admin-only hidden class="formula-box">
               <p class="formula-title">本站口径 · 开仓 / 以损定仓</p>
               <p><code>每股风险 = 入场价 − 止损价</code>（止损幅度口径下 <code>每股风险 = 入场价 × 止损幅度%</code>）；<code>风险预算 = 总资金 × 风险比例 = 风险金额</code>。</p>
               <p><code>最多买入股数 = min(风险预算 ÷ 每股风险, 总资金 ÷ 入场价)</code>，再向下取整到整手（默认 100 股/手）；A 股按 100 股整手向下取整。</p>
@@ -247,10 +247,10 @@
                 <div><span>坑口</span><b id="b-strip-rim">—</b></div>
                 <div><span>出坑目标</span><b id="b-strip-target">—</b></div>
               </div>
-              <p class="zone-caption">上轨等距为公式关系示意（坑口到目标的距离 = 坑深）。现价位置：<b id="b-zone-text">—</b>。</p>
+              <p class="zone-caption">上轨等距为价格投影示意。现价位置：<b id="b-zone-text">—</b>。</p>
             </div>
             <ul class="notes-list" id="b-notes" aria-label="出坑计算提示"></ul>
-            <div class="formula-box">
+            <div data-admin-only hidden class="formula-box">
               <p class="formula-title">本站口径 · 出坑计算</p>
               <p><code>出坑目标价 = 坑口价 × 2 − 坑底价 = 坑口价 + (坑口价 − 坑底价)</code>；<code>坑深% = (坑口价 − 坑底价) ÷ 坑口价 × 100%</code>。</p>
               <p><code>潜在利润% = (出坑目标价 − 现价) ÷ 现价 × 100%</code>；<code>回到坑口需涨% = (坑口价 − 现价) ÷ 现价 × 100%</code>；<code>坑底至目标需涨% = (出坑目标价 − 坑底价) ÷ 坑底价 × 100%</code>。</p>
@@ -361,7 +361,7 @@
             </div>
             <div class="subcard">
               <h4>若价格先到达盈亏比目标价，再按同一容忍度保护</h4>
-              <p class="subcard-note">把目标价 T 视作届时的最高价，代入同一公式，用来预演达到目标后的保护位；不代表价格一定到达。</p>
+                <p class="subcard-note">把目标价 T 视作届时的最高价，沿用同一回撤保护口径，预演达到目标后的保护位；不代表价格一定到达。</p>
               <div class="detail-grid">
                 <div class="detail"><span>盈亏比目标价 T</span><b id="c-target-2">—</b></div>
                 <div class="detail"><span>届时保护价</span><b id="c-target-protect">—</b></div>
@@ -370,7 +370,7 @@
               </div>
             </div>
             <ul class="notes-list" id="c-notes" aria-label="回撤保护计算提示"></ul>
-            <div class="formula-box">
+            <div data-admin-only hidden class="formula-box">
               <p class="formula-title">本站口径与假设 · 利润回撤保护</p>
               <p><code>每股初始风险 R = 买入价 − 止损价</code>；<code>盈亏比 k:1 的目标价 T = 买入价 + k × R</code>。</p>
               <p><code>保护触发价 P = 最高价 H − d × (H − 买入价) = 买入价 + (1 − d) × (H − 买入价)</code>，其中 <code>d = 回撤容忍度% ÷ 100</code>。</p>
@@ -409,6 +409,7 @@
 
   <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
   <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/studio-admin.js?v=studio-admin-v1-20261228"></script>
   <script defer src="studio-assets/calc-mod.js?v=studio-calc-v1-20261228"></script>
 </body>
 </html>
