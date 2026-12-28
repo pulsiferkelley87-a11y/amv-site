@@ -1,7 +1,7 @@
 /* 小太阳研究台 · 自算引擎工作台（独立行情试算，不读取原站响应） */
 (function () {
   'use strict';
-  var D = window.__SOLAR_SELFCALC__, E = window.SolarEngine;
+  var D = window.__SOLAR_SELFCALC__;
   var $ = function (id) { return document.getElementById(id); };
   function fail(msg) {
     var box = $('stock-rows');
@@ -9,7 +9,7 @@
     if (box) box.querySelector('td').textContent = msg;
     var s = $('source-label'); if (s) s.textContent = msg;
   }
-  if (!D || !E || !Array.isArray(D.stocks) || !D.history) { fail('独立行情快照或自算引擎未能载入'); return; }
+  if (!D || !Array.isArray(D.stocks) || !D.history) { fail('独立行情快照未能载入'); return; }
   var FIN = Number.isFinite;
   function val(v) { return typeof v === 'number' && FIN(v) ? v : null; }
   function sign(v, d) { return v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(d == null ? 2 : d); }
@@ -59,11 +59,26 @@
   spark('spark-risk', H.riskCount, '#f3a64b', false);
   spark('spark-known', H.avgKnown, '#2ed3b0', false);
 
-  // Formula ledger, generated strictly from engine-owned metadata.
-  var LABEL = { exact: '精确验证', partial: '部分精确', candidate: '强候选' };
-  $('formula-grid').innerHTML = E.formulas.map(function (f) {
-    return '<article class="formula-card" data-formula="' + esc(f.id) + '"><div class="formula-top"><strong>' + esc(f.label) + '</strong><span class="badge ' + esc(f.maturity) + '">' + esc(LABEL[f.maturity] || f.maturity) + '</span></div><div class="formula-expr">' + esc(f.expr) + '</div><p>' + esc(f.note) + '</p></article>';
-  }).join('');
+  // Formula ledger is admin-only. Ordinary accounts compute from the published
+  // cross-section without loading the equation library or receiving its markup.
+  if (window.SOLAR_ADMIN && window.SOLAR_ADMIN.ready && window.SOLAR_ADMIN.ready.then) {
+    window.SOLAR_ADMIN.ready.then(function (admin) {
+      if (!admin || !window.SOLAR_ADMIN.isAdmin() || !$('formula-grid')) return;
+      var s = document.createElement('script');
+      s.src = 'studio-assets/solar-engine.js?v=studio-admin-v1-20261228';
+      s.onload = function () {
+        var E = window.SolarEngine, grid = $('formula-grid');
+        if (!E || !grid || !Array.isArray(E.formulas)) return;
+        var LABEL = { exact: '精确验证', partial: '部分精确', candidate: '强候选' };
+        grid.innerHTML = E.formulas.map(function (f) {
+          return '<article class="formula-card" data-formula="' + esc(f.id) + '"><div class="formula-top"><strong>' + esc(f.label) + '</strong><span class="badge ' + esc(f.maturity) + '">' + esc(LABEL[f.maturity] || f.maturity) + '</span></div><div class="formula-expr">' + esc(f.expr) + '</div><p>' + esc(f.note) + '</p></article>';
+        }).join('');
+        window.__SOLAR_ENGINE_READY__ = true;
+        try { document.dispatchEvent(new CustomEvent('solar:admin-formulas-ready')); } catch (_) {}
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+  }
 
   /* ---------- responsive history canvas ---------- */
   var canvas = $('history-chart'), tip = $('history-tip'), M = { l: 43, r: 48, t: 17, b: 27 };
