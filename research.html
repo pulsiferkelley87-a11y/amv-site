@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN" data-studio-access="checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>研究台 · 复盘笔记与因子观察 · 小太阳研究台</title>
+  <link rel="icon" href="data:,">
+  <style>html[data-studio-access="checking"] body{visibility:hidden}</style>
+  <link rel="stylesheet" href="studio-assets/research-mod.css?v=studio-research-v1-20261228">
+</head>
+<body>
+  <a class="skip-link" href="#research-main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="amv.html" aria-label="小太阳研究台，返回市场活跃度">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#efb95c"/><circle cx="24" cy="24" r="7" fill="#101922"/><g fill="none" stroke="#101922" stroke-width="3" stroke-linecap="round"><path d="M24 4v7M24 37v7M4 24h7M37 24h7M10 10l5 5M33 33l5 5M38 10l-5 5M15 33l-5 5"/></g></svg>
+        <span class="brand-text"><b>小太阳研究台</b><small>SOLAR RESEARCH</small></span>
+      </a>
+      <nav class="site-nav" aria-label="主导航">
+        <a href="terminal.html">行情终端</a>
+        <a href="amv.html">市场活跃度</a>
+        <a href="insights.html">板块洞察</a>
+        <a href="selfcalc.html">自算引擎</a>
+        <a href="chan.html">缠论</a>
+        <a href="all.html">全能看盘</a>
+        <a href="research.html" aria-current="page">研究台</a>
+      </nav>
+      <span class="independent-pill"><i aria-hidden="true"></i>自研研究桌面</span>
+    </div>
+  </header>
+
+  <main class="shell" id="research-main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> SOLAR RESEARCH DESK <span>/</span> 自研替代</p>
+        <h1 id="page-title">研究台<span>复盘笔记与因子观察</span></h1>
+        <p class="hero-lead">把最新因子截面、可复核的公式边界和自己的研究假设放在同一张桌面。从量能奖励与风险分项出发，写清论点、反证和下次复查时间。</p>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-primary" id="hero-new-note">＋ 新建复盘笔记</button>
+          <a class="btn btn-ghost" href="#factor-lab">浏览因子观察 <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-quiet" href="#methods">公式速查</a>
+        </div>
+        <p class="hero-provenance"><span id="hero-source">独立归档 Tushare 日线</span><i aria-hidden="true"></i><span id="hero-asof">载入截面…</span><i aria-hidden="true"></i><span>纯本地运行</span></p>
+      </div>
+      <aside class="hero-status" aria-label="我的研究工作区概况">
+        <div class="status-top"><span class="status-label">WORKSPACE / 本地工作区</span><span class="local-badge">仅此浏览器</span></div>
+        <div class="status-stats">
+          <div><b id="hero-pool-count">0</b><span>研究池</span></div>
+          <div><b id="hero-note-count">0</b><span>复盘笔记</span></div>
+          <div><b id="hero-check-count">0/5</b><span>检查清单</span></div>
+        </div>
+        <p class="status-note">研究记录保存在当前浏览器，不上传到其他服务。这是一个本站自有的研究桌面，不导入原站登录墙内的私有内容。</p>
+      </aside>
+    </section>
+
+    <div class="storage-notice" id="storage-notice" role="status" hidden>
+      <span class="notice-icon" aria-hidden="true">!</span>
+      <span id="storage-notice-text"></span>
+      <button type="button" class="notice-close" id="storage-notice-close" aria-label="关闭提示">×</button>
+    </div>
+
+    <noscript><div class="noscript">需要启用 JavaScript 才能使用研究台的因子观察、复盘笔记与本地保存。</div></noscript>
+
+    <section class="brief" aria-labelledby="brief-title">
+      <header class="section-head">
+        <div><p class="panel-kicker">01 / DAILY BRIEF</p><h2 id="brief-title">今日研究简报</h2></div>
+        <p class="section-desc">最新独立归档截面 <b id="brief-asof">—</b> · 只汇总四项分项，不把它们当作完整动能。</p>
+      </header>
+      <div class="brief-grid">
+        <article class="brief-card accent-gold">
+          <div class="brief-label"><span>四项可算覆盖</span><span class="brief-tag">KNOWN_PARTS</span></div>
+          <div class="brief-value"><b id="brief-covered">—</b><small id="brief-covered-total">/ — 只</small></div>
+          <p>同时具备 BUFF、ZPEN、JPEN、RPEN 的证券；覆盖率 <span id="brief-covered-rate">—</span>。全截面 <span id="brief-total">—</span> 只。</p>
+        </article>
+        <article class="brief-card accent-rose">
+          <div class="brief-label"><span>量能奖励 BUFF &gt; 0</span><span class="brief-tag">VOLUME</span></div>
+          <div class="brief-value"><b id="brief-buff">—</b><small>只 · 占全截面 <span id="brief-buff-rate">—</span></small></div>
+          <p>昨日量能 5 倍以上的超出部分按 3 分/倍计，单项上限 10 分；高奖励不等于低风险。</p>
+        </article>
+        <article class="brief-card accent-indigo">
+          <div class="brief-label"><span>风险分项触发</span><span class="brief-tag">RISK</span></div>
+          <div class="brief-value"><b id="brief-risk">—</b><small>只 · 占全截面 <span id="brief-risk-rate">—</span></small></div>
+          <p>ZPEN、JPEN、RPEN 至少一项为负；分别刻画涨幅过热、J 值与 RSI3 的惩罚。</p>
+        </article>
+        <article class="brief-card accent-teal">
+          <div class="brief-label"><span>已知四项等权均值</span><span class="brief-tag">RAW SUM</span></div>
+          <div class="brief-value"><b id="brief-known">—</b><small>分 · 有限样本均值</small></div>
+          <p>仅 BUFF + ZPEN + JPEN + RPEN，不含 VPEN、BASE、X 与最终门控；是研究代理，不是原站指数。</p>
+        </article>
+      </div>
+      <div class="brief-window">
+        <div class="brief-window-copy">
+          <p class="panel-kicker">250-SESSION CONTEXT</p>
+          <h3>历史温度，只在已算出的部分里</h3>
+          <p id="brief-window-range">独立归档窗口：—</p>
+          <p class="brief-window-hint">仅汇总已知四项分项，不等于原站完整动能总分。来源：<b id="brief-source">独立归档 Tushare 日线</b>。公式在板块级日线核验；本页为个股级独立试算（应用外推），不代表原站正式输出。</p>
+        </div>
+        <div class="brief-spark-wrap">
+          <svg id="brief-spark" class="brief-spark" viewBox="0 0 420 78" preserveAspectRatio="none" role="img" aria-label="近250个交易日已知四项等权均值历史走势">
+            <path id="spark-area" class="spark-area" d=""></path>
+            <polyline id="spark-points" class="spark-line" points=""></polyline>
+          </svg>
+          <div class="spark-meta">
+            <span>窗口低点 <b id="spark-min">—</b></span>
+            <span>最新 <b id="spark-latest">—</b></span>
+            <span>窗口高点 <b id="spark-max">—</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel factor-panel" id="factor-lab" aria-labelledby="factor-title">
+      <header class="section-head factor-head">
+        <div>
+          <p class="panel-kicker">02 / FACTOR OBSERVATORY</p>
+          <h2 id="factor-title">因子观察与候选扫描</h2>
+          <p class="section-desc">默认先看量能奖励触发的少量样本；也可以搜索、切换筛选和排序，找值得放进研究池的对象。</p>
+        </div>
+        <span class="soft-badge">独立试算 · 数据日 <span id="factor-asof">—</span></span>
+      </header>
+      <div class="factor-toolbar">
+        <label class="search-box">
+          <span class="sr-only">按证券代码或名称搜索</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="factor-search" type="search" placeholder="搜索代码 / 名称，如 600519、贵州茅台" autocomplete="off" spellcheck="false" maxlength="40">
+        </label>
+        <label class="sort-box">
+          <span>排序</span>
+          <select id="factor-sort">
+            <option value="buffDesc">BUFF：高 → 低</option>
+            <option value="knownAsc">已知四项和：低 → 高</option>
+            <option value="knownDesc">已知四项和：高 → 低</option>
+            <option value="pctDesc">涨跌幅：高 → 低</option>
+            <option value="pctAsc">涨跌幅：低 → 高</option>
+            <option value="zpenAsc">ZPEN：低 → 高</option>
+            <option value="jpenAsc">JPEN：低 → 高</option>
+            <option value="rpenAsc">RPEN：低 → 高</option>
+            <option value="closeDesc">最新价：高 → 低</option>
+            <option value="code">证券代码：升序</option>
+          </select>
+        </label>
+      </div>
+      <div class="factor-filter-row">
+        <div class="filter-chips" role="group" aria-label="因子筛选">
+          <button type="button" class="filter-chip" data-filter="buff" aria-pressed="true">量能奖励 <span id="count-buff">—</span></button>
+          <button type="button" class="filter-chip" data-filter="risk" aria-pressed="false">风险触发 <span id="count-risk">—</span></button>
+          <button type="button" class="filter-chip" data-filter="covered" aria-pressed="false">四项可算 <span id="count-covered">—</span></button>
+          <button type="button" class="filter-chip" data-filter="all" aria-pressed="false">全部截面 <span id="count-all">—</span></button>
+        </div>
+        <span class="filter-hint">量能奖励 = BUFF &gt; 0</span>
+      </div>
+      <p class="factor-summary" id="factor-summary" aria-live="polite">正在读取截面…</p>
+      <p class="factor-context" id="factor-context"></p>
+      <div class="table-wrap" id="factor-table-wrap" role="region" aria-labelledby="factor-caption" tabindex="0">
+        <table class="factor-table" id="factor-table">
+          <caption class="sr-only" id="factor-caption">最新截面因子观察表，可按列排序</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-column="code"><button type="button" data-sort-col="code">证券 <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="close"><button type="button" data-sort-col="close">最新价 <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="pct"><button type="button" data-sort-col="pct">涨跌幅 <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="known"><button type="button" data-sort-col="known">已知四项和 <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="buff"><button type="button" data-sort-col="buff">BUFF <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="zpen"><button type="button" data-sort-col="zpen">ZPEN <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="jpen"><button type="button" data-sort-col="jpen">JPEN <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-column="rpen"><button type="button" data-sort-col="rpen">RPEN <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" class="action-col">研究池</th>
+            </tr>
+          </thead>
+          <tbody id="factor-body"><tr><td colspan="9" class="empty">数据载入中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="factor-foot">
+        <span id="factor-foot"></span>
+        <button type="button" class="btn btn-small btn-ghost" id="factor-more" hidden>再显示 60 只</button>
+      </div>
+    </section>
+
+    <section class="workspace" aria-labelledby="workspace-title">
+      <header class="section-head">
+        <div><p class="panel-kicker">03 / RESEARCH WORKSPACE</p><h2 id="workspace-title">自选研究池与复盘笔记</h2></div>
+        <p class="section-desc">先收进研究池，再写清“为什么看、什么会推翻、何时复查”。更改实时保存在此浏览器。</p>
+      </header>
+      <div class="workspace-grid">
+        <section class="panel pool-panel" aria-labelledby="pool-title">
+          <div class="panel-head">
+            <div>
+              <div class="title-line"><h3 id="pool-title" tabindex="-1">我的研究池</h3><span class="count-badge" id="pool-count">0 只</span></div>
+              <p class="panel-sub">把值得复查的证券收在一起，不必急着下结论。</p>
+            </div>
+          </div>
+          <div id="pool-list" class="pool-list"></div>
+        </section>
+        <section class="panel notes-panel" aria-labelledby="notes-title">
+          <div class="panel-head">
+            <div>
+              <div class="title-line"><h3 id="notes-title" tabindex="-1">复盘笔记</h3><span class="count-badge" id="note-count">0 条</span></div>
+              <p class="panel-sub">研究对象、核心论点、风险 / 反证、复查日期与状态，一处留痕。</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-small" id="new-note">＋ 新建笔记</button>
+          </div>
+          <div id="notes-list" class="notes-list"></div>
+        </section>
+      </div>
+      <div class="local-data-bar">
+        <div class="local-data-copy">
+          <span class="local-data-icon" aria-hidden="true">◎</span>
+          <div><b>本地数据管理</b><span>研究池、笔记与清单只存入当前浏览器；换设备前可导出 JSON。</span></div>
+        </div>
+        <div class="local-data-actions">
+          <button type="button" class="btn btn-ghost btn-small" id="export-data">导出 JSON</button>
+          <button type="button" class="btn btn-danger-ghost btn-small" id="clear-data">清空本地数据</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="methods" id="methods" aria-labelledby="methods-title">
+      <header class="section-head">
+        <div><p class="panel-kicker">04 / METHOD &amp; FORMULA DESK</p><h2 id="methods-title">研究方法与公式速查</h2></div>
+        <p class="section-desc"><span class="legend legend-verified">已验证关系</span><span class="legend legend-candidate">候选 / 未闭合</span>分开标记；候选只作线索，不当精确公式使用。</p>
+      </header>
+      <div class="methods-grid">
+        <div class="formula-stack">
+          <details class="formula-card" open>
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">AMV_LINE20 · 趋势线 <span class="maturity verified">已验证关系</span></span><span class="formula-sub">双重 EMA 平滑，核对的是递推关系</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <code class="formula-code">AMV_LINE20 = EMA10(EMA10(AMV))
+EMA 平滑系数 α = 2 / 11</code>
+              <p>全历史序列对账确认的是上述递推关系；AMV 绝对值本身仍是候选模型，独立多步递推会出现漂移。本页只展示关系，不展示精确 AMV 数值曲线，也不把候选输入当作精确值。</p>
+            </div>
+          </details>
+          <details class="formula-card">
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">BUFF · 量能奖励 <span class="maturity verified">已验证</span></span><span class="formula-sub">相对昨日量能的超出部分才计分</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <code class="formula-code">BUFF = clip(3 × (V_t / V_(t−1) − 5), 0, 10)</code>
+              <p>V 为成交量。只有相对昨日量能超过 5 倍的超出部分才计分，每超 1 倍计 3 分，单项封顶 10 分；量能奖励需要与风险分项一起读，不代表方向判断。</p>
+            </div>
+          </details>
+          <details class="formula-card">
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">ZPEN · 涨幅过热惩罚 <span class="maturity verified">已验证</span></span><span class="formula-sub">过去含当日 45 个涨跌幅的标准分</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <code class="formula-code">z45 = (r_t − mean45) / sample_sd45
+ZPEN = −10 × clip((z45 − 2.5) / 0.7, 0, 1)</code>
+              <p>使用包含当日在内的过去 45 个涨跌幅观测，标准差取样本口径（ddof=1）；窗口不足 45 个观测时留空。正的标准分越高，惩罚越接近 −10；预热期的机械触发需要单独识别。</p>
+            </div>
+          </details>
+          <details class="formula-card">
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">JPEN / RPEN · 前一日振荡指标惩罚 <span class="maturity verified">已验证</span></span><span class="formula-sub">只取前一日 J 与 RSI3 做线性惩罚</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <code class="formula-code">JPEN = −20 × clip((J_(t−1) − 19) / 11, 0, 1)
+RPEN = −30 × clip((RSI3_(t−1) − 29) / 11, 0, 1)</code>
+              <p>J 来自 KDJ(9,3,3)，以 K=D=50 为种子；RSI3 采用 Wilder 式平滑、以 0 为种子。当日 J 或 RSI3 不直接进入对应惩罚项，预热不足不补零。</p>
+            </div>
+          </details>
+          <details class="formula-card">
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">KNOWN · 已知四项和 <span class="maturity verified">研究口径</span></span><span class="formula-sub">本站截面比较用的有限样本合计</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <code class="formula-code">KNOWN = BUFF + ZPEN + JPEN + RPEN
+仅当四项均有限时计算</code>
+              <p>这是已知四项原始和，用于截面比较与研究记录，不是完整上游动能分数。不能把 KNOWN &gt; 0 解释为原站看多触发，也不据此虚构胜率或收益。</p>
+            </div>
+          </details>
+          <details class="formula-card boundary-card">
+            <summary>
+              <span class="formula-summary-main"><span class="formula-name">候选与未闭合边界 <span class="maturity candidate">候选</span></span><span class="formula-sub">知道哪里还没闭合，比多写一个公式重要</span></span>
+              <span class="disclosure" aria-hidden="true"></span>
+            </summary>
+            <div class="formula-body">
+              <ul class="boundary-list">
+                <li><b>MOM_BASE 正 R 分支：</b>候选、未闭合。不能把局部关系外推成所有 R 区间统一成立的精确公式。</li>
+                <li><b>MOM_VPEN 逐日生成：</b>候选、未闭合。聚合层的条件恒等式不是行情独立生成公式，逐日规则仍需验证。</li>
+                <li><b>MOM_X 与最终展示门控：</b>候选、未闭合。生成规则与最终门控均不作为精确公式使用，本页不计算它们。</li>
+                <li><b>AMV 绝对值：</b>候选模型。独立递推会漂移，本页只采用已复核的 AMV_LINE20 关系说明，不报数值 AMV。</li>
+              </ul>
+              <p class="formula-caution">把候选当线索，不把线索当结论。</p>
+            </div>
+          </details>
+        </div>
+        <aside class="panel checklist-panel" aria-labelledby="checklist-title">
+          <p class="panel-kicker">REVIEW CHECKLIST</p>
+          <h3 id="checklist-title">复盘检查清单</h3>
+          <p class="panel-sub">勾选是给自己看的流程提醒，不代表打分或买卖信号；状态自动保存。</p>
+          <div class="check-progress">
+            <div><span id="checklist-progress" aria-live="polite">0 / 5 已完成</span><span class="progress-hint">每日复盘</span></div>
+            <progress id="checklist-bar" max="5" value="0">0 / 5</progress>
+          </div>
+          <div class="checklist">
+            <label class="check-item"><input class="check-input" type="checkbox" data-check="market"><span class="check-copy"><b>市场温度</b><small>今天的已知四项等权均值处于历史什么位置？覆盖口径有没有变化？</small></span></label>
+            <label class="check-item"><input class="check-input" type="checkbox" data-check="concentration"><span class="check-copy"><b>板块集中度</b><small>量能奖励或风险样本是否扎堆在少数方向？是否需要补看板块？</small></span></label>
+            <label class="check-item"><input class="check-input" type="checkbox" data-check="volume"><span class="check-copy"><b>量能异常</b><small>放量来自事件、复牌还是一次性冲击？奖励项是否可持续？</small></span></label>
+            <label class="check-item"><input class="check-input" type="checkbox" data-check="risk"><span class="check-copy"><b>风险分项</b><small>涨幅、J 值、RSI3 的惩罚是否抵消量能奖励？有没有把风险项当成机会？</small></span></label>
+            <label class="check-item"><input class="check-input" type="checkbox" data-check="plan"><span class="check-copy"><b>计划与反证</b><small>是否写清观察条件、失效信号和下一次复查日期？</small></span></label>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><p class="footer-brand">小太阳研究台 · 研究台 v1</p><p>本站自研研究工作台；未导入原站登录墙内的私有内容。</p></div>
+      <div class="footer-meta"><span>独立归档 Tushare 日线</span><span>仅用于研究与复盘记录，不构成证券推荐或收益承诺。</span></div>
+    </div>
+  </footer>
+
+  <dialog class="modal" id="note-dialog" aria-labelledby="note-dialog-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div><p class="panel-kicker">REVIEW NOTE / 本地笔记</p><h2 id="note-dialog-title">新建复盘笔记</h2></div>
+        <button type="button" class="icon-btn" id="note-close" aria-label="关闭笔记窗口">×</button>
+      </header>
+      <form id="note-form" novalidate>
+        <input type="hidden" id="note-id">
+        <div class="form-grid">
+          <label class="field field-wide"><span>研究对象 <em>必填</em></span><input id="note-subject" type="text" maxlength="80" required autocomplete="off" list="subject-suggestions" placeholder="例如：恒宝股份 · 002104.SZ，或一个研究主题"></label>
+          <label class="field"><span>复盘状态</span><select id="note-status">
+            <option value="观察中">观察中</option>
+            <option value="待验证">待验证</option>
+            <option value="已复盘">已复盘</option>
+            <option value="已归档">已归档</option>
+          </select></label>
+          <label class="field"><span>复查日期</span><input id="note-review" type="date"></label>
+        </div>
+        <label class="field"><span>核心论点 <em>必填</em></span><textarea id="note-thesis" rows="3" maxlength="1200" required placeholder="我观察到什么？依据哪些分项或事实？"></textarea></label>
+        <label class="field"><span>风险 / 反证</span><textarea id="note-counter" rows="3" maxlength="1200" placeholder="哪些证据会推翻或削弱这个论点？"></textarea></label>
+        <p class="form-error" id="note-error" role="alert" hidden></p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="note-cancel">取消</button>
+          <button type="submit" class="btn btn-primary" id="note-save">保存笔记</button>
+        </div>
+      </form>
+      <datalist id="subject-suggestions"></datalist>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal-small" id="delete-dialog" aria-labelledby="delete-title">
+    <div class="modal-card">
+      <p class="panel-kicker">DELETE NOTE</p>
+      <h2 id="delete-title">删除这条复盘笔记？</h2>
+      <p class="confirm-text">即将删除「<strong id="delete-target"></strong>」。此操作只影响当前浏览器中的本地笔记，已导出的 JSON 文件不受影响。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="delete-cancel" autofocus>保留笔记</button>
+        <button type="button" class="btn btn-danger" id="delete-confirm">确认删除</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal-small" id="clear-dialog" aria-labelledby="clear-title">
+    <div class="modal-card">
+      <p class="panel-kicker">CLEAR LOCAL DATA</p>
+      <h2 id="clear-title">清空本地研究数据？</h2>
+      <p class="confirm-text">将移除当前浏览器中的研究池、全部复盘笔记与检查清单。登录状态和其它页面数据不受影响；已导出的 JSON 文件也不会被删除。</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="clear-cancel" autofocus>保留数据</button>
+        <button type="button" class="btn btn-danger" id="clear-confirm">确认清空</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script defer src="auth.js?v=studio-auth-v2-20261227"></script>
+  <script defer src="studio-assets/studio-auth-gate.js?v=studio-auth-v1-20261227"></script>
+  <script defer src="studio-assets/selfcalc-data.js?v=studio-selfcalc-v1-20261227"></script>
+  <script defer src="studio-assets/research-mod.js?v=studio-research-v1-20261228"></script>
+</body>
+</html>
