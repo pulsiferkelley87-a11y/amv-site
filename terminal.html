@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="小太阳研究台行情终端：市场活跃度与板块洞察自研互动入口；原站其余模块在新窗口直达，历史本站页面集中可达。">
+<meta name="description" content="小太阳研究台行情终端：市场看板、资金流、离散度、活跃度、板块洞察、自算引擎、研究、仓位计算与概率模拟，全部同源打开。">
 <title>行情终端 · 小太阳研究台</title>
 <style>
 :root{
@@ -170,23 +170,23 @@ html{scroll-behavior:smooth}
     <span class="brandtxt"><b>行情终端</b><span>升级 · 分析工作台</span></span>
   </a>
   <nav class="primary" aria-label="小太阳研究台功能导航">
-    <button type="button" data-oc="market">市场看板</button>
-    <button type="button" data-oc="cashflow">资金流</button>
-    <button type="button" data-oc="macro">离散度</button>
+    <button type="button" data-oc="market" title="市场看板 · 自研行情面板">市场看板</button>
+    <button type="button" data-oc="cashflow" title="资金雷达 · 自研板块资金流">资金流</button>
+    <button type="button" data-oc="macro" title="行业离散度 · 自研结构温度">离散度</button>
     <button type="button" data-oc="amv" title="市场活跃度 · 自研深色互动版">活跃度</button>
- <button type="button" data-oc="insights" title="板块洞察 · 自研深色互动版">板块洞察</button>
- <button type="button" data-oc="selfcalc" title="独立行情自算引擎 · 不读取原站响应">自算引擎</button>
-    <button type="button" data-oc="research" title="研究 · 本站待上线">研究</button>
-    <button type="button" data-oc="calc">仓位计算</button>
-    <button type="button" data-oc="simu">概率模拟</button>
+    <button type="button" data-oc="insights" title="板块洞察 · 自研深色互动版">板块洞察</button>
+    <button type="button" data-oc="selfcalc" title="独立行情自算引擎 · 不读取原站响应">自算引擎</button>
+    <button type="button" data-oc="research" title="研究工作台 · 复盘笔记、研究池与方法速查">研究</button>
+    <button type="button" data-oc="calc" title="仓位计算 · 以损定仓、出坑与回撤保护">仓位计算</button>
+    <button type="button" data-oc="simu" title="概率模拟 · 凯利与蒙特卡洛">概率模拟</button>
   </nav>
   <div class="topmeta">
-    <span class="dot">● 本站自研 + 原站直达</span><span class="opt">AMV / 板块洞察互动版</span><span class="opt">原站模块新窗口</span><span class="clock" id="clock">--:--:--</span>
+    <span class="dot">● 本站自研 · 九模块同源</span><span class="opt">小太阳工作台</span><span class="opt">账号后使用</span><span class="clock" id="clock">--:--:--</span>
     <a class="back" href="chan.html">缠论站 ↗</a>
   </div>
 </header>
 
-<main id="ocStage" aria-label="小太阳研究台模块入口">
+<main id="ocStage" aria-label="小太阳研究台模块工作区">
   <div class="ocBar"><span class="ocTitle" id="ocTitle">—</span><span class="ocDesc" id="ocDesc"></span><span class="ocMode" id="ocMode">—</span></div>
   <div class="ocFrameWrap">
     <section class="ocGate" id="ocGate" aria-label="模块入口与状态" hidden></section>
@@ -201,25 +201,24 @@ html{scroll-behavior:smooth}
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
 
-  // 小太阳研究台 · 模块总入口。AMV 与板块洞察打开本站自研页面；
-  // 其余原站模块只在新窗口直达，不把第三方网页嵌入本站。
+  // 小太阳研究台 · 模块总入口。九个研究模块全部在本站同源打开，
+  // 不嵌入第三方页面，也不再从终端跳转外部站点。
   const HUB = {
-    market: { label: '市场看板', external: true, url: 'https://onechartlab.com/', desc: 'OneChart 原站 · 市场全貌与结构' },
-    cashflow: { label: '资金流', external: true, url: 'https://onechartlab.com/cashflow/', desc: 'OneChart 原站 · 资金流向观察' },
-    macro: { label: '离散度', external: true, url: 'https://onechartlab.com/macro/', desc: 'OneChart 原站 · 行业离散度研究' },
-    amv: { label: '市场活跃度', url: 'amv.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
-    insights: { label: '板块洞察', url: 'insights.html?v=studio-data-v1-20261227', local: true, desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
-    selfcalc: { label: '自算引擎', url: 'selfcalc.html?v=studio-selfcalc-v1-20261227', local: true, desc: '独立原始行情上的本站公式试算 · 已验证分项、历史温度与个股扫描，不读取原站响应' },
-    research: { label: '研究', external: true, url: 'https://into.onechartlab.com/', desc: 'OneChart 原站 · 研究模块' },
-    calc: { label: '仓位计算', external: true, url: 'https://calc.onechartlab.com/', desc: 'OneChart 原站 · 仓位计算' },
-    simu: { label: '概率模拟', external: true, url: 'https://simu.onechartlab.com/', desc: 'OneChart 原站 · 概率模拟' }
+    market: { label: '市场看板', local: true, url: 'market.html?v=studio-mod-v1-20261228', desc: '本站自研行情看板 · 主要指数、日 K 走势、涨跌统计与个人观察池' },
+    cashflow: { label: '资金流', local: true, url: 'cashflow.html?v=studio-mod-v1-20261228', desc: '本站自研资金雷达 · 行业与概念板块资金排名、搜索、筛选和分项明细' },
+    macro: { label: '离散度', local: true, url: 'macro.html?v=studio-mod-v1-20261228', desc: '本站自研行业离散度 · 横截面分化、历史分位与行业相对强弱观察' },
+    amv: { label: '市场活跃度', local: true, url: 'amv.html?v=studio-data-v1-20261227', desc: '自研深色互动界面 · 多周期切换、贡献曲线、板块与个股详情均由本站绘制' },
+    insights: { label: '板块洞察', local: true, url: 'insights.html?v=studio-data-v1-20261227', desc: '自研深色互动界面 · 行业与概念榜、K 线、画线、个股反查与明细，图表均由本站绘制' },
+    selfcalc: { label: '自算引擎', local: true, url: 'selfcalc.html?v=studio-selfcalc-v1-20261227', desc: '独立原始行情上的本站公式试算 · 已验证分项、历史温度与个股扫描，不读取原站响应' },
+    research: { label: '研究', local: true, url: 'research.html?v=studio-mod-v1-20261228', desc: '本站自研研究工作台 · 复盘笔记、自选研究池、已知因子观察与公式速查' },
+    calc: { label: '仓位计算', local: true, url: 'calc.html?v=studio-mod-v1-20261228', desc: '本站自研仓位计算 · 以损定仓、出坑测算、利润回撤保护与历史记录' },
+    simu: { label: '概率模拟', local: true, url: 'simu.html?v=studio-mod-v1-20261228', desc: '本站自研概率模拟 · 凯利边界、蒙特卡洛路径、期末分布与风险说明' }
   };
   const historyLinks = [
     ['chan.html', '缠论站'], ['live.html', '实盘监测'], ['all.html', '全能看盘'], ['terminal.html', '行情终端']
   ];
   const gate = $('#ocGate');
   let current = '';
-  let toastTimer = 0;
 
   function tickClock() {
     const d = new Date();
@@ -227,14 +226,6 @@ html{scroll-behavior:smooth}
   }
   tickClock();
   setInterval(tickClock, 1000);
-
-  function toast(msg, ms = 3400) {
-    const el = $('#toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
-  }
 
   function markActive(key) {
     $$('.topbar [data-oc]').forEach(b => {
@@ -250,28 +241,12 @@ html{scroll-behavior:smooth}
     } catch (_) {}
   }
 
-  function externalCard(m, key) {
-    return '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">↗</div><h2>' + m.label + ' · OneChart 原站</h2>' +
-      '<p>' + m.desc + '。已恢复原站独立入口：在新窗口打开，登录与原站账号体系一致，本站不读取或嵌入原站页面。</p>' +
-      '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>新窗口直达原站</span><span>本站自研</span><span>市场活跃度、板块洞察（互动版）</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
-      '<div class="ocGateBtns"><a class="ocBtn primary" data-open-external="' + key + '" href="' + m.url + '" target="_blank" rel="noopener noreferrer">打开' + m.label + ' ↗</a>' +
-      '<button class="ocBtn" type="button" data-go-local="amv">本站：市场活跃度</button><button class="ocBtn" type="button" data-go-local="insights">本站：板块洞察</button><button class="ocBtn" type="button" data-go-local="selfcalc">本站：自算引擎</button></div>' +
-      '<p class="ocHint">新窗口没有自动出现时，请点击上方“打开' + m.label + '”。原站页面是否可用取决于其服务与原登录状态。</p></div>';
-  }
-
   function localCard(m, key) {
-    return '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>' + m.label + ' · 小太阳自研互动版</h2>' +
-      '<p>' + m.desc + '。这是本站持续维护的独立页面，使用自研代码绘制，不嵌入第三方页面。</p>' +
-      '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>本站 · 账号登录后使用</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
+    return '<div class="ocGateCard"><div class="ocLock" aria-hidden="true">◈</div><h2>' + m.label + ' · 小太阳自研工作台</h2>' +
+      '<p>' + m.desc + '。这是本站同源页面，通过本站账号后使用，不嵌入或跳转第三方站点。</p>' +
+      '<div class="ocKv"><span>当前入口</span><span>' + m.label + '</span><span>打开方式</span><span>本站 · 账号登录后使用</span><span>运行位置</span><span>小太阳研究台同源页面</span><span>历史页面</span><span>' + historyLinks.map(x => '<a href="' + x[0] + '">' + x[1] + '</a>').join(' · ') + '</span></div>' +
       '<div class="ocGateBtns"><a class="ocBtn primary" data-open-local="' + key + '" href="' + m.url + '">打开' + m.label + ' →</a></div>' +
-      '<p class="ocHint">其他原站窗口可从顶部导航独立打开；本站页面与原站账号体系彼此独立。</p></div>';
-  }
-
-  function launchExternal(m) {
-    // A real link activation is more compatible with popup policy than window.open.
-    const a = document.createElement('a');
-    a.href = m.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.hidden = true;
-    document.body.appendChild(a); a.click(); a.remove();
+      '<p class="ocHint">模块的数据截止时间、计算口径和已知边界会在各自页面内直接标明；本站账号与原站账号体系彼此独立。</p></div>';
   }
 
   function openModule(key, opts = {}) {
@@ -281,15 +256,11 @@ html{scroll-behavior:smooth}
     markActive(key);
     $('#ocTitle').textContent = m.label;
     $('#ocDesc').textContent = m.desc;
-    $('#ocMode').textContent = m.local ? '小太阳自研 · 本站页面' : 'OneChart 原站 · 新窗口';
+    $('#ocMode').textContent = '小太阳自研 · 本站页面';
     $('#ocMode').className = 'ocMode live';
     if (opts.hash !== false) setHash(key);
     gate.hidden = false;
-    gate.innerHTML = m.local ? localCard(m, key) : externalCard(m, key);
-    if (!m.local && opts.launch !== false) {
-      launchExternal(m);
-      toast('已在新窗口打开 ' + m.label + '（OneChart 原站）');
-    }
+    gate.innerHTML = localCard(m, key);
   }
 
   $$('.topbar [data-oc]').forEach(b => b.addEventListener('click', () => openModule(b.dataset.oc)));
@@ -302,7 +273,7 @@ html{scroll-behavior:smooth}
   });
   window.addEventListener('hashchange', () => {
     const key = (location.hash || '').replace(/^#/, '');
-    if (HUB[key] && key !== current) openModule(key, { hash: false, launch: false });
+    if (HUB[key] && key !== current) openModule(key, { hash: false });
   });
   window.__solarHub = Object.freeze({
     modules: Object.keys(HUB), current: () => current,
@@ -310,7 +281,7 @@ html{scroll-behavior:smooth}
   });
 
   const initial = (location.hash || '').replace(/^#/, '');
-  if (HUB[initial]) openModule(initial, { hash: false, launch: false });
+  if (HUB[initial]) openModule(initial, { hash: false });
   else openModule('insights', { hash: false });
 })();
 </script>
